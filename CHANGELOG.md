@@ -21,6 +21,12 @@ the checks and applies the policy.
   follows.
 - `ThreatGuard.watch()` emits a new decision each time the platform reports a
   screenshot.
+- The Android plugin declares `ACCESS_NETWORK_STATE`, which VPN detection needed
+  and did not have: without it `ConnectivityManager` threw a SecurityException
+  into the host app. Every Android call now degrades to "unavailable" instead of
+  throwing, the plugin manifest names the root manager packages so the check
+  still finds them on Android 11 and later, and VPN detection reports "cannot
+  say" below API 23 rather than calling an API that is not there.
 - The scanner and its checks are unchanged.
 
 ## 0.1.1

@@ -99,18 +99,29 @@ class SecureAppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventCha
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-        when (call.method) {
-            "isAvailable" -> result.success(true)
-            "integritySignals" -> result.success(integritySignals())
-            "setSecureScreen" -> {
-                val enabled = call.argument<Boolean>("enabled") ?: false
-                setSecureScreen(enabled)
-                result.success(null)
+        // A check that cannot answer must not take the host app down. Every
+        // branch below already degrades on its own; this is the backstop, and
+        // the Dart side turns the error into an unavailable source.
+        val answer: Any? = try {
+            when (call.method) {
+                "isAvailable" -> true
+                "integritySignals" -> integritySignals()
+                "setSecureScreen" -> {
+                    setSecureScreen(call.argument<Boolean>("enabled") ?: false)
+                    null
+                }
+                "isScreenCaptured" -> null // No supported API on Android.
+                "vpnActive" -> vpnActive()
+                else -> {
+                    result.notImplemented()
+                    return
+                }
             }
-            "isScreenCaptured" -> result.success(null) // No supported API on Android.
-            "vpnActive" -> result.success(vpnActive())
-            else -> result.notImplemented()
+        } catch (error: Throwable) {
+            result.error("unavailable", error.message ?: error.javaClass.simpleName, null)
+            return
         }
+        result.success(answer)
     }
 
     /// True when the network the app is using is a VPN transport. Null when the
@@ -118,9 +129,24 @@ class SecureAppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventCha
     private fun vpnActive(): Boolean? {
         val manager = context?.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             ?: return null
-        val network = manager.activeNetwork ?: return false
-        val capabilities = manager.getNetworkCapabilities(network) ?: return null
-        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        // activeNetwork and getNetworkCapabilities arrived in API 23. On an
+        // older device the honest answer is "cannot say", not a crash.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return null
+        }
+        return try {
+            val network = manager.activeNetwork ?: return false
+            val capabilities = manager.getNetworkCapabilities(network) ?: return null
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        } catch (error: SecurityException) {
+            // ACCESS_NETWORK_STATE is declared in this plugin's manifest, but a
+            // device can still refuse the call. Null means "the platform cannot
+            // say", which the Dart side reports as an unavailable source, never
+            // as "no VPN".
+            null
+        } catch (error: Throwable) {
+            null
+        }
     }
 
     private fun integritySignals(): List<Map<String, String>> {
@@ -165,10 +191,15 @@ class SecureAppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventCha
     private fun setSecureScreen(enabled: Boolean) {
         val target = activity ?: return
         target.runOnUiThread {
-            if (enabled) {
-                target.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            } else {
-                target.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            try {
+                if (enabled) {
+                    target.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    target.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            } catch (error: Exception) {
+                // A window that is already gone cannot take the flag. Throwing
+                // here would crash the app from a UI thread runnable.
             }
         }
     }
@@ -176,25 +207,40 @@ class SecureAppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventCha
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
         eventSink = events
         val resolver = context?.contentResolver ?: return
-        observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        val created = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean, uri: Uri?) {
                 if (uri == null) return
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
                     uri.toString().contains("images") &&
                     !uri.toString().contains("thumbnails")
                 ) {
-                    eventSink?.success(mapOf("type" to "screenshot", "detail" to uri.toString()))
+                    try {
+                        eventSink?.success(mapOf("type" to "screenshot", "detail" to uri.toString()))
+                    } catch (error: Exception) {
+                        // The sink can be gone between the check and the call.
+                    }
                 }
             }
         }
-        resolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer!!)
+        observer = created
+        try {
+            resolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, created)
+        } catch (error: Exception) {
+            // A device that will not let the observer register leaves the
+            // stream silent, which is what "no screenshot events" looks like.
+            observer = null
+        }
     }
 
     override fun onCancel(arguments: Any?) {
         val resolver = context?.contentResolver
         val current = observer
         if (resolver != null && current != null) {
-            resolver.unregisterContentObserver(current)
+            try {
+                resolver.unregisterContentObserver(current)
+            } catch (error: Exception) {
+                // Already gone: nothing to release.
+            }
         }
         observer = null
         eventSink = null

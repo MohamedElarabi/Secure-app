@@ -787,6 +787,14 @@ iOS. When the platform cannot answer, the result says so in `unavailable` and
 the summary reads "not fully checked": a platform that stayed silent is never
 reported as "no VPN".
 
+On Android the plugin declares `android.permission.ACCESS_NETWORK_STATE`, which
+merges into your app at build time. It is a normal permission, granted at
+install, so there is nothing to ask the user for. If a device or a policy still
+refuses the call, or the device is older than API 23 where the API does not
+exist, the answer is null and the check reports "not fully checked" instead of
+throwing into your app. The same rule covers the rest of the plugin: no check
+takes the host app down because it could not answer.
+
 What this cannot do: a VPN can be detected and still bypassed by an app that only
 checks once at launch, iOS reports tunnels differently from Android, and a
 detection signal is a reason to step up authentication or refuse a sensitive

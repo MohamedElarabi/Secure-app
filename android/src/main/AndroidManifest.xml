@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      VPN detection asks ConnectivityManager about the active network. Without
+      this, getNetworkCapabilities throws SecurityException and the check cannot
+      answer at all. Declared here so it merges into every app that uses the
+      package; it is a normal permission, granted at install.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!--
+      Android 11 and later hide other packages unless they are named here.
+      Without this the root manager check below finds nothing on a modern
+      device and reports a clean result it did not earn.
+    -->
+    <queries>
+        <package android:name="com.topjohnwu.magisk" />
+        <package android:name="com.noshufou.android.su" />
+        <package android:name="com.koushikdutta.superuser" />
+        <package android:name="eu.chainfire.supersu" />
+        <package android:name="com.thirdparty.superuser" />
+        <package android:name="com.yellowes.su" />
+    </queries>
+</manifest>
