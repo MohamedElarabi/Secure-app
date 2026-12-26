@@ -1,0 +1,12 @@
+# Generated output and local state, never part of the published package.
+build/
+.dart_tool/
+example/build/
+example/.dart_tool/
+example/android/
+example/ios/
+pubspec.lock
+*.iml
+.idea/
+test/fixtures/
+demo/

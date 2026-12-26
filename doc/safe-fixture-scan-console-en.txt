@@ -1,0 +1,9 @@
+secure_app 0.1.0
+Detected project type: Flutter  (Project: /workspace/secure_app/test/fixtures/safe_flutter_app)
+
+No findings. Nothing at or above the configured severity.
+
+Findings: 0  ·  Muted: 0  ·  Checks run: 8
+Result: PASS  (Fail on HIGH)
+Wrote: /workspace/secure_app/docs/safe-fixture-scan/secure_app_report.html
+Wrote: /workspace/secure_app/docs/safe-fixture-scan/secure_app_report.json

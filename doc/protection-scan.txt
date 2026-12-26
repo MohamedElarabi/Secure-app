@@ -1,0 +1,63 @@
+How this file was produced
+
+  dart run bin/secure_app.dart scan test/fixtures/unprotected_flutter_app --offline --no-color
+  dart run bin/secure_app.dart scan test/fixtures/safe_flutter_app --offline --no-color
+
+The first project has a payment flow and none of the hardening; the second
+has every protection and must report none of them.
+
+----------------------------------------------------------------------
+
+Offline mode: no network lookups (OSV, pub.dev, npm).
+secure_app 0.1.1
+Detected project type: Flutter  (Project: /workspace/work/secure_app/test/fixtures/unprotected_flutter_app)
+
+SEVERITY  CHECK       MASVS             LOCATION            FINDING
+------------------------------------------------------------------------------------------------------------------------
+HIGH      SA-PROTECT  MASVS-NETWORK-2   lib/main.dart       Certificate pinning not detected
+MEDIUM    SA-PROTECT  MASVS-RESILIENC…  lib/main.dart       Debugger attach check not detected
+MEDIUM    SA-PROTECT  MASVS-RESILIENC…  lib/main.dart       Root or jailbreak detection not detected
+MEDIUM    SA-PROTECT  MASVS-RESILIENC…  lib/main.dart       Screenshot and app switcher protection not detected
+LOW       SA-PROTECT  MASVS-RESILIENC…  lib/main.dart       Clipboard handling not detected
+LOW       SA-PROTECT  MASVS-RESILIENC…  lib/main.dart       App integrity attestation not detected
+LOW       SA-PROTECT  MASVS-RESILIENC…  lib/main.dart       VPN detection not detected
+
+App hardening (SA-PROTECT)
+  pinning      not detected
+  root         not detected
+  debugger     not detected
+  integrity    not detected
+  screen       not detected
+  clipboard    not detected
+  vpn          not detected
+
+Skipped checks (2)
+  SA-DEPS  No supported lockfile or build file was found
+  SA-PIN  Skipped because --offline is set
+
+Findings: 7  (HIGH 1, MEDIUM 3, LOW 3)  ·  Muted: 0  ·  Checks run: 10
+Result: FAIL  (Fail on HIGH)
+
+----------------------------------------------------------------------
+
+Offline mode: no network lookups (OSV, pub.dev, npm).
+secure_app 0.1.1
+Detected project type: Flutter  (Project: /workspace/work/secure_app/test/fixtures/safe_flutter_app)
+
+No findings. Nothing at or above the configured severity.
+
+App hardening (SA-PROTECT)
+  pinning      detected  android/app/src/main/res/xml/network_security_config.xml  <pin-set expiration="2027-06-30">
+  root         detected  lib/security.dart  final rooted = await FlutterJailbreakDetection.jailbroken;
+  debugger     detected  lib/security.dart  static Future<bool> debuggerAttached() async {
+  integrity    detected  lib/security.dart  final token = await channel.invokeMethod<String>('playIntegrityToken');
+  screen       detected  lib/security.dart  await FlutterWindowManager.addFlags(FlutterWindowManager.FLAG_SECURE);
+  clipboard    detected  android/app/src/main/kotlin/com/example/safe_app/ClipboardPlugin.kt  clip.description.extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+  vpn          detected  lib/security.dart  Future<bool> vpnActive() async {
+
+Skipped checks (2)
+  SA-DEPS  Skipped because --offline is set
+  SA-PIN  Skipped because --offline is set
+
+Findings: 0  ·  Muted: 0  ·  Checks run: 10
+Result: PASS  (Fail on HIGH)

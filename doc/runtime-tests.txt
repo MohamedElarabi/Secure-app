@@ -1,0 +1,47 @@
+How this file was produced
+
+  dart test
+
+The runtime suite is test/runtime_test.dart: it drives the whole engine through
+a scripted ProcessRunner, so no device is involved.
+
+----------------------------------------------------------------------
+
+00:02 +194: loading test/runtime_test.dart
+00:02 +194: test/runtime_test.dart: Device selection one attached device is used without --device
+00:02 +195: test/runtime_test.dart: Device selection two devices without --device is refused with both serials named
+00:02 +196: test/runtime_test.dart: Device selection --device selects one of several
+00:02 +197: test/runtime_test.dart: Device selection an unknown --device is refused
+00:02 +198: test/runtime_test.dart: Device selection offline devices are not counted as usable
+00:02 +199: test/runtime_test.dart: APK and package discovery adb parsing skips the header and keeps the state
+00:02 +200: test/runtime_test.dart: APK and package discovery an explicit --apk wins
+00:02 +201: test/runtime_test.dart: APK and package discovery the newest build output is found
+00:02 +202: test/runtime_test.dart: APK and package discovery a missing APK is reported, not guessed
+00:02 +203: test/runtime_test.dart: APK and package discovery aapt badging output is parsed
+00:02 +204: test/runtime_test.dart: APK and package discovery the project manifest is the fallback
+00:02 +205: test/runtime_test.dart: APK and package discovery the Gradle applicationId is the last fallback
+00:02 +206: test/runtime_test.dart: Verdicts from synthetic logcat a detection line in logcat is a reaction
+00:02 +207: test/runtime_test.dart: Verdicts from synthetic logcat a crash is a reaction
+00:02 +208: test/runtime_test.dart: Verdicts from synthetic logcat a process that did not survive is a reaction, without claiming detection
+00:02 +209: test/runtime_test.dart: Verdicts from synthetic logcat an app that keeps running with no signal is no reaction, and says why that is not proof
+00:02 +210: test/runtime_test.dart: Verdicts from synthetic logcat a launch that fails is inconclusive, not a pass
+00:02 +211: test/runtime_test.dart: Verdicts from synthetic logcat an emulator that will not root is inconclusive
+00:02 +212: test/runtime_test.dart: Verdicts from synthetic logcat a physical device never gets rooted
+00:02 +213: test/runtime_test.dart: Debugger and signature refusals a release build with no JDWP process is inconclusive
+00:02 +214: test/runtime_test.dart: Debugger and signature refusals resigning is refused on a physical device without --allow-device
+00:02 +215: test/runtime_test.dart: Debugger and signature refusals resigning without apksigner is inconclusive and names the tool
+00:02 +216: test/runtime_test.dart: Screenshot protection a black frame is a reaction: the screen is blanked
+00:02 +217: test/runtime_test.dart: Screenshot protection a frame with content is no reaction
+00:02 +218: test/runtime_test.dart: Screenshot protection a capture that is not a PNG is inconclusive
+00:02 +219: test/runtime_test.dart: Screenshot protection the PNG probe reads size and brightness
+00:02 +220: test/runtime_test.dart: Proxy pinning is opt-in it is skipped when --proxy-pinning was not passed
+00:02 +221: test/runtime_test.dart: Proxy pinning is opt-in it is skipped, not failed, when mitmproxy is not installed
+00:02 +222: test/runtime_test.dart: Proxy pinning is opt-in a TLS failure under the proxy is a reaction, and the proxy is cleared
+00:02 +223: test/runtime_test.dart: Dry run and CLI a dry run executes nothing and still prints a plan
+00:02 +224: test/runtime_test.dart: Dry run and CLI the CLI prints the plan and exits 0 without a device
+00:03 +225: test/runtime_test.dart: Dry run and CLI the CLI refuses --check together with --dry-run
+00:03 +226: test/runtime_test.dart: Dry run and CLI a missing directory is a usage error
+
+00:03 +251: test/storage_build_firebase_test.dart: BuildHygieneCheck flags minify disabled in the release build type
+00:03 +252: test/storage_build_firebase_test.dart: BuildHygieneCheck ignores a debug-only gradle file
+00:03 +253: All tests passed!

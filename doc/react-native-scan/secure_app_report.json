@@ -1,0 +1,399 @@
+{
+  "schemaVersion": "1",
+  "tool": {
+    "name": "secure_app",
+    "version": "0.1.0"
+  },
+  "generatedAt": "2026-12-25T21:20:33.395462",
+  "language": "en",
+  "root": "/workspace/secure_app/test/fixtures/vulnerable_react_native_app",
+  "project": {
+    "type": "reactNative",
+    "typeLabel": "React Native",
+    "evidence": "package.json depends on react-native"
+  },
+  "summary": {
+    "total": 21,
+    "bySeverity": {
+      "info": 0,
+      "low": 0,
+      "medium": 8,
+      "high": 12,
+      "critical": 1
+    },
+    "muted": 0,
+    "skipped": 0,
+    "checksRun": 8,
+    "failOn": "high",
+    "failed": true,
+    "exitCode": 1,
+    "durationMs": 1263
+  },
+  "findings": [
+    {
+      "rule": "SA-FIREBASE-FIRESTORE_WRITE",
+      "check": "SA-FIREBASE",
+      "severity": "critical",
+      "masvs": "MASVS-AUTH-1",
+      "file": "firestore.rules",
+      "line": 5,
+      "evidence": "allow read, write: if true;",
+      "reference": "https://firebase.google.com/docs/rules/basics",
+      "params": {
+        "path": "/sessions/{id}"
+      },
+      "message": "Firestore rule allows public writes",
+      "why": "allow write: if true lets anyone overwrite or delete documents in that path. This is the rule that turns a small bug into a full data loss or a spam relay.",
+      "fix": "Require authentication and validate the incoming data in the rule, then test it with the Firebase emulator before deploying."
+    },
+    {
+      "rule": "SA-ANDROID-CLEARTEXT",
+      "check": "SA-ANDROID",
+      "severity": "high",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "android/app/src/main/AndroidManifest.xml",
+      "line": 2,
+      "evidence": "android:usesCleartextTraffic=\"true\"",
+      "reference": "https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic",
+      "params": {},
+      "message": "android:usesCleartextTraffic is true",
+      "why": "Cleartext traffic is plain HTTP. Anyone on the same Wi-Fi can read and modify requests, including login credentials and tokens.",
+      "fix": "Remove the attribute or set it to false, serve everything over HTTPS, and add a network security config if a specific internal host still needs cleartext."
+    },
+    {
+      "rule": "SA-ANDROID-EXPORTED",
+      "check": "SA-ANDROID",
+      "severity": "high",
+      "masvs": "MASVS-PLATFORM-1",
+      "file": "android/app/src/main/AndroidManifest.xml",
+      "line": 9,
+      "evidence": "<receiver android:name=\".PushReceiver\" android:exported=\"true\">",
+      "reference": "https://developer.android.com/guide/topics/manifest/activity-element#exported",
+      "params": {
+        "component": "receiver",
+        "name": ".PushReceiver"
+      },
+      "message": "Exported receiver without a permission: .PushReceiver",
+      "why": "An exported component can be started by any app on the device. Without a permission or an explicit intent check, other apps can drive it with their own data or read what it returns.",
+      "fix": "Set android:exported=\"false\" if nothing outside the app needs it. If it must stay exported, protect it with a signature level android:permission and validate the caller and the intent extras."
+    },
+    {
+      "rule": "SA-FIREBASE-FIRESTORE_READ",
+      "check": "SA-FIREBASE",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-2",
+      "file": "firestore.rules",
+      "line": 5,
+      "evidence": "allow read, write: if true;",
+      "reference": "https://firebase.google.com/docs/rules/basics",
+      "params": {
+        "path": "/sessions/{id}"
+      },
+      "message": "Firestore rule allows public reads",
+      "why": "allow read: if true lets anyone with the project id read the whole collection, without signing in. Project ids are easy to find in the app.",
+      "fix": "Require request.auth and scope the rule to the owner, for example allow read: if request.auth.uid == resource.data.ownerId."
+    },
+    {
+      "rule": "SA-IOS-ATS_ARBITRARY_LOADS",
+      "check": "SA-IOS",
+      "severity": "high",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "ios/Info.plist",
+      "line": 8,
+      "evidence": "NSAllowsArbitraryLoads = true",
+      "reference": "https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity",
+      "params": {},
+      "message": "App Transport Security disabled for all loads",
+      "why": "NSAllowsArbitraryLoads turns off ATS, so the app will happily talk plain HTTP to any host. Traffic and credentials become readable on the network.",
+      "fix": "Remove NSAllowsArbitraryLoads. For a host that cannot do TLS yet, add a narrow NSExceptionDomains entry with NSExceptionMinimumTLSVersion instead."
+    },
+    {
+      "rule": "SA-DEPS-VULNERABLE",
+      "check": "SA-DEPS",
+      "severity": "high",
+      "masvs": "MASVS-CODE-3",
+      "file": "package-lock.json",
+      "line": 1536,
+      "evidence": "Command Injection in lodash",
+      "reference": "https://nvd.nist.gov/vuln/detail/CVE-2021-23337",
+      "params": {
+        "package": "lodash",
+        "version": "4.17.20",
+        "vulnId": "GHSA-35jh-r3h4-6jhm",
+        "aliases": " (CVE-2021-23337)",
+        "fixed": "4.17.21, 4.17.21, 4.17.21"
+      },
+      "message": "GHSA-35jh-r3h4-6jhm in lodash 4.17.20",
+      "why": "This resolved version is listed in OSV.dev as affected by GHSA-35jh-r3h4-6jhm (CVE-2021-23337). Known vulnerabilities are the cheapest thing for an attacker to try, because the exploit is already public.",
+      "fix": "Upgrade lodash to 4.17.21, 4.17.21, 4.17.21 or later, run pub get, flutter pub get or your package manager again, and check that the lockfile actually moved."
+    },
+    {
+      "rule": "SA-DEPS-VULNERABLE",
+      "check": "SA-DEPS",
+      "severity": "high",
+      "masvs": "MASVS-CODE-3",
+      "file": "package-lock.json",
+      "line": 1536,
+      "evidence": "lodash vulnerable to Code Injection via `_.template` imports key names",
+      "reference": "https://github.com/lodash/lodash/security/advisories/GHSA-r5fr-rjxr-66jc",
+      "params": {
+        "package": "lodash",
+        "version": "4.17.20",
+        "vulnId": "GHSA-r5fr-rjxr-66jc",
+        "aliases": " (CVE-2026-4800)",
+        "fixed": "4.18.0, 4.18.0, 4.18.0, 4.18.0"
+      },
+      "message": "GHSA-r5fr-rjxr-66jc in lodash 4.17.20",
+      "why": "This resolved version is listed in OSV.dev as affected by GHSA-r5fr-rjxr-66jc (CVE-2026-4800). Known vulnerabilities are the cheapest thing for an attacker to try, because the exploit is already public.",
+      "fix": "Upgrade lodash to 4.18.0, 4.18.0, 4.18.0, 4.18.0 or later, run pub get, flutter pub get or your package manager again, and check that the lockfile actually moved."
+    },
+    {
+      "rule": "SA-DATA-URL",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "src/auth.ts",
+      "line": 8,
+      "evidence": "const response = await fetch(`${API_BASE}/login?password=${password}&email=${email}`);",
+      "params": {
+        "field": "email",
+        "classId": "email"
+      },
+      "message": "email (email address) in a URL query string or path",
+      "why": "Values in a URL end up in server access logs, proxy logs, analytics and crash reports, and they survive in browser and CDN caches. A email address sent this way leaks far beyond the request.",
+      "fix": "Send it in a request body or an Authorization header over HTTPS. If a third party API forces it into the URL, keep that call on your backend, never in the app."
+    },
+    {
+      "rule": "SA-DATA-URL",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "src/auth.ts",
+      "line": 8,
+      "evidence": "const response = await fetch(`${API_BASE}/login?password=${password}&email=${email}`);",
+      "params": {
+        "field": "password",
+        "classId": "password"
+      },
+      "message": "password (password) in a URL query string or path",
+      "why": "Values in a URL end up in server access logs, proxy logs, analytics and crash reports, and they survive in browser and CDN caches. A password sent this way leaks far beyond the request.",
+      "fix": "Send it in a request body or an Authorization header over HTTPS. If a third party API forces it into the URL, keep that call on your backend, never in the app."
+    },
+    {
+      "rule": "SA-STORAGE-ASYNC_STORAGE",
+      "check": "SA-STORAGE",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "src/auth.ts",
+      "line": 13,
+      "evidence": "await AsyncStorage.setItem('authToken', token); // Logs the whole response, including the token.",
+      "reference": "https://mas.owasp.org/MASVS/05-MASVS-STORAGE/",
+      "params": {
+        "key": "authToken"
+      },
+      "message": "Token written to AsyncStorage: authToken",
+      "why": "AsyncStorage keeps its data in an unencrypted sqlite or file store inside the app sandbox. On a rooted or debuggable device, or through a backup, the token is readable.",
+      "fix": "Use react-native-keychain, expo-secure-store or the platform Keychain and Keystore for tokens. Keep only non sensitive flags in AsyncStorage."
+    },
+    {
+      "rule": "SA-DATA-LOG",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-2",
+      "file": "src/auth.ts",
+      "line": 17,
+      "evidence": "console.debug('Authorization: Bearer ' + token);",
+      "params": {
+        "field": "Authorization",
+        "classId": "token",
+        "call": "console.debug"
+      },
+      "message": "Authorization (token or session id) written to a log by console.debug",
+      "why": "Logs written by console.debug go to logcat or the device console, where other tooling and other apps on a rooted device can read them. Release builds often keep these calls.",
+      "fix": "Remove the log or log only a non identifying id. If you need diagnostics, gate it behind kDebugMode or a build flag, and never log bodies, headers or tokens."
+    },
+    {
+      "rule": "SA-DATA-ANALYTICS",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-PRIVACY-1",
+      "file": "src/auth.ts",
+      "line": 19,
+      "evidence": "await analytics().logEvent('login', {",
+      "params": {
+        "field": "transfer_amount",
+        "classId": "amount",
+        "call": "logEvent"
+      },
+      "message": "transfer_amount (transfer amount) sent to analytics or crash reporting via logEvent",
+      "why": "Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.",
+      "fix": "Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs."
+    },
+    {
+      "rule": "SA-DATA-ANALYTICS",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-PRIVACY-1",
+      "file": "src/auth.ts",
+      "line": 19,
+      "evidence": "await analytics().logEvent('login', {",
+      "params": {
+        "field": "balance",
+        "classId": "wallet_balance",
+        "call": "logEvent"
+      },
+      "message": "balance (wallet balance) sent to analytics or crash reporting via logEvent",
+      "why": "Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.",
+      "fix": "Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs."
+    },
+    {
+      "rule": "SA-ANDROID-ALLOW_BACKUP",
+      "check": "SA-ANDROID",
+      "severity": "medium",
+      "masvs": "MASVS-STORAGE-2",
+      "file": "android/app/src/main/AndroidManifest.xml",
+      "line": 2,
+      "evidence": "android:allowBackup=\"true\"",
+      "reference": "https://developer.android.com/guide/topics/manifest/application-element#allowbackup",
+      "params": {
+        "value": "true"
+      },
+      "message": "android:allowBackup is true",
+      "why": "With backup enabled the app data, including preferences and databases, can be extracted with adb backup on older Android versions and restored onto another device. That copies tokens and cached personal data off the phone.",
+      "fix": "Set android:allowBackup=\"false\" in the application tag, or keep backup but add android:dataExtractionRules and android:fullBackupContent files that exclude token and cache paths."
+    },
+    {
+      "rule": "SA-DEPS-VULNERABLE",
+      "check": "SA-DEPS",
+      "severity": "medium",
+      "masvs": "MASVS-CODE-3",
+      "file": "package-lock.json",
+      "line": 1536,
+      "evidence": "Regular Expression Denial of Service (ReDoS) in lodash",
+      "reference": "https://nvd.nist.gov/vuln/detail/CVE-2020-28500",
+      "params": {
+        "package": "lodash",
+        "version": "4.17.20",
+        "vulnId": "GHSA-29mw-wpgm-hmr9",
+        "aliases": " (CVE-2020-28500)",
+        "fixed": "4.17.21, 4.17.21, 4.17.21"
+      },
+      "message": "GHSA-29mw-wpgm-hmr9 in lodash 4.17.20",
+      "why": "This resolved version is listed in OSV.dev as affected by GHSA-29mw-wpgm-hmr9 (CVE-2020-28500). Known vulnerabilities are the cheapest thing for an attacker to try, because the exploit is already public.",
+      "fix": "Upgrade lodash to 4.17.21, 4.17.21, 4.17.21 or later, run pub get, flutter pub get or your package manager again, and check that the lockfile actually moved."
+    },
+    {
+      "rule": "SA-DEPS-VULNERABLE",
+      "check": "SA-DEPS",
+      "severity": "medium",
+      "masvs": "MASVS-CODE-3",
+      "file": "package-lock.json",
+      "line": 1536,
+      "evidence": "Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions",
+      "reference": "https://github.com/lodash/lodash/security/advisories/GHSA-xxjr-mmjv-4gpg",
+      "params": {
+        "package": "lodash",
+        "version": "4.17.20",
+        "vulnId": "GHSA-xxjr-mmjv-4gpg",
+        "aliases": " (CVE-2025-13465)",
+        "fixed": "4.17.23, 4.17.23, 4.17.23, 4.18.0, 4.18.0"
+      },
+      "message": "GHSA-xxjr-mmjv-4gpg in lodash 4.17.20",
+      "why": "This resolved version is listed in OSV.dev as affected by GHSA-xxjr-mmjv-4gpg (CVE-2025-13465). Known vulnerabilities are the cheapest thing for an attacker to try, because the exploit is already public.",
+      "fix": "Upgrade lodash to 4.17.23, 4.17.23, 4.17.23, 4.18.0, 4.18.0 or later, run pub get, flutter pub get or your package manager again, and check that the lockfile actually moved."
+    },
+    {
+      "rule": "SA-DATA-CLEARTEXT-ENDPOINT",
+      "check": "SA-DATA",
+      "severity": "medium",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "src/auth.ts",
+      "line": 5,
+      "evidence": "export const API_BASE = 'http://api.vulnerable-rn.test/v1';",
+      "params": {
+        "url": "http://api.vulnerable-rn.test/v1"
+      },
+      "message": "Plain http endpoint in code: http://api.vulnerable-rn.test/v1",
+      "why": "An http:// URL carries its path, query and body in the clear. Even without a sensitive field on the same line, plain HTTP is where intercepted traffic starts.",
+      "fix": "Use https:// for every endpoint, and add a network security config or ATS exception only for a host you control that genuinely cannot do TLS."
+    },
+    {
+      "rule": "SA-DATA-LOG_PAYLOAD",
+      "check": "SA-DATA",
+      "severity": "medium",
+      "masvs": "MASVS-STORAGE-2",
+      "file": "src/auth.ts",
+      "line": 16,
+      "evidence": "console.log('login response', body);",
+      "params": {
+        "call": "console.log"
+      },
+      "message": "Request or response payload logged via console.log",
+      "why": "A log line in console.log writes headers, a body or a whole response. Those carry auth tokens and user data into logcat or the device console, where other tooling and other apps on a rooted device can read them.",
+      "fix": "Log a status code and a request id instead of the payload. If you need the body while debugging, gate it behind kDebugMode and never ship it."
+    },
+    {
+      "rule": "SA-DATA-ANALYTICS",
+      "check": "SA-DATA",
+      "severity": "medium",
+      "masvs": "MASVS-PRIVACY-1",
+      "file": "src/auth.ts",
+      "line": 19,
+      "evidence": "await analytics().logEvent('login', {",
+      "params": {
+        "field": "national_id",
+        "classId": "national_id",
+        "call": "logEvent"
+      },
+      "message": "national_id (national id) sent to analytics or crash reporting via logEvent",
+      "why": "Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.",
+      "fix": "Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs."
+    },
+    {
+      "rule": "SA-DATA-ANALYTICS",
+      "check": "SA-DATA",
+      "severity": "medium",
+      "masvs": "MASVS-PRIVACY-1",
+      "file": "src/auth.ts",
+      "line": 19,
+      "evidence": "await analytics().logEvent('login', {",
+      "params": {
+        "field": "email",
+        "classId": "email",
+        "call": "logEvent"
+      },
+      "message": "email (email address) sent to analytics or crash reporting via logEvent",
+      "why": "Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.",
+      "fix": "Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs."
+    },
+    {
+      "rule": "SA-DATA-ANALYTICS",
+      "check": "SA-DATA",
+      "severity": "medium",
+      "masvs": "MASVS-PRIVACY-1",
+      "file": "src/auth.ts",
+      "line": 25,
+      "evidence": "await crashlytics().recordError(new Error('login failed for ' + email));",
+      "params": {
+        "field": "email",
+        "classId": "email",
+        "call": "recordError"
+      },
+      "message": "email (email address) sent to analytics or crash reporting via recordError",
+      "why": "Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.",
+      "fix": "Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs."
+    }
+  ],
+  "muted": [],
+  "skipped": [],
+  "checksRun": [
+    "SA-SECRET",
+    "SA-STORAGE",
+    "SA-DATA",
+    "SA-ANDROID",
+    "SA-IOS",
+    "SA-DEPS",
+    "SA-FIREBASE",
+    "SA-BUILD"
+  ]
+}

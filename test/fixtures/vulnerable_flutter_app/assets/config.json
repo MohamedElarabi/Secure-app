@@ -1,0 +1,11 @@
+{
+  "environment": "production",
+  "api_key": "q8Zr2LmX7pQ4vT9wY3nB6kJ1hG5sD0fA8cE2uR7iO3bN",
+  "firebase": {
+    "apiKey": "AIzaSyB9xQ2mK7pLr4TvW8nZc3FdGh1Jk6MnO0S",
+    "projectId": "vulnerable-app-demo"
+  },
+  "feature_flags": {
+    "new_checkout": true
+  }
+}

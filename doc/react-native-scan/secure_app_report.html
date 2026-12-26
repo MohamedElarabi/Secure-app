@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secure App security report · secure_app</title>
+<style>:root {
+  --bg: #f7f8fa;
+  --panel: #ffffff;
+  --ink: #16181d;
+  --muted: #5b6472;
+  --line: #e3e6ec;
+  --critical: #7c1fa2;
+  --high: #c02626;
+  --medium: #b87600;
+  --low: #1f5fa8;
+  --info: #5b6472;
+  --pass: #1d7a45;
+}
+* { box-sizing: border-box; }
+html[data-lang="ar"] body { direction: rtl; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+}
+main { max-width: 1040px; margin: 0 auto; padding: 24px 20px 64px; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 14px 20px; background: #10131a; color: #fff;
+}
+.brand { font-weight: 700; letter-spacing: .2px; }
+.version { opacity: .6; font-weight: 400; }
+.switch button {
+  background: transparent; color: #cfd6e4; border: 1px solid #39414f;
+  padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 13px;
+}
+.switch button.active { background: #fff; color: #10131a; border-color: #fff; }
+h1 { font-size: 26px; margin: 18px 0 4px; }
+h2 { font-size: 19px; margin: 32px 0 12px; }
+h3 { font-size: 16px; margin: 12px 0 6px; }
+h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 10px 0 4px; }
+.subtitle { color: var(--muted); margin: 0 0 16px; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; }
+.meta dt { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.meta dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
+.meta > div { min-width: 0; }
+.cards { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 8px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 16px; min-width: 108px; display: flex; flex-direction: column;
+}
+.card .num { font-size: 22px; font-weight: 700; }
+.card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.card.sev-critical { border-left: 4px solid var(--critical); }
+.card.sev-high { border-left: 4px solid var(--high); }
+.card.sev-medium { border-left: 4px solid var(--medium); }
+.card.sev-low { border-left: 4px solid var(--low); }
+.card.sev-info { border-left: 4px solid var(--info); }
+.verdict { font-weight: 600; }
+.verdict.fail { color: var(--high); }
+.verdict.pass { color: var(--pass); }
+.finding {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 18px; margin: 14px 0;
+}
+.finding.sev-critical { border-left: 5px solid var(--critical); }
+.finding.sev-high { border-left: 5px solid var(--high); }
+.finding.sev-medium { border-left: 5px solid var(--medium); }
+.finding.sev-low { border-left: 5px solid var(--low); }
+.finding.sev-info { border-left: 5px solid var(--info); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+  background: #eef1f6; color: #2b3340; border-radius: 999px; padding: 2px 9px;
+}
+.chip.severity { background: #10131a; color: #fff; }
+.chip.loc { text-transform: none; letter-spacing: 0; }
+.chip.mono, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.block { margin: 6px 0; }
+.block p, .block div { margin: 0; }
+.evidence pre {
+  background: #0f1319; color: #e6edf3; padding: 10px 12px; border-radius: 8px;
+  overflow-x: auto; font-size: 12.5px; margin: 4px 0 0;
+}
+.ref { font-size: 12px; color: var(--muted); word-break: break-all; }
+.clean { color: var(--pass); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+th, td { text-align: start; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 13px; vertical-align: top; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+ul { padding-inline-start: 20px; }
+footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+html[data-lang="en"] .lang-ar { display: none; }
+html[data-lang="ar"] .lang-en { display: none; }
+@media print {
+  .topbar .switch { display: none; }
+  body { background: #fff; }
+  .finding { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+<div class="brand">secure_app <span class="version">0.1.0</span></div>
+<div class="switch" role="group" aria-label="Language">
+<button type="button" data-set-lang="en" class="active">English</button>
+<button type="button" data-set-lang="ar">العربية</button>
+</div>
+</header>
+<main>
+<h1><span class="lang lang-en">Secure App security report</span><span class="lang lang-ar" lang="ar" dir="rtl">تقرير Secure App الأمني</span></h1>
+<p class="subtitle"><span class="lang lang-en">Static analysis of a mobile project, mapped to OWASP MASVS</span><span class="lang lang-ar" lang="ar" dir="rtl">تحليل ساكن لمشروع موبايل، مربوط بـOWASP MASVS</span></p>
+<dl class="meta">
+<div><dt><span class="lang lang-en">Project</span><span class="lang lang-ar" lang="ar" dir="rtl">المشروع</span></dt><dd><bdi dir="ltr">/workspace/secure_app/test/fixtures/vulnerable_react_native_app</bdi></dd></div>
+<div><dt><span class="lang lang-en">Project type</span><span class="lang lang-ar" lang="ar" dir="rtl">نوع المشروع</span></dt><dd><span class="lang lang-en">React Native</span><span class="lang lang-ar" lang="ar" dir="rtl">React Native</span></dd></div>
+<div><dt><span class="lang lang-en">Generated</span><span class="lang lang-ar" lang="ar" dir="rtl">اتولّد في</span></dt><dd>2026-12-25 21:20:33</dd></div>
+</dl>
+<main>
+<section class="cards">
+<div class="card total"><span class="num">21</span><span class="label"><span class="lang lang-en">Findings</span><span class="lang lang-ar" lang="ar" dir="rtl">عدد المشاكل</span></span></div>
+<div class="card sev-critical"><span class="num">1</span><span class="label"><span class="lang lang-en">CRITICAL</span><span class="lang lang-ar" lang="ar" dir="rtl">حرجة</span></span></div>
+<div class="card sev-high"><span class="num">12</span><span class="label"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span></div>
+<div class="card sev-medium"><span class="num">8</span><span class="label"><span class="lang lang-en">MEDIUM</span><span class="lang lang-ar" lang="ar" dir="rtl">متوسطة</span></span></div>
+<div class="card muted"><span class="num">0</span><span class="label"><span class="lang lang-en">Muted</span><span class="lang lang-ar" lang="ar" dir="rtl">متكتّمة</span></span></div>
+</section>
+<p class="verdict fail"><span class="lang lang-en">Result</span><span class="lang lang-ar" lang="ar" dir="rtl">النتيجة</span>: <span class="lang lang-en">FAIL</span><span class="lang lang-ar" lang="ar" dir="rtl">فاشل</span> · <span class="lang lang-en">Fail on</span><span class="lang lang-ar" lang="ar" dir="rtl">يفشل عند</span> <span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></p>
+<section class="findings">
+<h2><span class="lang lang-en">Findings</span><span class="lang lang-ar" lang="ar" dir="rtl">المشاكل</span> (21)</h2>
+<article class="finding sev-critical">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">CRITICAL</span><span class="lang lang-ar" lang="ar" dir="rtl">حرجة</span></span>
+<span class="chip mono">SA-FIREBASE</span>
+<span class="chip mono">MASVS-AUTH-1</span>
+<span class="chip mono loc" dir="ltr">firestore.rules:5</span>
+</div>
+<h3><span class="lang lang-en">Firestore rule allows public writes</span><span class="lang lang-ar" lang="ar" dir="rtl">قاعدة Firestore بتسمح بكتابة عامة</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">allow write: if true lets anyone overwrite or delete documents in that path. This is the rule that turns a small bug into a full data loss or a spam relay.</span><span class="lang lang-ar" lang="ar" dir="rtl">allow write: if true معناها أي حد يقدر يعدّل أو يمسح المستندات في المسار ده. القاعدة دي بتحوّل bug صغير لفقدان بيانات كامل أو سبام.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Require authentication and validate the incoming data in the rule, then test it with the Firebase emulator before deploying.</span><span class="lang lang-ar" lang="ar" dir="rtl">اشترط تسجيل الدخول واتحقق من البيانات الجاية جوه القاعدة، وجرّبها على Firebase emulator قبل الـdeploy.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">allow read, write: if true;</pre></div>
+<p class="ref"><span class="lang lang-en">Reference</span><span class="lang lang-ar" lang="ar" dir="rtl">مرجع</span>: <a href="https://firebase.google.com/docs/rules/basics" rel="noreferrer noopener" target="_blank">https://firebase.google.com/docs/rules/basics</a></p>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-ANDROID</span>
+<span class="chip mono">MASVS-NETWORK-1</span>
+<span class="chip mono loc" dir="ltr">android/app/src/main/AndroidManifest.xml:2</span>
+</div>
+<h3><span class="lang lang-en">android:usesCleartextTraffic is true</span><span class="lang lang-ar" lang="ar" dir="rtl">android:usesCleartextTraffic قيمته true</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">Cleartext traffic is plain HTTP. Anyone on the same Wi-Fi can read and modify requests, including login credentials and tokens.</span><span class="lang lang-ar" lang="ar" dir="rtl">الـcleartext معناه HTTP عادي. أي حد على نفس الواي فاي يقدر يقرا الطلبات ويعدّل فيها، بما فيها بيانات الدخول والتوكنز.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Remove the attribute or set it to false, serve everything over HTTPS, and add a network security config if a specific internal host still needs cleartext.</span><span class="lang lang-ar" lang="ar" dir="rtl">شيل الـattribute أو خلّيه false، وخلّي كل حاجة على HTTPS، وضيف network security config لو host داخلي محتاج cleartext بشكل مؤقت.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">android:usesCleartextTraffic=&quot;true&quot;</pre></div>
+<p class="ref"><span class="lang lang-en">Reference</span><span class="lang lang-ar" lang="ar" dir="rtl">مرجع</span>: <a href="https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic" rel="noreferrer noopener" target="_blank">https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic</a></p>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-ANDROID</span>
+<span class="chip mono">MASVS-PLATFORM-1</span>
+<span class="chip mono loc" dir="ltr">android/app/src/main/AndroidManifest.xml:9</span>
+</div>
+<h3><span class="lang lang-en">Exported receiver without a permission: .PushReceiver</span><span class="lang lang-ar" lang="ar" dir="rtl">receiver متصدّر من غير permission: .PushReceiver</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">An exported component can be started by any app on the device. Without a permission or an explicit intent check, other apps can drive it with their own data or read what it returns.</span><span class="lang lang-ar" lang="ar" dir="rtl">الـcomponent المتصدّر أي تطبيق على الجهاز يقدر يشغّله. من غير permission أو تحقق صريح من الـintent، تطبيقات تانية تقدر تدفعله بياناتها أو تقرا اللي بيرجّعه.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Set android:exported=&quot;false&quot; if nothing outside the app needs it. If it must stay exported, protect it with a signature level android:permission and validate the caller and the intent extras.</span><span class="lang lang-ar" lang="ar" dir="rtl">حدّد android:exported=&quot;false&quot; لو مفيش حاجة بره التطبيق محتاجاه. ولو لازم يفضل متصدّر، احميه بـandroid:permission من نوع signature واتحقق من الـcaller ومن الـextras.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">&lt;receiver android:name=&quot;.PushReceiver&quot; android:exported=&quot;true&quot;&gt;</pre></div>
+<p class="ref"><span class="lang lang-en">Reference</span><span class="lang lang-ar" lang="ar" dir="rtl">مرجع</span>: <a href="https://developer.android.com/guide/topics/manifest/activity-element#exported" rel="noreferrer noopener" target="_blank">https://developer.android.com/guide/topics/manifest/activity-element#exported</a></p>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-FIREBASE</span>
+<span class="chip mono">MASVS-STORAGE-2</span>
+<span class="chip mono loc" dir="ltr">firestore.rules:5</span>
+</div>
+<h3><span class="lang lang-en">Firestore rule allows public reads</span><span class="lang lang-ar" lang="ar" dir="rtl">قاعدة Firestore بتسمح بقراءة عامة</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">allow read: if true lets anyone with the project id read the whole collection, without signing in. Project ids are easy to find in the app.</span><span class="lang lang-ar" lang="ar" dir="rtl">allow read: if true معناها أي حد عنده project id يقدر يقرا الـcollection كلها من غير تسجيل دخول. وproject id سهل تلاقيه جوه التطبيق.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Require request.auth and scope the rule to the owner, for example allow read: if request.auth.uid == resource.data.ownerId.</span><span class="lang lang-ar" lang="ar" dir="rtl">اشترط request.auth وحدّد القاعدة على صاحب البيانات، مثلًا allow read: if request.auth.uid == resource.data.ownerId.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">allow read, write: if true;</pre></div>
+<p class="ref"><span class="lang lang-en">Reference</span><span class="lang lang-ar" lang="ar" dir="rtl">مرجع</span>: <a href="https://firebase.google.com/docs/rules/basics" rel="noreferrer noopener" target="_blank">https://firebase.google.com/docs/rules/basics</a></p>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-IOS</span>
+<span class="chip mono">MASVS-NETWORK-1</span>
+<span class="chip mono loc" dir="ltr">ios/Info.plist:8</span>
+</div>
+<h3><span class="lang lang-en">App Transport Security disabled for all loads</span><span class="lang lang-ar" lang="ar" dir="rtl">App Transport Security متقفل لكل الطلبات</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">NSAllowsArbitraryLoads turns off ATS, so the app will happily talk plain HTTP to any host. Traffic and credentials become readable on the network.</span><span class="lang lang-ar" lang="ar" dir="rtl">NSAllowsArbitraryLoads بيقفل ATS، فالتطبيق هيكلّم أي host بـHTTP عادي. الترافيك وبيانات الدخول بقت مقروءة على الشبكة.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Remove NSAllowsArbitraryLoads. For a host that cannot do TLS yet, add a narrow NSExceptionDomains entry with NSExceptionMinimumTLSVersion instead.</span><span class="lang lang-ar" lang="ar" dir="rtl">شيل NSAllowsArbitraryLoads. ولو host معيّن لسه مش شغال TLS، ضيف NSExceptionDomains محدّد مع NSExceptionMinimumTLSVersion.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">NSAllowsArbitraryLoads = true</pre></div>
+<p class="ref"><span class="lang lang-en">Reference</span><span class="lang lang-ar" lang="ar" dir="rtl">مرجع</span>: <a href="https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity" rel="noreferrer noopener" target="_blank">https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity</a></p>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-DEPS</span>
+<span class="chip mono">MASVS-CODE-3</span>
+<span class="chip mono loc" dir="ltr">package-lock.json:1536</span>
+</div>
+<h3><span class="lang lang-en">GHSA-35jh-r3h4-6jhm in lodash 4.17.20</span><span class="lang lang-ar" lang="ar" dir="rtl">GHSA-35jh-r3h4-6jhm في lodash 4.17.20</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">This resolved version is listed in OSV.dev as affected by GHSA-35jh-r3h4-6jhm (CVE-2021-23337). Known vulnerabilities are the cheapest thing for an attacker to try, because the exploit is already public.</span><span class="lang lang-ar" lang="ar" dir="rtl">الإصدار ده متسجل في OSV.dev إنه متأثر بـGHSA-35jh-r3h4-6jhm (CVE-2021-23337). الثغرات المعروفة أرخص حاجة المهاجم يجربها، لأن الـexploit منشور أصلًا.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Upgrade lodash to 4.17.21, 4.17.21, 4.17.21 or later, run pub get, flutter pub get or your package manager again, and check that the lockfile actually moved.</span><span class="lang lang-ar" lang="ar" dir="rtl">ارفع lodash لـ4.17.21, 4.17.21, 4.17.21 أو أحدث، وشغّل pub get أو flutter pub get تاني، واتأكد إن الـlockfile اتغير فعلًا.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">Command Injection in lodash</pre></div>
+<p class="ref"><span class="lang lang-en">Reference</span><span class="lang lang-ar" lang="ar" dir="rtl">مرجع</span>: <a href="https://nvd.nist.gov/vuln/detail/CVE-2021-23337" rel="noreferrer noopener" target="_blank">https://nvd.nist.gov/vuln/detail/CVE-2021-23337</a></p>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-DEPS</span>
+<span class="chip mono">MASVS-CODE-3</span>
+<span class="chip mono loc" dir="ltr">package-lock.json:1536</span>
+</div>
+<h3><span class="lang lang-en">GHSA-r5fr-rjxr-66jc in lodash 4.17.20</span><span class="lang lang-ar" lang="ar" dir="rtl">GHSA-r5fr-rjxr-66jc في lodash 4.17.20</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">This resolved version is listed in OSV.dev as affected by GHSA-r5fr-rjxr-66jc (CVE-2026-4800). Known vulnerabilities are the cheapest thing for an attacker to try, because the exploit is already public.</span><span class="lang lang-ar" lang="ar" dir="rtl">الإصدار ده متسجل في OSV.dev إنه متأثر بـGHSA-r5fr-rjxr-66jc (CVE-2026-4800). الثغرات المعروفة أرخص حاجة المهاجم يجربها، لأن الـexploit منشور أصلًا.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Upgrade lodash to 4.18.0, 4.18.0, 4.18.0, 4.18.0 or later, run pub get, flutter pub get or your package manager again, and check that the lockfile actually moved.</span><span class="lang lang-ar" lang="ar" dir="rtl">ارفع lodash لـ4.18.0, 4.18.0, 4.18.0, 4.18.0 أو أحدث، وشغّل pub get أو flutter pub get تاني، واتأكد إن الـlockfile اتغير فعلًا.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">lodash vulnerable to Code Injection via `_.template` imports key names</pre></div>
+<p class="ref"><span class="lang lang-en">Reference</span><span class="lang lang-ar" lang="ar" dir="rtl">مرجع</span>: <a href="https://github.com/lodash/lodash/security/advisories/GHSA-r5fr-rjxr-66jc" rel="noreferrer noopener" target="_blank">https://github.com/lodash/lodash/security/advisories/GHSA-r5fr-rjxr-66jc</a></p>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-DATA</span>
+<span class="chip mono">MASVS-NETWORK-1</span>
+<span class="chip mono loc" dir="ltr">src/auth.ts:8</span>
+</div>
+<h3><span class="lang lang-en">email (email address) in a URL query string or path</span><span class="lang lang-ar" lang="ar" dir="rtl">email (الإيميل) في query string أو path في الـURL</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">Values in a URL end up in server access logs, proxy logs, analytics and crash reports, and they survive in browser and CDN caches. A email address sent this way leaks far beyond the request.</span><span class="lang lang-ar" lang="ar" dir="rtl">القيم اللي في الـURL بتتسجل في access logs للسيرفر والـproxy والـanalytics والـcrash reports، وبتفضل في كاش الـCDN. الإيميل بيتبعت كده بيتسرّب أبعد بكتير من الطلب نفسه.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Send it in a request body or an Authorization header over HTTPS. If a third party API forces it into the URL, keep that call on your backend, never in the app.</span><span class="lang lang-ar" lang="ar" dir="rtl">ابعتها في request body أو Authorization header على HTTPS. ولو API خارجية بتفرض إنها في الـURL، خلّي النداء ده على الباك-إند مش في التطبيق.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">const response = await fetch(`${API_BASE}/login?password=${password}&amp;email=${email}`);</pre></div>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-DATA</span>
+<span class="chip mono">MASVS-NETWORK-1</span>
+<span class="chip mono loc" dir="ltr">src/auth.ts:8</span>
+</div>
+<h3><span class="lang lang-en">password (password) in a URL query string or path</span><span class="lang lang-ar" lang="ar" dir="rtl">password (كلمة السر) في query string أو path في الـURL</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">Values in a URL end up in server access logs, proxy logs, analytics and crash reports, and they survive in browser and CDN caches. A password sent this way leaks far beyond the request.</span><span class="lang lang-ar" lang="ar" dir="rtl">القيم اللي في الـURL بتتسجل في access logs للسيرفر والـproxy والـanalytics والـcrash reports، وبتفضل في كاش الـCDN. كلمة السر بيتبعت كده بيتسرّب أبعد بكتير من الطلب نفسه.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Send it in a request body or an Authorization header over HTTPS. If a third party API forces it into the URL, keep that call on your backend, never in the app.</span><span class="lang lang-ar" lang="ar" dir="rtl">ابعتها في request body أو Authorization header على HTTPS. ولو API خارجية بتفرض إنها في الـURL، خلّي النداء ده على الباك-إند مش في التطبيق.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">const response = await fetch(`${API_BASE}/login?password=${password}&amp;email=${email}`);</pre></div>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-STORAGE</span>
+<span class="chip mono">MASVS-STORAGE-1</span>
+<span class="chip mono loc" dir="ltr">src/auth.ts:13</span>
+</div>
+<h3><span class="lang lang-en">Token written to AsyncStorage: authToken</span><span class="lang lang-ar" lang="ar" dir="rtl">توكن متخزن في AsyncStorage: authToken</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">AsyncStorage keeps its data in an unencrypted sqlite or file store inside the app sandbox. On a rooted or debuggable device, or through a backup, the token is readable.</span><span class="lang lang-ar" lang="ar" dir="rtl">AsyncStorage بيخزن بياناته في sqlite أو ملف غير مشفّر جوه sandbox التطبيق. على جهاز معمول له root أو debuggable، أو من خلال backup، التوكن يبقى مقروء.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Use react-native-keychain, expo-secure-store or the platform Keychain and Keystore for tokens. Keep only non sensitive flags in AsyncStorage.</span><span class="lang lang-ar" lang="ar" dir="rtl">استخدم react-native-keychain أو expo-secure-store أو Keychain و Keystore بتاع النظام للتوكنز. وسيب في AsyncStorage flags غير حساسة بس.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">await AsyncStorage.setItem(&#39;authToken&#39;, token); // Logs the whole response, including the token.</pre></div>
+<p class="ref"><span class="lang lang-en">Reference</span><span class="lang lang-ar" lang="ar" dir="rtl">مرجع</span>: <a href="https://mas.owasp.org/MASVS/05-MASVS-STORAGE/" rel="noreferrer noopener" target="_blank">https://mas.owasp.org/MASVS/05-MASVS-STORAGE/</a></p>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-DATA</span>
+<span class="chip mono">MASVS-STORAGE-2</span>
+<span class="chip mono loc" dir="ltr">src/auth.ts:17</span>
+</div>
+<h3><span class="lang lang-en">Authorization (token or session id) written to a log by console.debug</span><span class="lang lang-ar" lang="ar" dir="rtl">Authorization (توكن أو session id) بيتسجل في اللوج من console.debug</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">Logs written by console.debug go to logcat or the device console, where other tooling and other apps on a rooted device can read them. Release builds often keep these calls.</span><span class="lang lang-ar" lang="ar" dir="rtl">اللوج اللي بيكتبه console.debug بيروح لـlogcat أو console الجهاز، وأدوات تانية وتطبيقات تانية على جهاز معمول له root تقدر تقراه. وكتير من الـrelease builds بتفضل فيها النداءات دي.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Remove the log or log only a non identifying id. If you need diagnostics, gate it behind kDebugMode or a build flag, and never log bodies, headers or tokens.</span><span class="lang lang-ar" lang="ar" dir="rtl">شيل اللوج أو سجّل id غير معرّف بس. ولو محتاج تشخيص، حطه تحت kDebugMode أو build flag، ومتسجّلش bodies ولا headers ولا توكنز أبدًا.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">console.debug(&#39;Authorization: Bearer &#39; + token);</pre></div>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-DATA</span>
+<span class="chip mono">MASVS-PRIVACY-1</span>
+<span class="chip mono loc" dir="ltr">src/auth.ts:19</span>
+</div>
+<h3><span class="lang lang-en">transfer_amount (transfer amount) sent to analytics or crash reporting via logEvent</span><span class="lang lang-ar" lang="ar" dir="rtl">transfer_amount (مبلغ التحويل) بيتبعت للـanalytics أو crash reporting من logEvent</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.</span><span class="lang lang-ar" lang="ar" dir="rtl">أحداث الـanalytics والـcrash بتخرج من الجهاز وبتتخزن عند طرف تالت، وغالبًا لفترة طويلة. بيانات المستخدم اللي بتتبعت كـevent parameters صعب تمسحها بعدين وسهل تجمعها زيادة.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs.</span><span class="lang lang-ar" lang="ar" dir="rtl">ابعت اسم event عام و id غير معرّف بدل البيانات نفسها. وخلّي حقول الهوية والفلوس بره الـevent parameters والـuser properties والـbreadcrumbs.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">await analytics().logEvent(&#39;login&#39;, {</pre></div>
+</article>
+<article class="finding sev-high">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></span>
+<span class="chip mono">SA-DATA</span>
+<span class="chip mono">MASVS-PRIVACY-1</span>
+<span class="chip mono loc" dir="ltr">src/auth.ts:19</span>
+</div>
+<h3><span class="lang lang-en">balance (wallet balance) sent to analytics or crash reporting via logEvent</span><span class="lang lang-ar" lang="ar" dir="rtl">balance (رصيد المحفظة) بيتبعت للـanalytics أو crash reporting من logEvent</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.</span><span class="lang lang-ar" lang="ar" dir="rtl">أحداث الـanalytics والـcrash بتخرج من الجهاز وبتتخزن عند طرف تالت، وغالبًا لفترة طويلة. بيانات المستخدم اللي بتتبعت كـevent parameters صعب تمسحها بعدين وسهل تجمعها زيادة.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs.</span><span class="lang lang-ar" lang="ar" dir="rtl">ابعت اسم event عام و id غير معرّف بدل البيانات نفسها. وخلّي حقول الهوية والفلوس بره الـevent parameters والـuser properties والـbreadcrumbs.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">await analytics().logEvent(&#39;login&#39;, {</pre></div>
+</article>
+<article class="finding sev-medium">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">MEDIUM</span><span class="lang lang-ar" lang="ar" dir="rtl">متوسطة</span></span>
+<span class="chip mono">SA-ANDROID</span>
+<span class="chip mono">MASVS-STORAGE-2</span>
+<span class="chip mono loc" dir="ltr">android/app/src/main/AndroidManifest.xml:2</span>
+</div>
+<h3><span class="lang lang-en">android:allowBackup is true</span><span class="lang lang-ar" lang="ar" dir="rtl">android:allowBackup قيمته true</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">With backup enabled the app data, including preferences and databases, can be extracted with adb backup on older Android versions and restored onto another device. That copies tokens and cached personal data off the phone.</span><span class="lang lang-ar" lang="ar" dir="rtl">لما الـbackup يبقى مفعّل، بيانات التطبيق بما فيها الـpreferences وقواعد البيانات ممكن تتسحب بـadb backup على إصدارات أندرويد القديمة وتترجع على جهاز تاني. ده بينقل التوكنز والبيانات المخزنة بره الموبايل.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Set android:allowBackup=&quot;false&quot; in the application tag, or keep backup but add android:dataExtractionRules and android:fullBackupContent files that exclude token and cache paths.</span><span class="lang lang-ar" lang="ar" dir="rtl">حدّد android:allowBackup=&quot;false&quot; في الـapplication tag، أو سيب الـbackup وفعّل ملفات android:dataExtractionRules و android:fullBackupContent تستثني مسارات التوكنز والكاش.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">android:allowBackup=&quot;true&quot;</pre></div>
+<p class="ref"><span class="lang lang-en">Reference</span><span class="lang lang-ar" lang="ar" dir="rtl">مرجع</span>: <a href="https://developer.android.com/guide/topics/manifest/application-element#allowbackup" rel="noreferrer noopener" target="_blank">https://developer.android.com/guide/topics/manifest/application-element#allowbackup</a></p>
+</article>
+<article class="finding sev-medium">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">MEDIUM</span><span class="lang lang-ar" lang="ar" dir="rtl">متوسطة</span></span>
+<span class="chip mono">SA-DEPS</span>
+<span class="chip mono">MASVS-CODE-3</span>
+<span class="chip mono loc" dir="ltr">package-lock.json:1536</span>
+</div>
+<h3><span class="lang lang-en">GHSA-29mw-wpgm-hmr9 in lodash 4.17.20</span><span class="lang lang-ar" lang="ar" dir="rtl">GHSA-29mw-wpgm-hmr9 في lodash 4.17.20</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">This resolved version is listed in OSV.dev as affected by GHSA-29mw-wpgm-hmr9 (CVE-2020-28500). Known vulnerabilities are the cheapest thing for an attacker to try, because the exploit is already public.</span><span class="lang lang-ar" lang="ar" dir="rtl">الإصدار ده متسجل في OSV.dev إنه متأثر بـGHSA-29mw-wpgm-hmr9 (CVE-2020-28500). الثغرات المعروفة أرخص حاجة المهاجم يجربها، لأن الـexploit منشور أصلًا.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Upgrade lodash to 4.17.21, 4.17.21, 4.17.21 or later, run pub get, flutter pub get or your package manager again, and check that the lockfile actually moved.</span><span class="lang lang-ar" lang="ar" dir="rtl">ارفع lodash لـ4.17.21, 4.17.21, 4.17.21 أو أحدث، وشغّل pub get أو flutter pub get تاني، واتأكد إن الـlockfile اتغير فعلًا.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">Regular Expression Denial of Service (ReDoS) in lodash</pre></div>
+<p class="ref"><span class="lang lang-en">Reference</span><span class="lang lang-ar" lang="ar" dir="rtl">مرجع</span>: <a href="https://nvd.nist.gov/vuln/detail/CVE-2020-28500" rel="noreferrer noopener" target="_blank">https://nvd.nist.gov/vuln/detail/CVE-2020-28500</a></p>
+</article>
+<article class="finding sev-medium">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">MEDIUM</span><span class="lang lang-ar" lang="ar" dir="rtl">متوسطة</span></span>
+<span class="chip mono">SA-DEPS</span>
+<span class="chip mono">MASVS-CODE-3</span>
+<span class="chip mono loc" dir="ltr">package-lock.json:1536</span>
+</div>
+<h3><span class="lang lang-en">GHSA-xxjr-mmjv-4gpg in lodash 4.17.20</span><span class="lang lang-ar" lang="ar" dir="rtl">GHSA-xxjr-mmjv-4gpg في lodash 4.17.20</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">This resolved version is listed in OSV.dev as affected by GHSA-xxjr-mmjv-4gpg (CVE-2025-13465). Known vulnerabilities are the cheapest thing for an attacker to try, because the exploit is already public.</span><span class="lang lang-ar" lang="ar" dir="rtl">الإصدار ده متسجل في OSV.dev إنه متأثر بـGHSA-xxjr-mmjv-4gpg (CVE-2025-13465). الثغرات المعروفة أرخص حاجة المهاجم يجربها، لأن الـexploit منشور أصلًا.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Upgrade lodash to 4.17.23, 4.17.23, 4.17.23, 4.18.0, 4.18.0 or later, run pub get, flutter pub get or your package manager again, and check that the lockfile actually moved.</span><span class="lang lang-ar" lang="ar" dir="rtl">ارفع lodash لـ4.17.23, 4.17.23, 4.17.23, 4.18.0, 4.18.0 أو أحدث، وشغّل pub get أو flutter pub get تاني، واتأكد إن الـlockfile اتغير فعلًا.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions</pre></div>
+<p class="ref"><span class="lang lang-en">Reference</span><span class="lang lang-ar" lang="ar" dir="rtl">مرجع</span>: <a href="https://github.com/lodash/lodash/security/advisories/GHSA-xxjr-mmjv-4gpg" rel="noreferrer noopener" target="_blank">https://github.com/lodash/lodash/security/advisories/GHSA-xxjr-mmjv-4gpg</a></p>
+</article>
+<article class="finding sev-medium">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">MEDIUM</span><span class="lang lang-ar" lang="ar" dir="rtl">متوسطة</span></span>
+<span class="chip mono">SA-DATA</span>
+<span class="chip mono">MASVS-NETWORK-1</span>
+<span class="chip mono loc" dir="ltr">src/auth.ts:5</span>
+</div>
+<h3><span class="lang lang-en">Plain http endpoint in code: http://api.vulnerable-rn.test/v1</span><span class="lang lang-ar" lang="ar" dir="rtl">endpoint بـHTTP عادي في الكود: http://api.vulnerable-rn.test/v1</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">An http:// URL carries its path, query and body in the clear. Even without a sensitive field on the same line, plain HTTP is where intercepted traffic starts.</span><span class="lang lang-ar" lang="ar" dir="rtl">رابط http:// بيبعت الـpath والـquery والـbody مكشوفين. وحتى من غير حقل حساس على نفس السطر، الـHTTP العادي هو أول باب لتخطّف الترافيك.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Use https:// for every endpoint, and add a network security config or ATS exception only for a host you control that genuinely cannot do TLS.</span><span class="lang lang-ar" lang="ar" dir="rtl">استخدم https:// في كل الـendpoints، وضيف network security config أو ATS exception للـhost اللي إنت مالكه وبيحتاجها فعلًا بس.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">export const API_BASE = &#39;http://api.vulnerable-rn.test/v1&#39;;</pre></div>
+</article>
+<article class="finding sev-medium">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">MEDIUM</span><span class="lang lang-ar" lang="ar" dir="rtl">متوسطة</span></span>
+<span class="chip mono">SA-DATA</span>
+<span class="chip mono">MASVS-STORAGE-2</span>
+<span class="chip mono loc" dir="ltr">src/auth.ts:16</span>
+</div>
+<h3><span class="lang lang-en">Request or response payload logged via console.log</span><span class="lang lang-ar" lang="ar" dir="rtl">محتوى request أو response بيتسجل في اللوج من console.log</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">A log line in console.log writes headers, a body or a whole response. Those carry auth tokens and user data into logcat or the device console, where other tooling and other apps on a rooted device can read them.</span><span class="lang lang-ar" lang="ar" dir="rtl">اللوج في console.log بيكتب headers أو body أو response كامل. ده بينقل توكنز وبيانات مستخدمين لـlogcat أو console الجهاز، وأدوات تانية وتطبيقات تانية على جهاز معمول له root تقدر تقرأها.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Log a status code and a request id instead of the payload. If you need the body while debugging, gate it behind kDebugMode and never ship it.</span><span class="lang lang-ar" lang="ar" dir="rtl">سجّل status code و request id بدل المحتوى. ولو محتاج الـbody وقت التشخيص، حطه تحت kDebugMode ومتنزّلوش في الإصدار.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">console.log(&#39;login response&#39;, body);</pre></div>
+</article>
+<article class="finding sev-medium">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">MEDIUM</span><span class="lang lang-ar" lang="ar" dir="rtl">متوسطة</span></span>
+<span class="chip mono">SA-DATA</span>
+<span class="chip mono">MASVS-PRIVACY-1</span>
+<span class="chip mono loc" dir="ltr">src/auth.ts:19</span>
+</div>
+<h3><span class="lang lang-en">national_id (national id) sent to analytics or crash reporting via logEvent</span><span class="lang lang-ar" lang="ar" dir="rtl">national_id (الرقم القومي) بيتبعت للـanalytics أو crash reporting من logEvent</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.</span><span class="lang lang-ar" lang="ar" dir="rtl">أحداث الـanalytics والـcrash بتخرج من الجهاز وبتتخزن عند طرف تالت، وغالبًا لفترة طويلة. بيانات المستخدم اللي بتتبعت كـevent parameters صعب تمسحها بعدين وسهل تجمعها زيادة.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs.</span><span class="lang lang-ar" lang="ar" dir="rtl">ابعت اسم event عام و id غير معرّف بدل البيانات نفسها. وخلّي حقول الهوية والفلوس بره الـevent parameters والـuser properties والـbreadcrumbs.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">await analytics().logEvent(&#39;login&#39;, {</pre></div>
+</article>
+<article class="finding sev-medium">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">MEDIUM</span><span class="lang lang-ar" lang="ar" dir="rtl">متوسطة</span></span>
+<span class="chip mono">SA-DATA</span>
+<span class="chip mono">MASVS-PRIVACY-1</span>
+<span class="chip mono loc" dir="ltr">src/auth.ts:19</span>
+</div>
+<h3><span class="lang lang-en">email (email address) sent to analytics or crash reporting via logEvent</span><span class="lang lang-ar" lang="ar" dir="rtl">email (الإيميل) بيتبعت للـanalytics أو crash reporting من logEvent</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.</span><span class="lang lang-ar" lang="ar" dir="rtl">أحداث الـanalytics والـcrash بتخرج من الجهاز وبتتخزن عند طرف تالت، وغالبًا لفترة طويلة. بيانات المستخدم اللي بتتبعت كـevent parameters صعب تمسحها بعدين وسهل تجمعها زيادة.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs.</span><span class="lang lang-ar" lang="ar" dir="rtl">ابعت اسم event عام و id غير معرّف بدل البيانات نفسها. وخلّي حقول الهوية والفلوس بره الـevent parameters والـuser properties والـbreadcrumbs.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">await analytics().logEvent(&#39;login&#39;, {</pre></div>
+</article>
+<article class="finding sev-medium">
+<div class="chips">
+<span class="chip severity"><span class="lang lang-en">MEDIUM</span><span class="lang lang-ar" lang="ar" dir="rtl">متوسطة</span></span>
+<span class="chip mono">SA-DATA</span>
+<span class="chip mono">MASVS-PRIVACY-1</span>
+<span class="chip mono loc" dir="ltr">src/auth.ts:25</span>
+</div>
+<h3><span class="lang lang-en">email (email address) sent to analytics or crash reporting via recordError</span><span class="lang lang-ar" lang="ar" dir="rtl">email (الإيميل) بيتبعت للـanalytics أو crash reporting من recordError</span></h3>
+<div class="block"><h4><span class="lang lang-en">Why it matters</span><span class="lang lang-ar" lang="ar" dir="rtl">ليه دي مهمة</span></h4><span class="lang lang-en">Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.</span><span class="lang lang-ar" lang="ar" dir="rtl">أحداث الـanalytics والـcrash بتخرج من الجهاز وبتتخزن عند طرف تالت، وغالبًا لفترة طويلة. بيانات المستخدم اللي بتتبعت كـevent parameters صعب تمسحها بعدين وسهل تجمعها زيادة.</span></div>
+<div class="block"><h4><span class="lang lang-en">How to fix it</span><span class="lang lang-ar" lang="ar" dir="rtl">إزاي تتصلح</span></h4><span class="lang lang-en">Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs.</span><span class="lang lang-ar" lang="ar" dir="rtl">ابعت اسم event عام و id غير معرّف بدل البيانات نفسها. وخلّي حقول الهوية والفلوس بره الـevent parameters والـuser properties والـbreadcrumbs.</span></div>
+<div class="block evidence"><h4><span class="lang lang-en">Evidence</span><span class="lang lang-ar" lang="ar" dir="rtl">الدليل</span></h4><pre dir="ltr">await crashlytics().recordError(new Error(&#39;login failed for &#39; + email));</pre></div>
+</article>
+</section>
+<section class="checks">
+<h2><span class="lang lang-en">Checks that ran</span><span class="lang lang-ar" lang="ar" dir="rtl">الفحوصات اللي اشتغلت</span></h2>
+<p class="mono">SA-SECRET · SA-STORAGE · SA-DATA · SA-ANDROID · SA-IOS · SA-DEPS · SA-FIREBASE · SA-BUILD</p>
+</section>
+</main>
+<footer><span class="lang lang-en">Generated by secure_app, a static scanner. It does not replace a penetration test and it does not observe real traffic.</span><span class="lang lang-ar" lang="ar" dir="rtl">اتولّد بـsecure_app، وهو فاحص ساكن. مش بديل عن penetration test ومش بيراقب الترافيك الحقيقي.</span></footer>
+<script>(function () {
+  var root = document.documentElement;
+  function apply(lang) {
+    root.setAttribute('data-lang', lang);
+    root.setAttribute('lang', lang);
+    root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    var buttons = document.querySelectorAll('[data-set-lang]');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].classList.toggle('active', buttons[i].getAttribute('data-set-lang') === lang);
+    }
+  }
+  document.addEventListener('click', function (event) {
+    var target = event.target.closest ? event.target.closest('[data-set-lang]') : null;
+    if (!target) return;
+    apply(target.getAttribute('data-set-lang'));
+  });
+  apply('en');
+})();
+</script>
+</body>
+</html>

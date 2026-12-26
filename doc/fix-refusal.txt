@@ -1,0 +1,23 @@
+How this file was produced
+
+  cp -r test/fixtures/vulnerable_flutter_app /tmp/secure_app_fix_refuse/app
+  cd /tmp/secure_app_fix_refuse/app && git init && git add -A && git commit
+  printf '\n// scratch edit\n' >> lib/config.dart    # one uncommitted edit
+  dart run bin/secure_app.dart fix . --apply --offline --no-color
+
+----------------------------------------------------------------------
+
+Refusing to run: the git working tree has 1 changed path(s): lib/config.dart
+Commit or stash them, or pass --force if you really want to mix these changes with uncommitted work.
+exit code: 3
+
+Nothing was written. The same command with --force, on a copy that still
+has every fix pending:
+
+secure_app 0.2.0
+Fix plan for: /tmp/secure_app_fix_force/app
+Mode: apply. Auto-fixable changes are written to disk.
+Safety: the git working tree has 1 changed path(s): lib/config.dart. The run continues because --force was passed.
+
+Auto-fixed: 6  ·  Patch available: 1  ·  Manual: 40  ·  Files changed: 4
+Wrote: .github/workflows/release.yml, .gitignore, android/app/build.gradle, android/app/src/main/AndroidManifest.xml

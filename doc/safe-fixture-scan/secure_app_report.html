@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secure App security report · secure_app</title>
+<style>:root {
+  --bg: #f7f8fa;
+  --panel: #ffffff;
+  --ink: #16181d;
+  --muted: #5b6472;
+  --line: #e3e6ec;
+  --critical: #7c1fa2;
+  --high: #c02626;
+  --medium: #b87600;
+  --low: #1f5fa8;
+  --info: #5b6472;
+  --pass: #1d7a45;
+}
+* { box-sizing: border-box; }
+html[data-lang="ar"] body { direction: rtl; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+}
+main { max-width: 1040px; margin: 0 auto; padding: 24px 20px 64px; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 14px 20px; background: #10131a; color: #fff;
+}
+.brand { font-weight: 700; letter-spacing: .2px; }
+.version { opacity: .6; font-weight: 400; }
+.switch button {
+  background: transparent; color: #cfd6e4; border: 1px solid #39414f;
+  padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 13px;
+}
+.switch button.active { background: #fff; color: #10131a; border-color: #fff; }
+h1 { font-size: 26px; margin: 18px 0 4px; }
+h2 { font-size: 19px; margin: 32px 0 12px; }
+h3 { font-size: 16px; margin: 12px 0 6px; }
+h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 10px 0 4px; }
+.subtitle { color: var(--muted); margin: 0 0 16px; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; }
+.meta dt { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.meta dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
+.meta > div { min-width: 0; }
+.cards { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 8px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 16px; min-width: 108px; display: flex; flex-direction: column;
+}
+.card .num { font-size: 22px; font-weight: 700; }
+.card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.card.sev-critical { border-left: 4px solid var(--critical); }
+.card.sev-high { border-left: 4px solid var(--high); }
+.card.sev-medium { border-left: 4px solid var(--medium); }
+.card.sev-low { border-left: 4px solid var(--low); }
+.card.sev-info { border-left: 4px solid var(--info); }
+.verdict { font-weight: 600; }
+.verdict.fail { color: var(--high); }
+.verdict.pass { color: var(--pass); }
+.finding {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 18px; margin: 14px 0;
+}
+.finding.sev-critical { border-left: 5px solid var(--critical); }
+.finding.sev-high { border-left: 5px solid var(--high); }
+.finding.sev-medium { border-left: 5px solid var(--medium); }
+.finding.sev-low { border-left: 5px solid var(--low); }
+.finding.sev-info { border-left: 5px solid var(--info); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+  background: #eef1f6; color: #2b3340; border-radius: 999px; padding: 2px 9px;
+}
+.chip.severity { background: #10131a; color: #fff; }
+.chip.loc { text-transform: none; letter-spacing: 0; }
+.chip.mono, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.block { margin: 6px 0; }
+.block p, .block div { margin: 0; }
+.evidence pre {
+  background: #0f1319; color: #e6edf3; padding: 10px 12px; border-radius: 8px;
+  overflow-x: auto; font-size: 12.5px; margin: 4px 0 0;
+}
+.ref { font-size: 12px; color: var(--muted); word-break: break-all; }
+.clean { color: var(--pass); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+th, td { text-align: start; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 13px; vertical-align: top; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+ul { padding-inline-start: 20px; }
+footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+html[data-lang="en"] .lang-ar { display: none; }
+html[data-lang="ar"] .lang-en { display: none; }
+@media print {
+  .topbar .switch { display: none; }
+  body { background: #fff; }
+  .finding { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+<div class="brand">secure_app <span class="version">0.1.0</span></div>
+<div class="switch" role="group" aria-label="Language">
+<button type="button" data-set-lang="en" class="active">English</button>
+<button type="button" data-set-lang="ar">العربية</button>
+</div>
+</header>
+<main>
+<h1><span class="lang lang-en">Secure App security report</span><span class="lang lang-ar" lang="ar" dir="rtl">تقرير Secure App الأمني</span></h1>
+<p class="subtitle"><span class="lang lang-en">Static analysis of a mobile project, mapped to OWASP MASVS</span><span class="lang lang-ar" lang="ar" dir="rtl">تحليل ساكن لمشروع موبايل، مربوط بـOWASP MASVS</span></p>
+<dl class="meta">
+<div><dt><span class="lang lang-en">Project</span><span class="lang lang-ar" lang="ar" dir="rtl">المشروع</span></dt><dd><bdi dir="ltr">/workspace/secure_app/test/fixtures/safe_flutter_app</bdi></dd></div>
+<div><dt><span class="lang lang-en">Project type</span><span class="lang lang-ar" lang="ar" dir="rtl">نوع المشروع</span></dt><dd><span class="lang lang-en">Flutter</span><span class="lang lang-ar" lang="ar" dir="rtl">Flutter</span></dd></div>
+<div><dt><span class="lang lang-en">Generated</span><span class="lang lang-ar" lang="ar" dir="rtl">اتولّد في</span></dt><dd>2026-12-25 21:20:36</dd></div>
+</dl>
+<main>
+<section class="cards">
+<div class="card total"><span class="num">0</span><span class="label"><span class="lang lang-en">Findings</span><span class="lang lang-ar" lang="ar" dir="rtl">عدد المشاكل</span></span></div>
+<div class="card muted"><span class="num">0</span><span class="label"><span class="lang lang-en">Muted</span><span class="lang lang-ar" lang="ar" dir="rtl">متكتّمة</span></span></div>
+</section>
+<p class="verdict pass"><span class="lang lang-en">Result</span><span class="lang lang-ar" lang="ar" dir="rtl">النتيجة</span>: <span class="lang lang-en">PASS</span><span class="lang lang-ar" lang="ar" dir="rtl">ناجح</span> · <span class="lang lang-en">Fail on</span><span class="lang lang-ar" lang="ar" dir="rtl">يفشل عند</span> <span class="lang lang-en">HIGH</span><span class="lang lang-ar" lang="ar" dir="rtl">عالية</span></p>
+<section class="findings">
+<h2><span class="lang lang-en">Findings</span><span class="lang lang-ar" lang="ar" dir="rtl">المشاكل</span> (0)</h2>
+<p class="clean"><span class="lang lang-en">No findings at or above the configured severity.</span><span class="lang lang-ar" lang="ar" dir="rtl">مفيش مشاكل عند الحد المحدد أو أعلى.</span></p>
+</section>
+<section class="checks">
+<h2><span class="lang lang-en">Checks that ran</span><span class="lang lang-ar" lang="ar" dir="rtl">الفحوصات اللي اشتغلت</span></h2>
+<p class="mono">SA-SECRET · SA-STORAGE · SA-DATA · SA-ANDROID · SA-IOS · SA-DEPS · SA-FIREBASE · SA-BUILD</p>
+</section>
+</main>
+<footer><span class="lang lang-en">Generated by secure_app, a static scanner. It does not replace a penetration test and it does not observe real traffic.</span><span class="lang lang-ar" lang="ar" dir="rtl">اتولّد بـsecure_app، وهو فاحص ساكن. مش بديل عن penetration test ومش بيراقب الترافيك الحقيقي.</span></footer>
+<script>(function () {
+  var root = document.documentElement;
+  function apply(lang) {
+    root.setAttribute('data-lang', lang);
+    root.setAttribute('lang', lang);
+    root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    var buttons = document.querySelectorAll('[data-set-lang]');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].classList.toggle('active', buttons[i].getAttribute('data-set-lang') === lang);
+    }
+  }
+  document.addEventListener('click', function (event) {
+    var target = event.target.closest ? event.target.closest('[data-set-lang]') : null;
+    if (!target) return;
+    apply(target.getAttribute('data-set-lang'));
+  });
+  apply('en');
+})();
+</script>
+</body>
+</html>

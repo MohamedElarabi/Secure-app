@@ -1,0 +1,76 @@
+## 0.1.1
+
+The pub.dev description now says what the package is - static scanning, runtime
+checks on an emulator, and an in-app guard library, with English and Arabic
+reports - the topics name the platforms it covers (flutter, dart, security,
+android, ios), and the example app has a VPN check. No behaviour changed.
+
+## 0.1.0
+
+First release. One package with three parts: a static scanner, a runtime tester
+that drives an emulator, and a guard library an app can call at run time.
+Reports in English and Arabic.
+
+**Scanner** (`secure_app scan`)
+
+- Nine checks: hardcoded secrets, insecure storage, sensitive data in requests
+  and logs, the Android manifest, iOS `Info.plist`, dependencies, Firebase rules,
+  build hygiene, and app hardening.
+- Secrets are found by provider format and by entropy, with noise control: paths,
+  URLs, identifiers, resource names and screaming-snake constant names are not
+  secrets. A literal that repeats in one file is one finding with the line
+  numbers and a count, not one finding per occurrence.
+- Dependencies come from OSV.dev and the pub.dev and npm release feeds, with
+  `--offline` to skip every network lookup. SDK packages and git or path
+  dependencies are not looked up as registry packages.
+- Generated build output is never scanned: `.cxx`, `build`, `.dart_tool`,
+  `.gradle`, `Pods`, `node_modules`, `.idea`, `*.iml` and the generated
+  configuration trees under a build root.
+- Hardening (`SA-PROTECT`) matches real APIs, not package names, and prints one
+  line per area saying what was detected and what was not. A not-detected line
+  points at a screen that handles sensitive fields, or at nothing at all: never
+  at an unrelated file.
+- `SA-PIN` reads pins from an Android `<pin-set>`, iOS `NSPinnedDomains`, Dart
+  literals in every shape and config files, then verifies them against the live
+  server. It knows the difference between an SPKI digest and a whole-certificate
+  digest and says which one matched, and it never calls a mismatch when the pin
+  value only exists at runtime: that is a note with the file, the line and
+  `--pin host=PIN` to supply the value. A business PIN is not a certificate pin.
+- Notes are separate from problems: the headline counts problems only.
+- `secure_app fix` applies what is safe to apply, prints a diff for the rest and
+  refuses anything it cannot do exactly.
+- Mutes with expiry, `--fail-on`, and exit codes for CI.
+
+**Runtime** (`secure_app runtime`, Android)
+
+- Preflight checks adb, the device, the APK and the package, and refuses to
+  touch a physical device unless told to.
+- Checks: root reaction, debugger reaction, signature change, screenshot
+  protection, pinning under a proxy, and an opt-in frida reaction check.
+- Every check cleans up after itself and reports the evidence behind its verdict.
+  "No reaction" is never reported as a missing protection.
+- `--frida` starts a frida-server you supply, or fetches one with `--download`
+  into `~/.secure_app/frida` and reuses it.
+- `--proxy-pinning` runs mitmproxy, installs its CA as a user and a system
+  certificate, points the device proxy at it, and decides from the traffic:
+  decrypted requests mean the injected certificate was accepted, a handshake
+  failure means pinning held, no traffic means the test proved nothing.
+- Every run prints an Environment section with the device's VPN state, read from
+  `ip link show` and `dumpsys connectivity`. It is an environment fact, never a
+  finding.
+
+**Guard library**
+
+- `SecureLogger` wraps the shipped `Redactor`: nothing reaches a sink unredacted.
+- `DeviceIntegrity` reports the signals that fired, the sources that answered and
+  the sources that could not, for root, jailbreak, compromise and VPN. A missing
+  answer never reads as clean.
+- `ScreenGuard` blocks screenshots where the platform allows it and reports when
+  it cannot.
+- `Redactor` masks values by key, by pattern and in free text, and is the same
+  implementation the scanner uses for its own evidence.
+
+**Reports**
+
+- Console, JSON and HTML, in English and Arabic, from one catalogue with a parity
+  test, so a half translated report never ships.

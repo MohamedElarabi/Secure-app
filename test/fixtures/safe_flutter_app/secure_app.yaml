@@ -1,0 +1,10 @@
+# The safe fixture is a project that follows every check, so it is also the
+# fixture that proves the checks stay quiet on a hardened app.
+version: 1
+fail_on: high
+offline: true
+# Certificate pin digests are public values by design: they are the fingerprints
+# the app is allowed to trust, not credentials.
+allowlist:
+  - 7HIpactkIAq2Y49orFOOQKurWxmmSFZhBCoQYcRhJ3Y=
+  - fwza0LRMXouZHRC8Ei+4PyuldPDcf3UKgO/04cDM1oE=

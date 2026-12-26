@@ -1,0 +1,9 @@
+# secure_app's own configuration. The fixtures under test/ contain deliberate
+# secrets and insecure settings, so they are excluded from the self scan.
+version: 1
+fail_on: high
+ignore_paths:
+  - test/**
+  - docs/**
+  - "**/*.g.dart"
+stale_after_months: 24

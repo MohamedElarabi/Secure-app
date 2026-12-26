@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1",
+  "tool": {
+    "name": "secure_app",
+    "version": "0.1.0"
+  },
+  "generatedAt": "2026-12-25T21:20:36.266785",
+  "language": "en",
+  "root": "/workspace/secure_app/test/fixtures/safe_flutter_app",
+  "project": {
+    "type": "flutter",
+    "typeLabel": "Flutter",
+    "evidence": "pubspec.yaml with a Flutter dependency"
+  },
+  "summary": {
+    "total": 0,
+    "bySeverity": {
+      "info": 0,
+      "low": 0,
+      "medium": 0,
+      "high": 0,
+      "critical": 0
+    },
+    "muted": 0,
+    "skipped": 0,
+    "checksRun": 8,
+    "failOn": "high",
+    "failed": false,
+    "exitCode": 0,
+    "durationMs": 328
+  },
+  "findings": [],
+  "muted": [],
+  "skipped": [],
+  "checksRun": [
+    "SA-SECRET",
+    "SA-STORAGE",
+    "SA-DATA",
+    "SA-ANDROID",
+    "SA-IOS",
+    "SA-DEPS",
+    "SA-FIREBASE",
+    "SA-BUILD"
+  ]
+}

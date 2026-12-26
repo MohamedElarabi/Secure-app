@@ -1,0 +1,20 @@
+name: noisy_flutter_app
+description: A realistic app whose build output and constant names used to look like secrets.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http_certificate_pinning: 3.0.1
+  flutter_secure_storage: 9.2.2
+  local_auth: 2.3.0
+  screenshot: 3.0.0
+  biometric_signature: 1.0.0
+  device_info_plus: 10.1.0
+
+flutter:
+  uses-material-design: true

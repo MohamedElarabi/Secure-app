@@ -1,0 +1,147 @@
+How this file was produced
+
+  cp -r test/fixtures/vulnerable_flutter_app /tmp/secure_app_fix_demo/vulnerable_flutter_app
+  cd /tmp/secure_app_fix_demo/vulnerable_flutter_app
+  git init && git add -A && git commit      # a clean tree, so the safety check runs for real
+
+The copy is a git repository on purpose: the dirty tree check is part of the
+safety model, and a project that is not a repository gets a warning instead.
+
+  dart run bin/secure_app.dart fix . --dry-run --offline --no-color
+
+----------------------------------------------------------------------
+
+secure_app 0.2.0
+Fix plan for: /tmp/secure_app_fix_demo/vulnerable_flutter_app
+Mode: dry run. Nothing is written. Pass --apply to write these changes.
+Safety: git working tree is clean (/tmp/secure_app_fix_demo/vulnerable_flutter_app), so every change can be reviewed with git diff.
+
+AUTO-FIXED (6)
+  Deterministic and low risk. Written atomically, and only to files that parse.
+  SA-SECRET-PRIVATE_KEY          assets/service-account.json:5                assets/service-account.json added to .gitignore
+  SA-ANDROID-CLEARTEXT           android/app/src/main/AndroidManifest.xml:9   android:usesCleartextTraffic "true" -> "false"
+  SA-ANDROID-DEBUGGABLE          android/app/src/main/AndroidManifest.xml:10  android:debuggable removed
+  SA-BUILD-NO_OBFUSCATION        .github/workflows/release.yml:13             --obfuscate --split-debug-info=build/symbols added to the release build command
+  SA-ANDROID-ALLOW_BACKUP        android/app/src/main/AndroidManifest.xml:8   android:allowBackup "true" -> "false"
+  SA-BUILD-MINIFY_DISABLED       android/app/build.gradle:22                  minify and shrink turned on in the release build type
+
+PATCH AVAILABLE, NOT APPLIED (1)
+  The exact edit is shown below, but applying it is a decision: it can break a real endpoint or a build.
+  SA-DATA-CLEARTEXT-ENDPOINT     lib/config.dart:3                            patch available: https://api.vulnerable-app.test/v1
+
+MANUAL, NOT TOUCHED (40)
+  No file is changed. Each line says why this one needs a human.
+  SA-FIREBASE-RTDB_WRITE         database.rules.json:4                        the correct rule depends on your data model
+  SA-FIREBASE-FIRESTORE_WRITE    firestore.rules:5                            the correct rule depends on your data model
+  SA-SECRET-AWS_ACCESS_KEY       lib/config.dart:6                            rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-SECRET-STRIPE_SECRET        lib/config.dart:8                            rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-SECRET-GITHUB_TOKEN         lib/config.dart:9                            rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-SECRET-FIREBASE_SERVER_KEY  lib/config.dart:14                           rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-SECRET-SLACK_TOKEN          lib/config.dart:15                           rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-SECRET-PRIVATE_KEY          lib/config.dart:18                           rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-BUILD-DART_DEFINE_SECRET    .github/workflows/release.yml:13             the value is compiled into the binary and is not secret: move it to the backend, rotate it, and pass only public config
+  SA-ANDROID-EXPORTED            android/app/src/main/AndroidManifest.xml:22  exporting a component is a decision about who may reach it; changing it changes app behaviour
+  SA-ANDROID-EXPORTED            android/app/src/main/AndroidManifest.xml:38  exporting a component is a decision about who may reach it; changing it changes app behaviour
+  SA-ANDROID-CLEARTEXT_CONFIG    android/app/src/main/res/xml/network_security_config.xml:3 cleartext is allowed for named domains, not all domains, and a host that only speaks http would break
+  SA-SECRET-GOOGLE_API_KEY       assets/config.json:5                         rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-FIREBASE-RTDB_READ          database.rules.json:3                        the correct rule depends on your data model
+  SA-FIREBASE-FIRESTORE_READ     firestore.rules:5                            the correct rule depends on your data model
+  SA-STORAGE-USER_DEFAULTS       ios/Runner/AppDelegate.swift:14              moving a token to secure storage changes app code
+  SA-IOS-ATS_ARBITRARY_LOADS     ios/Runner/Info.plist:22                     ATS and URL scheme changes can break real traffic and deep links
+  SA-SECRET-JWT                  lib/api.dart:9                               rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-DATA-CLEARTEXT              lib/api.dart:13                              needs a decision about behaviour: what is logged, sent and stored
+  SA-DATA-CLEARTEXT              lib/api.dart:13                              needs a decision about behaviour: what is logged, sent and stored
+  SA-DATA-LOG                    lib/api.dart:20                              needs a decision about behaviour: what is logged, sent and stored
+  SA-DATA-ANALYTICS              lib/api.dart:26                              needs a decision about behaviour: what is logged, sent and stored
+  SA-DATA-URL                    lib/api.dart:36                              needs a decision about behaviour: what is logged, sent and stored
+  SA-DATA-URL                    lib/api.dart:36                              needs a decision about behaviour: what is logged, sent and stored
+  SA-SECRET-GOOGLE_API_KEY       lib/config.dart:7                            rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-SECRET-JWT                  lib/config.dart:10                           rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-SECRET-GENERIC_ASSIGNMENT   lib/config.dart:12                           rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-DATA-LOCAL_STORAGE          lib/profile.dart:7                           needs a decision about behaviour: what is logged, sent and stored
+  SA-DATA-LOCAL_STORAGE          lib/profile.dart:8                           needs a decision about behaviour: what is logged, sent and stored
+  SA-STORAGE-SHARED_PREFS        lib/storage.dart:9                           moving a token to secure storage changes app code
+  SA-ANDROID-INTENT_FILTER       android/app/src/main/AndroidManifest.xml:31  exporting a component is a decision about who may reach it; changing it changes app behaviour
+  SA-SECRET-HIGH_ENTROPY         assets/config.json:3                         rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-IOS-ATS_WEB_CONTENT         ios/Runner/Info.plist:24                     ATS and URL scheme changes can break real traffic and deep links
+  SA-IOS-ATS_EXCEPTION           ios/Runner/Info.plist:28                     ATS and URL scheme changes can break real traffic and deep links
+  SA-DATA-LOG_PAYLOAD            lib/api.dart:19                              needs a decision about behaviour: what is logged, sent and stored
+  SA-DATA-ANALYTICS              lib/api.dart:26                              needs a decision about behaviour: what is logged, sent and stored
+  SA-DATA-ANALYTICS              lib/api.dart:26                              needs a decision about behaviour: what is logged, sent and stored
+  SA-SECRET-HIGH_ENTROPY         lib/config.dart:11                           rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak
+  SA-IOS-URL_SCHEME              ios/Runner/Info.plist:16                     ATS and URL scheme changes can break real traffic and deep links
+  SA-DEPS-NO_OSV_ECOSYSTEM       ios/Podfile.lock                             this ecosystem is not covered by OSV.dev, so its advisories have to be tracked by hand
+
+ROTATE THE CREDENTIAL (4)
+  Ignoring a credential file does not undo the leak: the credential is already in git history and in every clone.
+  assets/service-account.json                  revoke it at the provider, issue a new one, and purge it from history if the repo was ever shared
+  lib/config.dart                              revoke it at the provider, issue a new one, and purge it from history if the repo was ever shared
+  assets/config.json                           revoke it at the provider, issue a new one, and purge it from history if the repo was ever shared
+  lib/api.dart                                 revoke it at the provider, issue a new one, and purge it from history if the repo was ever shared
+
+DIFF (4)
+  These changes are written by --apply.
+
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -10,7 +10,7 @@
+       - uses: actions/checkout@v4
+       - uses: subosito/flutter-action@v2
+       - name: Build the app bundle
+-        run: flutter build appbundle --release --dart-define=API_SECRET=prod-secret-value-123
++        run: flutter build appbundle --obfuscate --split-debug-info=build/symbols --release --dart-define=API_SECRET=prod-secret-value-123
+       - name: Upload
+         uses: actions/upload-artifact@v4
+         with:
+
+--- a/.gitignore
++++ b/.gitignore
+@@ -0,0 +1,2 @@
++# Added by secure_app fix
++assets/service-account.json
+
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -19,8 +19,8 @@
+     buildTypes {
+         release {
+             signingConfig = signingConfigs.debug
+-            minifyEnabled false
+-            shrinkResources false
++            minifyEnabled true
++            shrinkResources true
+         }
+     }
+ }
+
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -5,9 +5,8 @@
+     <application
+         android:label="Vulnerable App"
+         android:icon="@mipmap/ic_launcher"
+-        android:allowBackup="true"
+-        android:usesCleartextTraffic="true"
+-        android:debuggable="true"
++        android:allowBackup="false"
++        android:usesCleartextTraffic="false"
+         android:networkSecurityConfig="@xml/network_security_config">
+         <activity
+             android:name=".MainActivity"
+
+PATCH NOT APPLIED (1)
+  Shown as a patch only. Nothing below was written, and --apply will not write it.
+
+--- a/lib/config.dart
++++ b/lib/config.dart
+@@ -1,6 +1,6 @@
+ /// Build configuration for the demo app.
+ class AppConfig {
+-  static const String apiBaseUrl = 'http://api.vulnerable-app.test/v1';
++  static const String apiBaseUrl = 'https://api.vulnerable-app.test/v1';
+ 
+   // Secrets that should never live in source control.
+   static const String awsAccessKeyId = 'AKIAZ7Q2XK4M9PLR3TUV';
+
+Auto-fixed: 6  ·  Patch available: 1  ·  Manual: 40  ·  Files changed: 4
+Dry run: nothing was written. Run the same command with --apply to write these changes.

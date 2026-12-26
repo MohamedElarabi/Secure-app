@@ -1,0 +1,824 @@
+{
+  "schemaVersion": "1",
+  "tool": {
+    "name": "secure_app",
+    "version": "0.1.0"
+  },
+  "generatedAt": "2026-12-25T21:20:27.250715",
+  "language": "en",
+  "root": "/workspace/secure_app/test/fixtures/vulnerable_flutter_app",
+  "project": {
+    "type": "flutter",
+    "typeLabel": "Flutter",
+    "evidence": "pubspec.yaml with a Flutter dependency"
+  },
+  "summary": {
+    "total": 50,
+    "bySeverity": {
+      "info": 1,
+      "low": 3,
+      "medium": 12,
+      "high": 26,
+      "critical": 8
+    },
+    "muted": 0,
+    "skipped": 0,
+    "checksRun": 8,
+    "failOn": "high",
+    "failed": true,
+    "exitCode": 1,
+    "durationMs": 585
+  },
+  "findings": [
+    {
+      "rule": "SA-FIREBASE-RTDB_WRITE",
+      "check": "SA-FIREBASE",
+      "severity": "critical",
+      "masvs": "MASVS-AUTH-1",
+      "file": "database.rules.json",
+      "line": 4,
+      "evidence": "\".write\": true",
+      "reference": "https://firebase.google.com/docs/database/security",
+      "params": {
+        "path": "/rules/sessions"
+      },
+      "message": "Realtime Database rule allows public writes",
+      "why": "A \".write\": true rule lets anyone modify or wipe that node. Open database rules are one of the most common real world mobile leaks.",
+      "fix": "Require auth in the rule, validate fields with .validate, and deploy with firebase deploy --only database after testing in the emulator."
+    },
+    {
+      "rule": "SA-FIREBASE-FIRESTORE_WRITE",
+      "check": "SA-FIREBASE",
+      "severity": "critical",
+      "masvs": "MASVS-AUTH-1",
+      "file": "firestore.rules",
+      "line": 5,
+      "evidence": "allow read, write: if true;",
+      "reference": "https://firebase.google.com/docs/rules/basics",
+      "params": {
+        "path": "/users/{userId}"
+      },
+      "message": "Firestore rule allows public writes",
+      "why": "allow write: if true lets anyone overwrite or delete documents in that path. This is the rule that turns a small bug into a full data loss or a spam relay.",
+      "fix": "Require authentication and validate the incoming data in the rule, then test it with the Firebase emulator before deploying."
+    },
+    {
+      "rule": "SA-SECRET-AWS_ACCESS_KEY",
+      "check": "SA-SECRET",
+      "severity": "critical",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/config.dart",
+      "line": 6,
+      "evidence": "AKIA********3TUV",
+      "params": {},
+      "message": "Hardcoded AWS access key id",
+      "why": "Anyone who reads the source or unpacks the built binary can reuse this key id, and it is also in git history and in every fork. With the matching secret it can spend your AWS budget.",
+      "fix": "Deactivate the key in IAM, issue a new one, and move AWS calls to a backend. If the app must call AWS directly, use short lived credentials from Cognito Identity Pools, never a long term key."
+    },
+    {
+      "rule": "SA-SECRET-STRIPE_SECRET",
+      "check": "SA-SECRET",
+      "severity": "critical",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/config.dart",
+      "line": 8,
+      "evidence": "sk_l********c3Fd",
+      "params": {},
+      "message": "Hardcoded Stripe secret key",
+      "why": "A live Stripe secret key can create charges, read customers and issue refunds. Inside an app it is readable by anyone who unpacks the binary.",
+      "fix": "Roll the key in the Stripe dashboard now, and move payment calls to your backend. The app may only hold a publishable key."
+    },
+    {
+      "rule": "SA-SECRET-GITHUB_TOKEN",
+      "check": "SA-SECRET",
+      "severity": "critical",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/config.dart",
+      "line": 9,
+      "evidence": "ghp_********gR4n",
+      "params": {},
+      "message": "Hardcoded GitHub token",
+      "why": "A personal access token in an app or script gives whoever finds it the same access you have: repositories, packages, sometimes CI secrets.",
+      "fix": "Revoke the token on GitHub, create a fine grained replacement, and keep it in CI secrets or a secret manager. Never read it from the app bundle."
+    },
+    {
+      "rule": "SA-SECRET-FIREBASE_SERVER_KEY",
+      "check": "SA-SECRET",
+      "severity": "critical",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/config.dart",
+      "line": 14,
+      "evidence": "AAAA********0Zz2",
+      "params": {},
+      "message": "Firebase server key in the client",
+      "why": "A Firebase server key can send push notifications to any device of your users and read some project data. It is not meant to leave the server.",
+      "fix": "Delete the legacy server key in Firebase console, use HTTP v1 with service account credentials on your backend, and rotate anything that was exposed."
+    },
+    {
+      "rule": "SA-SECRET-SLACK_TOKEN",
+      "check": "SA-SECRET",
+      "severity": "critical",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/config.dart",
+      "line": 15,
+      "evidence": "xoxb********8jK3",
+      "params": {},
+      "message": "Hardcoded Slack token",
+      "why": "A Slack token lets anyone read your workspace messages and post as the bot. Tokens found in mobile apps are regularly scraped from decompiled APKs.",
+      "fix": "Revoke the token in the Slack app settings and keep bot tokens server side only."
+    },
+    {
+      "rule": "SA-SECRET-PRIVATE_KEY",
+      "check": "SA-SECRET",
+      "severity": "critical",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/config.dart",
+      "line": 18,
+      "evidence": "----********----",
+      "params": {},
+      "message": "Private key committed in the project",
+      "why": "A private key in the repository can be copied by anyone with read access, and it stays in git history after you delete the file. Anything signed or decrypted with this key is no longer trustworthy.",
+      "fix": "Remove the key from the repo, revoke it at the provider, and generate a new pair. Keep the private half on the server or in a secret manager; ship only the public key if the app needs one."
+    },
+    {
+      "rule": "SA-BUILD-DART_DEFINE_SECRET",
+      "check": "SA-BUILD",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-1",
+      "file": ".github/workflows/release.yml",
+      "line": 13,
+      "evidence": "--dart-define=API_SECRET=<redacted>",
+      "reference": "https://docs.flutter.dev/deployment/environment",
+      "params": {
+        "name": "API_SECRET"
+      },
+      "message": "Secret passed with --dart-define: API_SECRET",
+      "why": "A value passed with --dart-define is compiled into the binary as a constant. It is not secret: anyone with the APK or IPA can read it, and changing it needs a new release.",
+      "fix": "Keep only public configuration in --dart-define. Move real secrets to the backend and issue short lived tokens to the app at runtime."
+    },
+    {
+      "rule": "SA-ANDROID-CLEARTEXT",
+      "check": "SA-ANDROID",
+      "severity": "high",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "android/app/src/main/AndroidManifest.xml",
+      "line": 9,
+      "evidence": "android:usesCleartextTraffic=\"true\"",
+      "reference": "https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic",
+      "params": {},
+      "message": "android:usesCleartextTraffic is true",
+      "why": "Cleartext traffic is plain HTTP. Anyone on the same Wi-Fi can read and modify requests, including login credentials and tokens.",
+      "fix": "Remove the attribute or set it to false, serve everything over HTTPS, and add a network security config if a specific internal host still needs cleartext."
+    },
+    {
+      "rule": "SA-ANDROID-DEBUGGABLE",
+      "check": "SA-ANDROID",
+      "severity": "high",
+      "masvs": "MASVS-RESILIENCE-2",
+      "file": "android/app/src/main/AndroidManifest.xml",
+      "line": 10,
+      "evidence": "android:debuggable=\"true\"",
+      "reference": "https://developer.android.com/guide/topics/manifest/application-element#debug",
+      "params": {},
+      "message": "android:debuggable is true",
+      "why": "A debuggable app allows attaching a debugger, reading its memory and running code in its process. That is a direct path to tokens and business logic.",
+      "fix": "Remove android:debuggable from the release manifest. Debug builds get it automatically; never merge it into a release variant."
+    },
+    {
+      "rule": "SA-ANDROID-EXPORTED",
+      "check": "SA-ANDROID",
+      "severity": "high",
+      "masvs": "MASVS-PLATFORM-1",
+      "file": "android/app/src/main/AndroidManifest.xml",
+      "line": 22,
+      "evidence": "<activity android:name=\".DeepLinkActivity\" android:exported=\"true\">",
+      "reference": "https://developer.android.com/guide/topics/manifest/activity-element#exported",
+      "params": {
+        "component": "activity",
+        "name": ".DeepLinkActivity"
+      },
+      "message": "Exported activity without a permission: .DeepLinkActivity",
+      "why": "An exported component can be started by any app on the device. Without a permission or an explicit intent check, other apps can drive it with their own data or read what it returns.",
+      "fix": "Set android:exported=\"false\" if nothing outside the app needs it. If it must stay exported, protect it with a signature level android:permission and validate the caller and the intent extras."
+    },
+    {
+      "rule": "SA-ANDROID-EXPORTED",
+      "check": "SA-ANDROID",
+      "severity": "high",
+      "masvs": "MASVS-PLATFORM-1",
+      "file": "android/app/src/main/AndroidManifest.xml",
+      "line": 38,
+      "evidence": "<service android:name=\".SyncService\" android:exported=\"true\">",
+      "reference": "https://developer.android.com/guide/topics/manifest/activity-element#exported",
+      "params": {
+        "component": "service",
+        "name": ".SyncService"
+      },
+      "message": "Exported service without a permission: .SyncService",
+      "why": "An exported component can be started by any app on the device. Without a permission or an explicit intent check, other apps can drive it with their own data or read what it returns.",
+      "fix": "Set android:exported=\"false\" if nothing outside the app needs it. If it must stay exported, protect it with a signature level android:permission and validate the caller and the intent extras."
+    },
+    {
+      "rule": "SA-ANDROID-CLEARTEXT_CONFIG",
+      "check": "SA-ANDROID",
+      "severity": "high",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "android/app/src/main/res/xml/network_security_config.xml",
+      "line": 3,
+      "evidence": "<domain-config cleartextTrafficPermitted=\"true\">",
+      "reference": "https://developer.android.com/privacy-and-security/security-config",
+      "params": {},
+      "message": "Network security config permits cleartext traffic",
+      "why": "A cleartextTrafficPermitted=\"true\" entry re-opens plain HTTP for the listed domains, which defeats the platform default that blocks it.",
+      "fix": "Remove the cleartextTrafficPermitted entry, or scope it to a debug only config file under src/debug/res/xml."
+    },
+    {
+      "rule": "SA-SECRET-GOOGLE_API_KEY",
+      "check": "SA-SECRET",
+      "severity": "high",
+      "masvs": "MASVS-CODE-4",
+      "file": "assets/config.json",
+      "line": 5,
+      "evidence": "AIza********nO0S",
+      "params": {},
+      "message": "Hardcoded Google API key",
+      "why": "Google API keys are not secret by design, but an unrestricted key found in an app can be used from anywhere and billed to you.",
+      "fix": "Restrict the key in Google Cloud Console to the Android package name plus SHA-1 and the iOS bundle id, and to only the APIs the app needs. Move server side keys off the client entirely."
+    },
+    {
+      "rule": "SA-FIREBASE-RTDB_READ",
+      "check": "SA-FIREBASE",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-2",
+      "file": "database.rules.json",
+      "line": 3,
+      "evidence": "\".read\": true",
+      "reference": "https://firebase.google.com/docs/database/security",
+      "params": {
+        "path": "/rules/sessions"
+      },
+      "message": "Realtime Database rule allows public reads",
+      "why": "A \".read\": true rule exposes that node to anyone who knows the database URL, which is inside the app.",
+      "fix": "Set \".read\": \"auth != null\" and narrow it to the user path with auth.uid."
+    },
+    {
+      "rule": "SA-FIREBASE-FIRESTORE_READ",
+      "check": "SA-FIREBASE",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-2",
+      "file": "firestore.rules",
+      "line": 5,
+      "evidence": "allow read, write: if true;",
+      "reference": "https://firebase.google.com/docs/rules/basics",
+      "params": {
+        "path": "/users/{userId}"
+      },
+      "message": "Firestore rule allows public reads",
+      "why": "allow read: if true lets anyone with the project id read the whole collection, without signing in. Project ids are easy to find in the app.",
+      "fix": "Require request.auth and scope the rule to the owner, for example allow read: if request.auth.uid == resource.data.ownerId."
+    },
+    {
+      "rule": "SA-STORAGE-USER_DEFAULTS",
+      "check": "SA-STORAGE",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "ios/Runner/AppDelegate.swift",
+      "line": 14,
+      "evidence": "defaults.set(\"cached-session-token\", forKey: \"auth_token\") defaults.synchronize()",
+      "reference": "https://mas.owasp.org/MASVS/05-MASVS-STORAGE/",
+      "params": {
+        "key": "cached-session-token"
+      },
+      "message": "Token written to NSUserDefaults: cached-session-token",
+      "why": "NSUserDefaults is a plain plist inside the app container. It is included in unencrypted backups and readable on a jailbroken device, so the token leaks with it.",
+      "fix": "Store tokens in the Keychain with kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, for example through flutter_secure_storage or a small native wrapper."
+    },
+    {
+      "rule": "SA-IOS-ATS_ARBITRARY_LOADS",
+      "check": "SA-IOS",
+      "severity": "high",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "ios/Runner/Info.plist",
+      "line": 22,
+      "evidence": "NSAllowsArbitraryLoads = true",
+      "reference": "https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity",
+      "params": {},
+      "message": "App Transport Security disabled for all loads",
+      "why": "NSAllowsArbitraryLoads turns off ATS, so the app will happily talk plain HTTP to any host. Traffic and credentials become readable on the network.",
+      "fix": "Remove NSAllowsArbitraryLoads. For a host that cannot do TLS yet, add a narrow NSExceptionDomains entry with NSExceptionMinimumTLSVersion instead."
+    },
+    {
+      "rule": "SA-SECRET-JWT",
+      "check": "SA-SECRET",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/api.dart",
+      "line": 9,
+      "evidence": "eyJh********Z8kQ",
+      "params": {},
+      "message": "JSON Web Token hardcoded in the project",
+      "why": "A token in source is a live credential for whoever reads it. If it is long lived it is as bad as a password, and it usually belongs to a real account.",
+      "fix": "Remove the token, invalidate the session on the server, and read tokens from secure storage at runtime instead."
+    },
+    {
+      "rule": "SA-DATA-CLEARTEXT",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "lib/api.dart",
+      "line": 13,
+      "evidence": "final uri = Uri.parse(",
+      "params": {
+        "url": "http://api.vulnerable-app.test/v1/orders?access_token=$accessToken&user_id=42",
+        "field": "user_id",
+        "classId": "user_id"
+      },
+      "message": "user_id (user id) sent to a plain http endpoint: http://api.vulnerable-app.test/v1/orders?access_token=$accessToken&user_id=42",
+      "why": "An http:// URL carries its path, query and body in the clear, and the response can be modified on a hostile network. Sending a user id there exposes it to anyone on the path.",
+      "fix": "Switch the endpoint to https:// and confirm the host has a valid certificate. If the host cannot do TLS, do not send identity or payment data to it."
+    },
+    {
+      "rule": "SA-DATA-CLEARTEXT",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "lib/api.dart",
+      "line": 13,
+      "evidence": "final uri = Uri.parse(",
+      "params": {
+        "url": "http://api.vulnerable-app.test/v1/orders?access_token=$accessToken&user_id=42",
+        "field": "access_token",
+        "classId": "token"
+      },
+      "message": "access_token (token or session id) sent to a plain http endpoint: http://api.vulnerable-app.test/v1/orders?access_token=$accessToken&user_id=42",
+      "why": "An http:// URL carries its path, query and body in the clear, and the response can be modified on a hostile network. Sending a token or session id there exposes it to anyone on the path.",
+      "fix": "Switch the endpoint to https:// and confirm the host has a valid certificate. If the host cannot do TLS, do not send identity or payment data to it."
+    },
+    {
+      "rule": "SA-DATA-LOG",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-2",
+      "file": "lib/api.dart",
+      "line": 20,
+      "evidence": "debugPrint('Authorization: Bearer $accessToken');",
+      "params": {
+        "field": "Authorization",
+        "classId": "token",
+        "call": "debugPrint"
+      },
+      "message": "Authorization (token or session id) written to a log by debugPrint",
+      "why": "Logs written by debugPrint go to logcat or the device console, where other tooling and other apps on a rooted device can read them. Release builds often keep these calls.",
+      "fix": "Remove the log or log only a non identifying id. If you need diagnostics, gate it behind kDebugMode or a build flag, and never log bodies, headers or tokens."
+    },
+    {
+      "rule": "SA-DATA-ANALYTICS",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-PRIVACY-1",
+      "file": "lib/api.dart",
+      "line": 26,
+      "evidence": "await FirebaseAnalytics.instance.logEvent(",
+      "params": {
+        "field": "transfer_amount",
+        "classId": "amount",
+        "call": "logEvent"
+      },
+      "message": "transfer_amount (transfer amount) sent to analytics or crash reporting via logEvent",
+      "why": "Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.",
+      "fix": "Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs."
+    },
+    {
+      "rule": "SA-DATA-URL",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "lib/api.dart",
+      "line": 36,
+      "evidence": "final charge = Uri.parse(",
+      "params": {
+        "field": "cvv",
+        "classId": "cvv"
+      },
+      "message": "cvv (CVV) in a URL query string or path",
+      "why": "Values in a URL end up in server access logs, proxy logs, analytics and crash reports, and they survive in browser and CDN caches. A CVV sent this way leaks far beyond the request.",
+      "fix": "Send it in a request body or an Authorization header over HTTPS. If a third party API forces it into the URL, keep that call on your backend, never in the app."
+    },
+    {
+      "rule": "SA-DATA-URL",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "lib/api.dart",
+      "line": 36,
+      "evidence": "final charge = Uri.parse(",
+      "params": {
+        "field": "card_number",
+        "classId": "card_pan"
+      },
+      "message": "card_number (card number) in a URL query string or path",
+      "why": "Values in a URL end up in server access logs, proxy logs, analytics and crash reports, and they survive in browser and CDN caches. A card number sent this way leaks far beyond the request.",
+      "fix": "Send it in a request body or an Authorization header over HTTPS. If a third party API forces it into the URL, keep that call on your backend, never in the app."
+    },
+    {
+      "rule": "SA-SECRET-GOOGLE_API_KEY",
+      "check": "SA-SECRET",
+      "severity": "high",
+      "masvs": "MASVS-CODE-4",
+      "file": "lib/config.dart",
+      "line": 7,
+      "evidence": "AIza********nO0S",
+      "params": {},
+      "message": "Hardcoded Google API key",
+      "why": "Google API keys are not secret by design, but an unrestricted key found in an app can be used from anywhere and billed to you.",
+      "fix": "Restrict the key in Google Cloud Console to the Android package name plus SHA-1 and the iOS bundle id, and to only the APIs the app needs. Move server side keys off the client entirely."
+    },
+    {
+      "rule": "SA-SECRET-JWT",
+      "check": "SA-SECRET",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/config.dart",
+      "line": 10,
+      "evidence": "eyJh********Z8kQ",
+      "params": {},
+      "message": "JSON Web Token hardcoded in the project",
+      "why": "A token in source is a live credential for whoever reads it. If it is long lived it is as bad as a password, and it usually belongs to a real account.",
+      "fix": "Remove the token, invalidate the session on the server, and read tokens from secure storage at runtime instead."
+    },
+    {
+      "rule": "SA-SECRET-GENERIC_ASSIGNMENT",
+      "check": "SA-SECRET",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/config.dart",
+      "line": 12,
+      "evidence": "Sup3********Demo",
+      "params": {
+        "name": "dbPassword"
+      },
+      "message": "Secret assigned in code: dbPassword",
+      "why": "A value assigned to dbPassword looks like a credential. If it is real, it ships with the app and cannot be rotated without a new release.",
+      "fix": "Move the value out of the source, load it from the backend at runtime, and rotate it. If it is a placeholder, make that obvious or delete it."
+    },
+    {
+      "rule": "SA-DATA-LOCAL_STORAGE",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/profile.dart",
+      "line": 7,
+      "evidence": "await prefs.setString('national_id', nationalId);",
+      "params": {
+        "field": "national_id",
+        "classId": "national_id",
+        "store": "SharedPreferences"
+      },
+      "message": "national_id (national id) stored unencrypted with SharedPreferences",
+      "why": "SharedPreferences writes to a file in the app sandbox that is not encrypted. On a rooted or debuggable device, or through a backup, a national id stored there is readable by someone else.",
+      "fix": "Keep identity and payment data out of SharedPreferences. Use flutter_secure_storage (Keychain and Keystore) for anything that must persist, and store the minimum you need."
+    },
+    {
+      "rule": "SA-DATA-LOCAL_STORAGE",
+      "check": "SA-DATA",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/profile.dart",
+      "line": 8,
+      "evidence": "await prefs.setString('phone_number', phone);",
+      "params": {
+        "field": "phone_number",
+        "classId": "phone_number",
+        "store": "SharedPreferences"
+      },
+      "message": "phone_number (phone number) stored unencrypted with SharedPreferences",
+      "why": "SharedPreferences writes to a file in the app sandbox that is not encrypted. On a rooted or debuggable device, or through a backup, a phone number stored there is readable by someone else.",
+      "fix": "Keep identity and payment data out of SharedPreferences. Use flutter_secure_storage (Keychain and Keystore) for anything that must persist, and store the minimum you need."
+    },
+    {
+      "rule": "SA-STORAGE-SHARED_PREFS",
+      "check": "SA-STORAGE",
+      "severity": "high",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/storage.dart",
+      "line": 9,
+      "evidence": "await prefs.setString(_authTokenKey, token); }",
+      "reference": "https://mas.owasp.org/MASVS/05-MASVS-STORAGE/",
+      "params": {
+        "key": "_authTokenKey"
+      },
+      "message": "Token written to SharedPreferences: _authTokenKey",
+      "why": "SharedPreferences is an unencrypted XML file in the app sandbox. On a rooted or debuggable device, or through a backup, anyone can read the token and impersonate the user.",
+      "fix": "Store tokens with flutter_secure_storage, which uses the Android Keystore and the iOS Keychain. Keep only non sensitive flags in SharedPreferences."
+    },
+    {
+      "rule": "SA-DEPS-VULNERABLE",
+      "check": "SA-DEPS",
+      "severity": "high",
+      "masvs": "MASVS-CODE-3",
+      "file": "pubspec.lock",
+      "line": 4,
+      "evidence": "Path traversal in Archive",
+      "reference": "https://nvd.nist.gov/vuln/detail/CVE-2023-39139",
+      "params": {
+        "package": "archive",
+        "version": "3.1.2",
+        "vulnId": "GHSA-9v85-q87q-g4vg",
+        "aliases": " (CVE-2023-39139)",
+        "fixed": "3.3.8"
+      },
+      "message": "GHSA-9v85-q87q-g4vg in archive 3.1.2",
+      "why": "This resolved version is listed in OSV.dev as affected by GHSA-9v85-q87q-g4vg (CVE-2023-39139). Known vulnerabilities are the cheapest thing for an attacker to try, because the exploit is already public.",
+      "fix": "Upgrade archive to 3.3.8 or later, run pub get, flutter pub get or your package manager again, and check that the lockfile actually moved."
+    },
+    {
+      "rule": "SA-DEPS-VULNERABLE",
+      "check": "SA-DEPS",
+      "severity": "high",
+      "masvs": "MASVS-CODE-3",
+      "file": "pubspec.lock",
+      "line": 4,
+      "evidence": "Filename spoofing in archive",
+      "reference": "https://nvd.nist.gov/vuln/detail/CVE-2023-39137",
+      "params": {
+        "package": "archive",
+        "version": "3.1.2",
+        "vulnId": "GHSA-r285-q736-9v95",
+        "aliases": " (CVE-2023-39137)",
+        "fixed": "3.3.8"
+      },
+      "message": "GHSA-r285-q736-9v95 in archive 3.1.2",
+      "why": "This resolved version is listed in OSV.dev as affected by GHSA-r285-q736-9v95 (CVE-2023-39137). Known vulnerabilities are the cheapest thing for an attacker to try, because the exploit is already public.",
+      "fix": "Upgrade archive to 3.3.8 or later, run pub get, flutter pub get or your package manager again, and check that the lockfile actually moved."
+    },
+    {
+      "rule": "SA-BUILD-NO_OBFUSCATION",
+      "check": "SA-BUILD",
+      "severity": "medium",
+      "masvs": "MASVS-RESILIENCE-3",
+      "file": ".github/workflows/release.yml",
+      "line": 13,
+      "evidence": "run: flutter build appbundle --release --dart-define=API_SECRET=prod-secret-value-123",
+      "reference": "https://docs.flutter.dev/deployment/obfuscate",
+      "params": {
+        "command": "run: flutter build appbundle --release --dart-define=API_SECRET=prod-secret-value-123"
+      },
+      "message": "Release build without obfuscation: run: flutter build appbundle --release --dart-define=API_SECRET=prod-secret-value-123",
+      "why": "Without --obfuscate and --split-debug-info the Dart code ships with readable class and symbol names, which makes reverse engineering and secret hunting in the binary much easier.",
+      "fix": "Add --obfuscate --split-debug-info=build/symbols to the release build command, and keep the symbol files so you can still read crash reports."
+    },
+    {
+      "rule": "SA-ANDROID-ALLOW_BACKUP",
+      "check": "SA-ANDROID",
+      "severity": "medium",
+      "masvs": "MASVS-STORAGE-2",
+      "file": "android/app/src/main/AndroidManifest.xml",
+      "line": 8,
+      "evidence": "android:allowBackup=\"true\"",
+      "reference": "https://developer.android.com/guide/topics/manifest/application-element#allowbackup",
+      "params": {
+        "value": "true"
+      },
+      "message": "android:allowBackup is true",
+      "why": "With backup enabled the app data, including preferences and databases, can be extracted with adb backup on older Android versions and restored onto another device. That copies tokens and cached personal data off the phone.",
+      "fix": "Set android:allowBackup=\"false\" in the application tag, or keep backup but add android:dataExtractionRules and android:fullBackupContent files that exclude token and cache paths."
+    },
+    {
+      "rule": "SA-ANDROID-INTENT_FILTER",
+      "check": "SA-ANDROID",
+      "severity": "medium",
+      "masvs": "MASVS-PLATFORM-1",
+      "file": "android/app/src/main/AndroidManifest.xml",
+      "line": 31,
+      "evidence": "<receiver android:name=\".BootReceiver\"> with an intent-filter and no android:exported",
+      "reference": "https://developer.android.com/about/versions/12/behavior-changes-12#exported",
+      "params": {
+        "component": "receiver",
+        "name": ".BootReceiver"
+      },
+      "message": "Exported by intent filter: .BootReceiver",
+      "why": "A component with an intent filter is reachable from other apps, and on apps targeting Android 12 or higher exported must be declared explicitly. Leaving it implicit hides the exposure.",
+      "fix": "Declare android:exported=\"false\" unless another app truly has to reach this component, and add a permission when it does."
+    },
+    {
+      "rule": "SA-SECRET-HIGH_ENTROPY",
+      "check": "SA-SECRET",
+      "severity": "medium",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "assets/config.json",
+      "line": 3,
+      "evidence": "q8Zr********O3bN",
+      "params": {
+        "length": "44"
+      },
+      "message": "High entropy string that looks like a key",
+      "why": "A long random looking string (44 characters) is very likely a key or a token. Strings like this are the most common way credentials leak into a published app.",
+      "fix": "Check what the string is. If it is a credential, move it to the backend or a secret manager and rotate it. If it is harmless test data, add it to allowlist in secure_app.yaml."
+    },
+    {
+      "rule": "SA-IOS-ATS_WEB_CONTENT",
+      "check": "SA-IOS",
+      "severity": "medium",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "ios/Runner/Info.plist",
+      "line": 24,
+      "evidence": "NSAllowsArbitraryLoadsInWebContent = true",
+      "reference": "https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity",
+      "params": {},
+      "message": "ATS disabled for web content",
+      "why": "NSAllowsArbitraryLoadsInWebContent lets WKWebView load plain HTTP pages, so content and cookies travel unencrypted.",
+      "fix": "Remove the key and serve the web content over HTTPS."
+    },
+    {
+      "rule": "SA-IOS-ATS_EXCEPTION",
+      "check": "SA-IOS",
+      "severity": "medium",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "ios/Runner/Info.plist",
+      "line": 28,
+      "evidence": "pay.vulnerable-app.test allows insecure HTTP loads",
+      "params": {
+        "domain": "pay.vulnerable-app.test"
+      },
+      "message": "Insecure HTTP allowed for pay.vulnerable-app.test",
+      "why": "An exception domain with NSExceptionAllowsInsecureHTTPLoads re-enables plain HTTP for that host. Anything sent there, including tokens, is visible on the network.",
+      "fix": "Remove the exception once the host supports TLS. If it is temporary, pin the exact host and document the owner and the removal date."
+    },
+    {
+      "rule": "SA-DATA-LOG_PAYLOAD",
+      "check": "SA-DATA",
+      "severity": "medium",
+      "masvs": "MASVS-STORAGE-2",
+      "file": "lib/api.dart",
+      "line": 19,
+      "evidence": "print('response headers: ${response.headers}');",
+      "params": {
+        "call": "print"
+      },
+      "message": "Request or response payload logged via print",
+      "why": "A log line in print writes headers, a body or a whole response. Those carry auth tokens and user data into logcat or the device console, where other tooling and other apps on a rooted device can read them.",
+      "fix": "Log a status code and a request id instead of the payload. If you need the body while debugging, gate it behind kDebugMode and never ship it."
+    },
+    {
+      "rule": "SA-DATA-ANALYTICS",
+      "check": "SA-DATA",
+      "severity": "medium",
+      "masvs": "MASVS-PRIVACY-1",
+      "file": "lib/api.dart",
+      "line": 26,
+      "evidence": "await FirebaseAnalytics.instance.logEvent(",
+      "params": {
+        "field": "email",
+        "classId": "email",
+        "call": "logEvent"
+      },
+      "message": "email (email address) sent to analytics or crash reporting via logEvent",
+      "why": "Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.",
+      "fix": "Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs."
+    },
+    {
+      "rule": "SA-DATA-ANALYTICS",
+      "check": "SA-DATA",
+      "severity": "medium",
+      "masvs": "MASVS-PRIVACY-1",
+      "file": "lib/api.dart",
+      "line": 26,
+      "evidence": "await FirebaseAnalytics.instance.logEvent(",
+      "params": {
+        "field": "national_id",
+        "classId": "national_id",
+        "call": "logEvent"
+      },
+      "message": "national_id (national id) sent to analytics or crash reporting via logEvent",
+      "why": "Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.",
+      "fix": "Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs."
+    },
+    {
+      "rule": "SA-DATA-CLEARTEXT-ENDPOINT",
+      "check": "SA-DATA",
+      "severity": "medium",
+      "masvs": "MASVS-NETWORK-1",
+      "file": "lib/config.dart",
+      "line": 3,
+      "evidence": "static const String apiBaseUrl = 'http://api.vulnerable-app.test/v1';",
+      "params": {
+        "url": "http://api.vulnerable-app.test/v1"
+      },
+      "message": "Plain http endpoint in code: http://api.vulnerable-app.test/v1",
+      "why": "An http:// URL carries its path, query and body in the clear. Even without a sensitive field on the same line, plain HTTP is where intercepted traffic starts.",
+      "fix": "Use https:// for every endpoint, and add a network security config or ATS exception only for a host you control that genuinely cannot do TLS."
+    },
+    {
+      "rule": "SA-SECRET-HIGH_ENTROPY",
+      "check": "SA-SECRET",
+      "severity": "medium",
+      "masvs": "MASVS-STORAGE-1",
+      "file": "lib/config.dart",
+      "line": 11,
+      "evidence": "q8Zr********O3bN",
+      "params": {
+        "length": "44"
+      },
+      "message": "High entropy string that looks like a key",
+      "why": "A long random looking string (44 characters) is very likely a key or a token. Strings like this are the most common way credentials leak into a published app.",
+      "fix": "Check what the string is. If it is a credential, move it to the backend or a secret manager and rotate it. If it is harmless test data, add it to allowlist in secure_app.yaml."
+    },
+    {
+      "rule": "SA-DEPS-VULNERABLE",
+      "check": "SA-DEPS",
+      "severity": "medium",
+      "masvs": "MASVS-CODE-3",
+      "file": "pubspec.lock",
+      "line": 12,
+      "evidence": "http before 0.13.3 vulnerable to header injection",
+      "reference": "https://nvd.nist.gov/vuln/detail/CVE-2020-35669",
+      "params": {
+        "package": "http",
+        "version": "0.13.0",
+        "vulnId": "GHSA-4rgh-jx4f-qfcq",
+        "aliases": " (CVE-2020-35669)",
+        "fixed": "0.13.3"
+      },
+      "message": "GHSA-4rgh-jx4f-qfcq in http 0.13.0",
+      "why": "This resolved version is listed in OSV.dev as affected by GHSA-4rgh-jx4f-qfcq (CVE-2020-35669). Known vulnerabilities are the cheapest thing for an attacker to try, because the exploit is already public.",
+      "fix": "Upgrade http to 0.13.3 or later, run pub get, flutter pub get or your package manager again, and check that the lockfile actually moved."
+    },
+    {
+      "rule": "SA-BUILD-MINIFY_DISABLED",
+      "check": "SA-BUILD",
+      "severity": "low",
+      "masvs": "MASVS-RESILIENCE-3",
+      "file": "android/app/build.gradle",
+      "line": 22,
+      "evidence": "minifyEnabled false",
+      "reference": "https://developer.android.com/build/shrink-code",
+      "params": {},
+      "message": "Release build disables minify or resource shrinking",
+      "why": "With minifyEnabled false the release build keeps readable class and method names, so the decompiled APK is close to the source.",
+      "fix": "Set minifyEnabled true and shrinkResources true in the release build type, and keep the mapping file for crash deobfuscation."
+    },
+    {
+      "rule": "SA-IOS-URL_SCHEME",
+      "check": "SA-IOS",
+      "severity": "low",
+      "masvs": "MASVS-PLATFORM-1",
+      "file": "ios/Runner/Info.plist",
+      "line": 16,
+      "evidence": "CFBundleURLSchemes includes vulnerableapp",
+      "reference": "https://developer.apple.com/documentation/xcode/defining-a-custom-url-scheme-for-your-app",
+      "params": {
+        "scheme": "vulnerableapp"
+      },
+      "message": "Custom URL scheme registered: vulnerableapp",
+      "why": "Any app on the device can register the same scheme and receive its links, so data passed through it can be intercepted. OAuth callbacks through a custom scheme are the classic case.",
+      "fix": "Use Universal Links for anything security relevant. If the scheme stays, validate every parameter, never carry tokens in it, and use PKCE with a claimed https redirect for OAuth."
+    },
+    {
+      "rule": "SA-DEPS-STALE",
+      "check": "SA-DEPS",
+      "severity": "low",
+      "masvs": "MASVS-CODE-3",
+      "file": "pubspec.lock",
+      "line": 28,
+      "evidence": "last release 2021-06-17",
+      "reference": "https://pub.dev/packages/pedantic/versions",
+      "params": {
+        "package": "pedantic",
+        "version": "1.11.1",
+        "months": "66",
+        "lastRelease": "2021-06-17"
+      },
+      "message": "pedantic 1.11.1 has no release in 66 months",
+      "why": "The last published version of pedantic was on 2021-06-17. Unmaintained packages stop getting security fixes, and they often hold other packages back from upgrading.",
+      "fix": "Check whether the package is still maintained, look for an actively maintained alternative, and plan a replacement. If you keep it, watch its issue tracker yourself."
+    },
+    {
+      "rule": "SA-DEPS-NO_OSV_ECOSYSTEM",
+      "check": "SA-DEPS",
+      "severity": "info",
+      "masvs": "MASVS-CODE-3",
+      "file": "ios/Podfile.lock",
+      "evidence": "OSV has no CocoaPods ecosystem; these pods are unverified",
+      "reference": "https://osv-vulnerabilities.storage.googleapis.com/ecosystems.txt",
+      "params": {
+        "count": "4",
+        "ecosystem": "CocoaPods"
+      },
+      "message": "4 CocoaPods packages were not checked for CVEs",
+      "why": "OSV.dev has no CocoaPods ecosystem, so these resolved packages could not be matched against advisories. Reporting them as clean would be wrong.",
+      "fix": "Track advisories for these packages by hand, for example through GitHub security alerts on the upstream repository, until OSV covers the ecosystem."
+    }
+  ],
+  "muted": [],
+  "skipped": [],
+  "checksRun": [
+    "SA-SECRET",
+    "SA-STORAGE",
+    "SA-DATA",
+    "SA-ANDROID",
+    "SA-IOS",
+    "SA-DEPS",
+    "SA-FIREBASE",
+    "SA-BUILD"
+  ]
+}

@@ -1,0 +1,64 @@
+How this file was produced
+
+  dart run bin/secure_app.dart runtime test/fixtures/unprotected_flutter_app --dry-run --no-color
+
+No device and no Android SDK are needed for this: --dry-run executes nothing.
+This machine has no adb, which the plan says out loud instead of failing.
+
+----------------------------------------------------------------------
+
+secure_app 0.4.0
+Runtime check for: com.example.unprotected_app
+Device: <device> (emulator)
+Launch component: com.example.unprotected_app/.MainActivity (project-manifest)
+  a real run would stop here: adb is not on PATH: install the Android SDK platform tools and put adb on PATH
+  a real run would stop here: no device is attached: connect a phone, start an emulator, or pass --avd
+  a real run would stop here: no APK found: build the app or pass --apk <file>
+
+Dry run: no device was touched and no command was executed.
+The command plan below is what a real run would issue, in order.
+
+Root reaction              inconclusive   0ms
+  The device is not rooted: adb root was refused and no su binary was found. Root the AVD, or use a Google APIs image with root access.
+  Evidence:
+    $ adb -s <device> root -> 127
+    dry run: not executed
+    $ adb -s <device> shell id -> 
+    su binary: not found
+
+Debugger reaction          inconclusive   0ms
+  The app is not running after launch, so the debugger could not be attached.
+  Evidence:
+    $ adb -s <device> shell am start -W -n com.example.unprotected_app/.MainActivity -> 127
+    pid: not running
+
+Signature change           inconclusive   0ms
+  There is no APK to resign.
+  Evidence:
+    no APK to resign: pass --apk or build the app first
+
+Screenshot protection      inconclusive   0ms
+  The app could not be launched, so nothing was tested.
+  Evidence:
+    $ adb -s <device> shell am start -W -n com.example.unprotected_app/.MainActivity -> 127
+    dry run: not executed
+
+Pinning under a proxy      skipped        0ms
+  Not requested: pass --proxy-pinning to run it.
+  Evidence:
+    not requested: pass --proxy-pinning to run it
+
+Command plan (9)
+   1. adb version
+   2. adb -s <device> root
+   3. adb -s <device> shell id
+   4. adb -s <device> shell which su
+   5. adb -s <device> logcat -c
+   6. adb -s <device> shell am force-stop com.example.unprotected_app
+   7. adb -s <device> shell am start -W -n com.example.unprotected_app/.MainActivity
+   8. adb -s <device> shell pidof com.example.unprotected_app
+   9. adb -s <device> shell am start -W -n com.example.unprotected_app/.MainActivity
+
+Verdicts: reacted 0  ·  no reaction 0  ·  inconclusive 4  ·  skipped 1
+Result: Every protection held or could not be concluded
+  A no-reaction verdict is not proof of a missing protection: the app may not have reached the sensitive screen.

@@ -1,0 +1,23 @@
+name: safe_flutter_app
+description: A small Flutter app that follows the checks in this package.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: 1.5.0
+  flutter_secure_storage: 9.2.2
+  http_certificate_pinning: 3.0.1
+  flutter_jailbreak_detection: 1.10.0
+  flutter_windowmanager: 0.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
