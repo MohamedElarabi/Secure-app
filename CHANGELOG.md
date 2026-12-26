@@ -1,3 +1,28 @@
+## 0.2.0
+
+The guard library can decide, not only detect. A `ThreatPolicy` states, per
+threat and per environment, what the app does about it, and `ThreatGuard` runs
+the checks and applies the policy.
+
+- Five actions, in order of escalation: `allow`, `log`, `warn`, `restrict`,
+  `block`.
+- Eight threats: root or jailbreak, hooking, debugger, emulator, VPN,
+  screenshot, screen recording, and a tampered app.
+- Defaults per environment. Production stops on root, hooking, a debugger and
+  tampering, restricts on an emulator and on screen capture, and only warns on
+  a VPN. Staging warns or logs and never stops the app. Test, for QA, never
+  stops and allows a debugger and an emulator outright. Development allows
+  everything.
+- `restrictFeature('transfer', when: {Threat.vpn})` keeps the app open and
+  takes a named feature offline while that threat is detected and its action is
+  restrict or block, so one feature table serves every environment.
+- A check that could not answer stays visible in `ThreatDecision.unchecked`
+  rather than counting as clean, the same rule the rest of the guard library
+  follows.
+- `ThreatGuard.watch()` emits a new decision each time the platform reports a
+  screenshot.
+- The scanner and its checks are unchanged.
+
 ## 0.1.1
 
 The pub.dev description now says what the package is - static scanning, runtime

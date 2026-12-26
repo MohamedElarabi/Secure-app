@@ -7,16 +7,22 @@ One package, two halves, for **Flutter** and **React Native**:
   [OWASP MASVS](https://mas.owasp.org/MASVS/), safe auto-fixes with a diff, a
   device driven runtime pass, and English or Arabic reports.
 - **The in-app guard library**: `package:secure_app/guard.dart`, with a
-  redacting logger, device integrity checks and screen protection.
+  redacting logger, device integrity checks, screen protection (whole app or one
+  screen at a time), and a threat response policy that decides what the app does
+  about what it found.
 
 ```console
 $ flutter pub add --dev secure_app
 $ dart run secure_app scan .
 ```
 
-v0.5 merges the two into one package, so nobody has to install two things. The
-package is now a Flutter plugin: it carries Kotlin and Swift for the guard
-library, which means it depends on the Flutter SDK.
+Both live in one package: it carries Kotlin and Swift for the guard library, so
+it depends on the Flutter SDK.
+
+The demo app that shows every feature on screen is in the same repository:
+[`demo/`](https://github.com/MohamedElarabi/Secure-app/tree/main/demo). It runs
+the logger, the dio interceptor, the guard file, device integrity, the VPN check
+and the screen guard, and it is the fastest way to see what this package does.
 
 ---
 
@@ -54,7 +60,7 @@ design, and it is a one-time step per project.
 
 ```yaml
 dependencies:
-  secure_app: ^0.1.1
+  secure_app: ^0.2.0
 ```
 
 Then `import 'package:secure_app/guard.dart';`. The plugin registers itself on
@@ -705,7 +711,8 @@ debugPrint('body ${redactor.redactBody(response.body)}');
 `package:secure_app/guard.dart` is the runtime half of the package: the code you
 ship inside the app, not the code you run from a terminal. It uses the same
 redactor the scanner uses for its own evidence, so a value the report hides is a
-value the logger hides.
+value the logger hides. The last part, the threat response policy, is what turns
+a detection into something the app does.
 
 ### SecureLogger
 
@@ -801,6 +808,257 @@ final recording = await screen.isScreenCaptured();   // true, false, or null
 `enable()` and `disable()` issue one platform call each, however many times you
 call them, so a screen can enable protection in `initState` and in
 `didChangeDependencies` without paying twice.
+
+### Threat response policy
+
+The rest of the guard library detects and reports. `ThreatPolicy` decides. An
+app states its response once, near `main`, instead of threading
+`kReleaseMode` checks through every screen that shows something sensitive.
+
+```dart
+import 'package:secure_app/guard.dart';
+
+final policy = ThreatPolicy.production()
+    .restrictFeature('transfer', when: {Threat.root, Threat.hooking, Threat.vpn})
+    .restrictFeature('cardDetails', when: {Threat.screenshot, Threat.screenRecording});
+
+final guard = ThreatGuard(policy: policy, client: defaultGuardClient());
+final decision = await guard.evaluate();
+
+if (decision.blocked) {
+  return showBlocked(decision);              // stop: the policy said block
+}
+if (!decision.allows('transfer')) {
+  return showSafeMode(decision.restrictedFeatures);   // keep going, minus a feature
+}
+```
+
+Five actions, in order of escalation:
+
+| Action | What the app does |
+| --- | --- |
+| `allow` | nothing, and the threat is still listed in the decision |
+| `log` | records it; nothing the user sees changes |
+| `warn` | tells the user, and carries on |
+| `restrict` | stays open, and takes the features named for that threat offline |
+| `block` | stops |
+
+The threats that come with the package are `root`, `hooking`, `debugger`,
+`emulator`, `vpn`, `screenshot`, `screenRecording` and `integrity` (a tampered
+app). That list is not a limit; see [your own threats](#your-own-threats-and-your-own-environment).
+Defaults, per environment:
+
+| Threat | `production` | `staging` | `test` | `development` |
+| --- | --- | --- | --- | --- |
+| `root` | block | warn | warn | allow |
+| `hooking` | block | warn | warn | allow |
+| `debugger` | block | warn | allow | allow |
+| `emulator` | restrict | allow | allow | allow |
+| `vpn` | warn | allow | allow | allow |
+| `screenshot` | restrict | log | log | allow |
+| `screenRecording` | restrict | log | log | allow |
+| `integrity` | block | warn | warn | allow |
+
+Production stops on the four that mean the app is not the app you shipped, and
+only warns on a VPN, because most people on a VPN are ordinary people. Staging
+never stops a tester's session. `test` never stops either, and allows a debugger
+and an emulator outright: a QA device is expected to be rooted and attached to a
+debugger, and a build that closes there is a build nobody can test. Development
+allows everything.
+
+A policy carries only what it changes, so it reads as the difference from the
+default:
+
+```dart
+final staging = ThreatPolicy.staging()
+    .withAction(Threat.root, ThreatAction.restrict)
+    .restrictFeature('transfer', when: {Threat.root, Threat.vpn});
+```
+
+### Your own threats and your own environment
+
+Neither the environment names nor the threat list is closed. A threat is a class
+with static instances, and two threats are the same threat when their id is the
+same, so a value you declare matches what the plugin reports and what a config
+file names.
+
+```dart
+// A threat this package has never heard of, and an environment it has never
+// heard of, in one policy.
+const cardSkimmer = Threat('card-skimmer', 'a skimming overlay');
+
+final policy = ThreatPolicy.custom(
+  name: 'staging-eu',
+  actions: {
+    Threat.root: ThreatAction.block,
+    Threat.vpn: ThreatAction.restrict,
+    cardSkimmer: ThreatAction.block,
+  },
+  fallback: ThreatAction.warn,      // every threat this table does not name
+  features: {'transfer': {Threat.vpn}},
+);
+
+final report = ThreatReport()..mark(cardSkimmer, detail: 'overlay over the pay button');
+final decision = ThreatDecision.of(policy: policy, report: report);
+
+decision.blocked;                 // true: cardSkimmer is block and it was reported
+decision.allows('transfer');      // false: vpn is restrict and it is in the feature rule
+decision.verdictFor(Threat.hooking).action;   // warn, from the fallback
+```
+
+`fallback` is what a threat the table does not name does. It defaults to
+`ThreatAction.allow`, so a policy that forgets a threat does not silently start
+blocking on it; pass `ThreatAction.block` or `ThreatAction.restrict` when a
+forgotten threat should fail closed. Either way it is on the policy, in
+`policy.toJson()` and in every verdict, so it is never a hidden default.
+
+Because a threat compares by its id, a `const` map or set of threats is a
+compile error: the compiler cannot hash them ahead of time. Use `final` for a
+table of threats, as the package does for its own defaults.
+
+A custom threat reaches the guard the same way a built-in one does: map the
+signal your detector emits to it, and the policy decides.
+
+```dart
+final guard = ThreatGuard(
+  policy: policy,
+  client: defaultGuardClient(),
+  signalThreats: {'overlay-found': cardSkimmer},
+  signals: [IntegritySignal(name: 'overlay-found', source: 'my-detector')],
+);
+```
+
+`signalThreats` adds to the names the package already knows, so your own name
+does not cost you the built-in ones, and `signals` is where your detector's
+findings go: the guard adds them to whatever the plugin reported and applies the
+same policy to the result.
+
+The same table can live in a file instead of in code. `toJson()` and
+`fromJson()` round trip:
+
+```json
+{
+  "name": "staging-eu",
+  "fallback": "warn",
+  "actions": {"root": "block", "vpn": "restrict", "card-skimmer": "block"},
+  "features": {"transfer": ["vpn"]}
+}
+```
+
+```dart
+final policy = ThreatPolicy.fromJson(
+  jsonDecode(File('security_policy.json').readAsStringSync()) as Map<String, Object?>,
+);
+```
+
+`name`, `actions` and `fallback` are required in the JSON, so a table read from
+config says what happens to a threat it does not name rather than inheriting a
+default from the code. A threat id the package does not know becomes a threat of
+its own; an unknown action name is an error, because there is nothing sensible
+to do with it.
+
+Naming a feature is half the rule. A feature goes offline when a threat named
+for it is detected **and** that threat's action is `restrict` or `block`. That is
+what lets one feature table serve every environment: production restricts, and
+the same table in staging, where the action is `warn` or `allow`, bites nothing.
+A feature the policy never mentions is always available.
+
+`restrict` without any named feature still reports `decision.restricted`, so an
+app can fall back to a safe mode it did not enumerate.
+
+What the policy is not: a detector. It is only as good as the signals it is
+given. Today the plugin reports root, jailbreak, emulator and VPN signals, sends
+screenshot events, and answers whether the screen is being captured. It does not
+report a hooking framework or a debugger yet, so those two reach the policy from
+your own detector: emit a signal with one of the names below, or any other name,
+which lands on `integrity` unless you map it.
+
+```dart
+final guard = ThreatGuard(
+  policy: ThreatPolicy.production(),
+  client: defaultGuardClient(),
+  signalThreats: {'my-hook-scan': Threat.hooking},   // your detector, your name
+);
+```
+
+The names the package and its plugin already emit:
+
+| Signal | Threat |
+| --- | --- |
+| `su-path`, `root-manager-package`, `magisk-package`, `test-keys` | `root` |
+| `jailbreak-path`, `jailbreak-url-scheme`, `cydia-url-scheme`, `sandbox-escape` | `root` |
+| `emulator-fingerprint`, `emulator-property` | `emulator` |
+| `frida-module`, `frida-port`, `frida-server`, `hook-detected` | `hooking` |
+| `debugger-attached`, `debugger-waiting` | `debugger` |
+| `vpn-interface`, `vpn-transport` | `vpn` |
+| `signature-mismatch`, `integrity-mismatch`, `repackaged` | `integrity` |
+| `screenshot-taken` | `screenshot` |
+| `screen-captured` | `screenRecording` |
+
+A check that cannot answer is never read as clean: it lands in
+`decision.unchecked`, and the decision's summary says so. A screenshot counts
+for the rest of the session, because it cannot be undone; `guard.clearScreenshots()`
+starts over. An app that learns about a screenshot another way, through its own
+native module or a desktop window manager, reports it with
+`guard.reportScreenshot()` and every `watch()` listener gets the new decision.
+`guard.watch()` emits a new decision each time a screenshot or a recording is
+reported, from the channel or from the app, so a screen can react without
+polling.
+
+### Protecting a screen, not the app
+
+`ScreenGuard` switches the platform flag for the whole app. Most apps want it on
+two or three screens instead: card details, a transfer, a KYC upload.
+`ScreenProtection` keeps track of which screens asked for it, so one screen
+turning it off does not switch it off underneath another.
+
+```dart
+final protection = ScreenProtection(guard: ScreenGuard(client: defaultGuardClient()));
+
+await protection.enter('cardDetails');   // FLAG_SECURE on, cover on
+await protection.enter('transfer');      // still on: two screens want it
+await protection.leave('cardDetails');   // still on: transfer still wants it
+await protection.leave('transfer');      // now off
+```
+
+In Flutter, `SecureScreen` makes both calls for you: on in `initState`, off in
+`dispose`, so the screen underneath gets its own state back when this one is
+popped.
+
+```dart
+Navigator.of(context).push(MaterialPageRoute<void>(
+  builder: (_) => SecureScreen(
+    name: 'cardDetails',
+    protection: protection,
+    child: const CardDetailsPage(),
+  ),
+));
+```
+
+The rules, which are the same on Android and iOS because both go through
+`ScreenGuard`:
+
+| Case | What happens |
+| --- | --- |
+| one screen enters and leaves | the flag goes on, then off |
+| two screens, one leaves | the flag stays on until the last one leaves |
+| the same screen enters twice | one protection, so a rebuild cannot leave it stuck on |
+| a screen that enters and leaves in the same tick | the flag never goes on: the queued work reads the list when it runs |
+| leaving a screen that was never entered | nothing, and no platform call |
+| the platform refuses the call | the future throws, `isEnabled` stays honest, and the next screen still works |
+| a name change (the same element, a new screen) | the old name is released and the new one taken, without an off-and-on in between |
+
+The names are the app's own: the package keeps no list of screens and does not
+care what they are called. Use `ScreenProtection` or `ScreenGuard` directly, not
+both: a direct `guard.enable()` would be switched off again the next time the
+last protected screen leaves.
+
+`changes` is there for a lock icon or a banner: it emits `true` when the first
+screen starts protecting and `false` when the last one leaves.
+
+```dart
+protection.changes.listen((protecting) => setState(() => locked = protecting));
+```
 
 ### What is exact, and what is best effort
 

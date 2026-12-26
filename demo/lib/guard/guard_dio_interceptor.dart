@@ -9,7 +9,8 @@ import 'secure_app_guard.dart';
 /// final dio = Dio()..interceptors.add(GuardDioInterceptor());
 /// ```
 class GuardDioInterceptor extends Interceptor {
-  GuardDioInterceptor({SecureAppGuard? guard}) : guard = guard ?? SecureAppGuard.instance;
+  GuardDioInterceptor({SecureAppGuard? guard})
+      : guard = guard ?? SecureAppGuard.instance;
 
   final SecureAppGuard guard;
 
@@ -20,7 +21,8 @@ class GuardDioInterceptor extends Interceptor {
   }
 
   @override
-  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+  void onResponse(
+      Response<dynamic> response, ResponseInterceptorHandler handler) {
     guard.logDioResponse(response);
     handler.next(response);
   }

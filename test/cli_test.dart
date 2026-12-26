@@ -24,7 +24,7 @@ void main() {
   test('--version prints the version', () async {
     final result = await runCli(<String>['--version']);
     expect(result.code, 0);
-    expect(result.out, contains('secure_app 0.1.1'));
+    expect(result.out, contains('secure_app 0.2.0'));
   });
 
   test('--help explains the commands', () async {

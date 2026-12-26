@@ -5,7 +5,7 @@ import 'verdict.dart';
 
 /// Renders a runtime run for the terminal.
 class RuntimeReporter {
-  RuntimeReporter({this.useColor = true, this.version = '0.1.1', this.verbose = false});
+  RuntimeReporter({this.useColor = true, this.version = '0.2.0', this.verbose = false});
 
   final bool useColor;
   final String version;

@@ -8,7 +8,8 @@ import 'package:secure_app/guard.dart';
 /// `logUrl`, the headers through `logHeaders`, the body through `logBody`, so
 /// the redactor sees each shape and the sink never receives a raw token.
 class SecureDioLogger extends Interceptor {
-  SecureDioLogger({SecureLogger? logger}) : logger = logger ?? SecureLogger(tag: 'dio');
+  SecureDioLogger({SecureLogger? logger})
+      : logger = logger ?? SecureLogger(tag: 'dio');
 
   final SecureLogger logger;
 
@@ -21,17 +22,21 @@ class SecureDioLogger extends Interceptor {
     );
     final data = options.data;
     if (data != null) {
-      logger.logBody(data is String ? data : data.toString(), message: '> body');
+      logger.logBody(data is String ? data : data.toString(),
+          message: '> body');
     }
     handler.next(options);
   }
 
   @override
-  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
-    logger.log(' < ${response.statusCode} ${response.requestOptions.uri.path}', level: LogLevel.info);
+  void onResponse(
+      Response<dynamic> response, ResponseInterceptorHandler handler) {
+    logger.log(' < ${response.statusCode} ${response.requestOptions.uri.path}',
+        level: LogLevel.info);
     final data = response.data;
     if (data != null) {
-      logger.logBody(data is String ? data : data.toString(), message: '< body');
+      logger.logBody(data is String ? data : data.toString(),
+          message: '< body');
     }
     handler.next(response);
   }

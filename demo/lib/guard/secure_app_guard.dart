@@ -72,15 +72,18 @@ class SecureAppGuard {
     );
     final data = options.data;
     if (data != null) {
-      logger.logBody(data is String ? data : data.toString(), message: '> body');
+      logger.logBody(data is String ? data : data.toString(),
+          message: '> body');
     }
   }
 
   void logDioResponse(Response<dynamic> response) {
-    logger.log('< ${response.statusCode} ${response.requestOptions.uri.path}', level: LogLevel.info);
+    logger.log('< ${response.statusCode} ${response.requestOptions.uri.path}',
+        level: LogLevel.info);
     final data = response.data;
     if (data != null) {
-      logger.logBody(data is String ? data : data.toString(), message: '< body');
+      logger.logBody(data is String ? data : data.toString(),
+          message: '< body');
     }
   }
 
@@ -92,7 +95,8 @@ class SecureAppGuard {
     );
     final data = error.response?.data;
     if (data != null) {
-      logger.logBody(data is String ? data : data.toString(), message: '< error body');
+      logger.logBody(data is String ? data : data.toString(),
+          message: '< error body');
     }
   }
 }

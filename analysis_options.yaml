@@ -9,6 +9,10 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # The demo is its own Flutter app with its own pubspec and its own
+    # analysis_options. Analyzing it from here reads it without its package
+    # resolution and reports errors that are not there.
+    - demo/**
 
 linter:
   rules:

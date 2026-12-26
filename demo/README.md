@@ -4,13 +4,16 @@ One screen, five sections, every secure_app feature working and printing its
 result on the screen. No console needed.
 
 ```
-1. Redacting logger     a fake payment call: bearer header, card number in the body,
-                        phone number in the URL, and the redacted lines a sink receives
-2. dio interceptor      a real request to jsonplaceholder.typicode.com through
-                        SecureDioLogger, with the redacted request and response
-3. Device integrity     isCompromised(), the verdict, and every signal with its source
-4. Screen guard         enable / disable, whether it is active, screenshots detected
-5. How to scan this app the three commands, in the app
+1. Redacting logger       a fake payment call: bearer header, card number in the body,
+                          phone number in the URL, and the redacted lines a sink receives
+2. dio interceptor        a real request to jsonplaceholder.typicode.com through
+                          SecureDioLogger, with the redacted request and response
+3. Device integrity       isCompromised(), the verdict, and every signal with its source
+4. Screen guard           enable / disable, whether it is active, screenshots detected
+5. Guard file             the guard an app ships, and its dio interceptor
+6. Scan commands          the three commands, in the app
+7. Threat response        five policies, and a screenshot that pushes a new decision
+8. Per-screen protection  FLAG_SECURE on one screen, on and off as it opens and closes
 ```
 
 ## Where this sits
@@ -27,7 +30,7 @@ needs downloading except the pub packages. The published package archive leaves
 
 ## Run it, in this order
 
-The zip ships **without** `android/` and `ios/`, on purpose. Those folders are
+The bundle ships **without** `android/` and `ios/`, on purpose. Those folders are
 generated code that belongs to your Flutter version: a template written by an
 older SDK is the usual reason a project fails to build on a newer one. So the
 first command regenerates them with *your* SDK, and it leaves `lib/`, `test/`
@@ -112,6 +115,103 @@ transaction id and a bearer token in the payload, and the panel shows exactly
 what the sink received.
 
 **6. Commands.** The three commands above, also on the screen.
+
+**7. Threat response policy.** The same device, evaluated five times: with the
+four environments the package ships (production, staging, test, development) and
+with `staging-eu`, which is built from scratch. The second button, "Simulate a
+screenshot", reports a screenshot through `reportScreenshot()`; the panel then
+shows the decision that arrived through `watch()`, with no polling anywhere. Every line in the panel comes from the policy, not from the
+screen. `lib/guard/policy.dart` holds all four.
+
+`staging-eu` is the part of the API that is not an environment this package
+ships. It has a name the app chose, three actions it chose, a `fallback` of
+`warn` for every threat it does not name, and a threat the app declared itself:
+
+```dart
+static const Threat cardSkimmer = Threat('card-skimmer', 'a skimming overlay');
+
+static ThreatPolicy stagingEu() => ThreatPolicy.custom(
+      name: 'staging-eu',
+      actions: {
+        Threat.root: ThreatAction.block,
+        Threat.vpn: ThreatAction.restrict,
+        cardSkimmer: ThreatAction.block,
+      },
+      fallback: ThreatAction.warn,
+      features: features,
+    );
+```
+
+The package has never heard of `card-skimmer`, and it does not need to. The demo
+maps its own detector's signal name to it and reports one signal, so the policy
+has something of its own to decide about:
+
+```dart
+DemoSecurityPolicies.guard(
+  DemoSecurityPolicies.stagingEu(),
+  client,
+  signals: const [IntegritySignal(name: 'overlay-found', source: 'demo')],
+);
+```
+
+That signal is simulated in the demo, and the panel says so. In a real app it
+would come from whatever finds the overlay.
+
+**8. Per-screen protection.** FLAG_SECURE on one screen instead of the whole
+app. The button pushes a card screen wrapped in `SecureScreen`, so protection
+goes on when it opens and off when it is popped; the panel shows which screens
+are protected and whether the flag is on. Pop the screen and watch it change.
+
+```dart
+Navigator.of(context).push(MaterialPageRoute<void>(
+  builder: (_) => SecureScreen(
+    name: 'cardDetails',
+    protection: protection,      // ScreenProtection(guard: screen)
+    child: const CardDetailsPage(),
+  ),
+));
+```
+
+The same `ScreenProtection` can be shared by every screen that needs it: two
+protected screens on the stack both count, and the flag stays on until the last
+one leaves.
+
+## One feature table, five policies
+
+`DemoSecurityPolicies` names the app's own features, `transfer` and
+`cardDetails`, and the threats that should take each one offline. That table is
+identical in all three policies. What differs is the action:
+
+| | production | staging | test | development | staging-eu |
+| --- | --- | --- | --- | --- | --- |
+| root or jailbreak | `block` | `restrict` | `warn` | `allow` | `block` |
+| hooking | `block` | `restrict` | `warn` | `allow` | `warn` (fallback) |
+| debugger | `block` | `warn` | `allow` | `allow` | `warn` (fallback) |
+| tampered app | `block` | `warn` | `warn` | `allow` | `warn` (fallback) |
+| emulator | `restrict` | `allow` | `allow` | `allow` | `warn` (fallback) |
+| VPN | `restrict` | `allow` | `allow` | `allow` | `restrict` |
+| screenshot | `restrict` | `log` | `log` | `allow` | `warn` (fallback) |
+| screen recording | `restrict` | `log` | `log` | `allow` | `warn` (fallback) |
+| `card-skimmer`, the app's own | `allow` (fallback) | `allow` (fallback) | `allow` (fallback) | `allow` (fallback) | `block` |
+
+So on a rooted device production closes, staging keeps the session with
+`transfer` and `cardDetails` offline, test keeps everything and only warns,
+development ignores it, and staging-eu closes because it chose `block` for root.
+On a VPN, production and staging-eu keep the app open and take the money screens
+offline, while staging, test and development do nothing. On an emulator, which is
+where this demo usually runs, production restricts, staging and test allow,
+development allows, and staging-eu warns through its fallback.
+
+The point of the contrast: the security decision is one table in one place, and
+the environment decides how hard it bites. Nothing in the app's screens changes
+between them.
+
+Two things the panel will show that are easy to miss:
+
+- A check that could not answer is listed as `not checked`, never as clean. On a
+  desktop or a test, the plugin is not registered, so that line is expected.
+- A screenshot stays counted for the rest of the session, because it cannot be
+  undone. `clearScreenshots()` starts over.
 
 ## Using the guard inside a dio logger
 
