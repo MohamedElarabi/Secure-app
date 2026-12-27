@@ -58,7 +58,10 @@ class DataClassSpec {
       final needle = normalize(name);
       if (needle.isEmpty) continue;
       if (value == needle) return true;
-      if (needle.length >= 5 && (value.endsWith(needle) || value.startsWith(needle))) return true;
+      if (needle.length >= 5 &&
+          (value.endsWith(needle) || value.startsWith(needle))) {
+        return true;
+      }
     }
     return false;
   }
@@ -78,7 +81,11 @@ class DataClassSpec {
   static String normalize(String text) =>
       text.toLowerCase().replaceAll(RegExp(r'[_\-\s]'), '');
 
-  DataClassSpec copyWith({String? category, List<String>? names, String? pattern, String? valuePattern}) =>
+  DataClassSpec copyWith(
+          {String? category,
+          List<String>? names,
+          String? pattern,
+          String? valuePattern}) =>
       DataClassSpec(
         id: id,
         category: category ?? this.category,
@@ -113,13 +120,28 @@ const List<DataClassSpec> defaultDataClasses = <DataClassSpec>[
   DataClassSpec(
     id: 'national_id',
     category: 'identity',
-    names: <String>['national_id', 'nationalid', 'national_number', 'nid', 'ssn', 'cnic', 'aadhaar'],
+    names: <String>[
+      'national_id',
+      'nationalid',
+      'national_number',
+      'nid',
+      'ssn',
+      'cnic',
+      'aadhaar'
+    ],
     valuePattern: r'\b\d{14}\b',
   ),
   DataClassSpec(
     id: 'phone_number',
     category: 'identity',
-    names: <String>['phone', 'phone_number', 'mobile', 'msisdn', 'msdn', 'telephone'],
+    names: <String>[
+      'phone',
+      'phone_number',
+      'mobile',
+      'msisdn',
+      'msdn',
+      'telephone'
+    ],
   ),
   DataClassSpec(
     id: 'email',
@@ -130,12 +152,27 @@ const List<DataClassSpec> defaultDataClasses = <DataClassSpec>[
   DataClassSpec(
     id: 'user_id',
     category: 'identity',
-    names: <String>['user_id', 'userid', 'uid', 'customer_id', 'customerid', 'account_id', 'accountid'],
+    names: <String>[
+      'user_id',
+      'userid',
+      'uid',
+      'customer_id',
+      'customerid',
+      'account_id',
+      'accountid'
+    ],
   ),
   DataClassSpec(
     id: 'device_id',
     category: 'identity',
-    names: <String>['device_id', 'deviceid', 'android_id', 'idfv', 'idfa', 'advertising_id'],
+    names: <String>[
+      'device_id',
+      'deviceid',
+      'android_id',
+      'idfv',
+      'idfa',
+      'advertising_id'
+    ],
   ),
   DataClassSpec(
     id: 'imei',
@@ -146,7 +183,15 @@ const List<DataClassSpec> defaultDataClasses = <DataClassSpec>[
   DataClassSpec(
     id: 'card_pan',
     category: 'financial',
-    names: <String>['card_number', 'cardnumber', 'card_no', 'pan', 'cc_number', 'credit_card', 'debit_card'],
+    names: <String>[
+      'card_number',
+      'cardnumber',
+      'card_no',
+      'pan',
+      'cc_number',
+      'credit_card',
+      'debit_card'
+    ],
     valuePattern: r'\b(?:[0-9][ -]?){13,19}\b',
   ),
   DataClassSpec(
@@ -163,17 +208,35 @@ const List<DataClassSpec> defaultDataClasses = <DataClassSpec>[
   DataClassSpec(
     id: 'account_number',
     category: 'financial',
-    names: <String>['account_number', 'accountnumber', 'acct_no', 'bank_account_number'],
+    names: <String>[
+      'account_number',
+      'accountnumber',
+      'acct_no',
+      'bank_account_number'
+    ],
   ),
   DataClassSpec(
     id: 'amount',
     category: 'financial',
-    names: <String>['amount', 'transfer_amount', 'transaction_amount', 'value', 'total'],
+    names: <String>[
+      'amount',
+      'transfer_amount',
+      'transaction_amount',
+      'value',
+      'total'
+    ],
   ),
   DataClassSpec(
     id: 'transaction_ref',
     category: 'financial',
-    names: <String>['transaction_id', 'transactionid', 'txn_id', 'txn_ref', 'transaction_ref', 'reference_number'],
+    names: <String>[
+      'transaction_id',
+      'transactionid',
+      'txn_id',
+      'txn_ref',
+      'transaction_ref',
+      'reference_number'
+    ],
   ),
   DataClassSpec(
     id: 'wallet_balance',
@@ -183,7 +246,13 @@ const List<DataClassSpec> defaultDataClasses = <DataClassSpec>[
   DataClassSpec(
     id: 'otp',
     category: 'credential',
-    names: <String>['otp', 'one_time_password', 'verification_code', 'sms_code', 'code'],
+    names: <String>[
+      'otp',
+      'one_time_password',
+      'verification_code',
+      'sms_code',
+      'code'
+    ],
   ),
   DataClassSpec(
     id: 'pin',

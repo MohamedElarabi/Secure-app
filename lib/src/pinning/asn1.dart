@@ -12,7 +12,11 @@ import 'package:crypto/crypto.dart';
 /// digest does not. That distinction is the single most common reason a pin
 /// looks broken when it is fine.
 class DerTlv {
-  const DerTlv({required this.tag, required this.start, required this.contentStart, required this.end});
+  const DerTlv(
+      {required this.tag,
+      required this.start,
+      required this.contentStart,
+      required this.end});
 
   final int tag;
   final int start;
@@ -49,7 +53,9 @@ DerTlv readTlv(List<int> bytes, int offset) {
     }
     length = 0;
     for (var index = 0; index < octets; index++) {
-      if (cursor >= bytes.length) throw const DerFormatException('truncated DER length');
+      if (cursor >= bytes.length) {
+        throw const DerFormatException('truncated DER length');
+      }
       length = (length << 8) | bytes[cursor++];
     }
   }
@@ -106,7 +112,8 @@ String spkiSha256Hex(List<int> der) =>
     sha256.convert(certificateSpki(der)).toString();
 
 /// Base64 of SHA-256 over the whole certificate, for pins written that way.
-String certificateSha256Base64(List<int> der) => base64.encode(sha256.convert(der).bytes);
+String certificateSha256Base64(List<int> der) =>
+    base64.encode(sha256.convert(der).bytes);
 
 /// Lowercase hex of SHA-256 over the whole certificate.
 String certificateSha256Hex(List<int> der) => sha256.convert(der).toString();

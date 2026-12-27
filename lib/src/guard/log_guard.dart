@@ -165,13 +165,18 @@ class LogGuard {
     if (redacted == line) return line;
     final leak = RedactionLeak(
       source: source,
-      labels: redactor.scan(line).map((match) => match.label).toList(growable: false),
+      labels: redactor
+          .scan(line)
+          .map((match) => match.label)
+          .toList(growable: false),
       redacted: redacted,
       time: DateTime.now(),
     );
     _leaks.add(leak);
     onLeak?.call(leak);
-    if (strict && assertsEnabled && !_isRelease()) throw StrictRedactionException(leak);
+    if (strict && assertsEnabled && !_isRelease()) {
+      throw StrictRedactionException(leak);
+    }
     return redacted;
   }
 

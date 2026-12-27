@@ -107,7 +107,8 @@ class SecretsCheck extends Check {
     SecretPattern(
       ruleId: 'SA-SECRET-JWT',
       messageKey: 'SECRET.JWT',
-      pattern: r'\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b',
+      pattern:
+          r'\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b',
       severity: Severity.high,
     ),
     SecretPattern(
@@ -134,17 +135,69 @@ class SecretsCheck extends Check {
   };
 
   static const Set<String> scannedExtensions = <String>{
-    'dart', 'kt', 'kts', 'java', 'swift', 'm', 'mm', 'h', 'c', 'cc', 'cpp',
-    'js', 'jsx', 'ts', 'tsx', 'json', 'yaml', 'yml', 'xml', 'plist', 'gradle',
-    'properties', 'txt', 'html', 'rb', 'py', 'sh', 'toml', 'cfg', 'ini', 'env',
-    'conf', 'graphql', 'sql', 'pbxproj', 'xcconfig', 'entitlements',
+    'dart',
+    'kt',
+    'kts',
+    'java',
+    'swift',
+    'm',
+    'mm',
+    'h',
+    'c',
+    'cc',
+    'cpp',
+    'js',
+    'jsx',
+    'ts',
+    'tsx',
+    'json',
+    'yaml',
+    'yml',
+    'xml',
+    'plist',
+    'gradle',
+    'properties',
+    'txt',
+    'html',
+    'rb',
+    'py',
+    'sh',
+    'toml',
+    'cfg',
+    'ini',
+    'env',
+    'conf',
+    'graphql',
+    'sql',
+    'pbxproj',
+    'xcconfig',
+    'entitlements',
   };
 
   /// Words that mean a value is a placeholder rather than a credential.
   static const List<String> placeholderMarkers = <String>[
-    'example', 'your_', 'your-', 'yourkey', 'xxx', 'placeholder', 'dummy',
-    'changeme', 'change_me', 'replace', 'redacted', 'todo', 'sample', 'fake',
-    'notreal', 'insert_', '<', '>', '{', '}', '...', 'lorem',
+    'example',
+    'your_',
+    'your-',
+    'yourkey',
+    'xxx',
+    'placeholder',
+    'dummy',
+    'changeme',
+    'change_me',
+    'replace',
+    'redacted',
+    'todo',
+    'sample',
+    'fake',
+    'notreal',
+    'insert_',
+    '<',
+    '>',
+    '{',
+    '}',
+    '...',
+    'lorem',
   ];
 
   @override
@@ -156,7 +209,8 @@ class SecretsCheck extends Check {
       final lines = file.lines;
       if (lines.isEmpty) continue;
       for (var index = 0; index < lines.length; index++) {
-        findings.addAll(_scanLine(file, lines[index], index + 1, context.config.allowlist));
+        findings.addAll(
+            _scanLine(file, lines[index], index + 1, context.config.allowlist));
       }
     }
     return findings;
@@ -171,7 +225,8 @@ class SecretsCheck extends Check {
     return scannedExtensions.contains(extension);
   }
 
-  List<Finding> _scanLine(SourceFile file, String line, int lineNumber, List<String> allowlist) {
+  List<Finding> _scanLine(
+      SourceFile file, String line, int lineNumber, List<String> allowlist) {
     if (line.trim().isEmpty) return const <Finding>[];
     final findings = <Finding>[];
     final claimed = <String>{};
@@ -186,7 +241,9 @@ class SecretsCheck extends Check {
         // on its own: the value has to look like a credential too.
         if (rule.nameGroup != null) {
           final name = match.group(rule.nameGroup!);
-          if (name != null && !_nameAndValueLookLikeASecret(name, value)) continue;
+          if (name != null && !_nameAndValueLookLikeASecret(name, value)) {
+            continue;
+          }
         }
         if (allowlist.contains(value)) continue;
         if (claimed.contains(value)) continue;
@@ -202,7 +259,9 @@ class SecretsCheck extends Check {
           ruleId: rule.ruleId,
           messageKey: rule.messageKey,
           severity: rule.severity,
-          masvs: rule.ruleId == 'SA-SECRET-GOOGLE_API_KEY' ? 'MASVS-CODE-4' : 'MASVS-STORAGE-1',
+          masvs: rule.ruleId == 'SA-SECRET-GOOGLE_API_KEY'
+              ? 'MASVS-CODE-4'
+              : 'MASVS-STORAGE-1',
           file: file.relativePath,
           line: lineNumber,
           params: params,
@@ -218,7 +277,8 @@ class SecretsCheck extends Check {
   }
 
   /// Looks for long random strings that no named rule claimed.
-  List<Finding> _highEntropy(SourceFile file, String line, int lineNumber, List<String> allowlist) {
+  List<Finding> _highEntropy(
+      SourceFile file, String line, int lineNumber, List<String> allowlist) {
     final findings = <Finding>[];
     final literals = RegExp(r'''['"]([^'"\n]{24,200})['"]''').allMatches(line);
     for (final literal in literals) {
@@ -248,33 +308,51 @@ class SecretsCheck extends Check {
     final trimmed = value.trim();
     if (trimmed.isEmpty) return true;
     if (trimmed.startsWith('/')) return true; // a route or an absolute path
-    if (trimmed.startsWith('assets/') || trimmed.startsWith('lib/') || trimmed.startsWith('res/')) return true;
-    if (trimmed.startsWith('package:') || trimmed.startsWith('dart:')) return true;
+    if (trimmed.startsWith('assets/') ||
+        trimmed.startsWith('lib/') ||
+        trimmed.startsWith('res/')) {
+      return true;
+    }
+    if (trimmed.startsWith('package:') || trimmed.startsWith('dart:')) {
+      return true;
+    }
     if (trimmed.startsWith('@')) return true; // an Android resource reference
-    if (trimmed.contains('/') || trimmed.contains('\\')) return true; // any path or URL
+    if (trimmed.contains('/') || trimmed.contains('\\')) {
+      return true; // any path or URL
+    }
     // A bare identifier: letters, no digits, and something a person named.
-    if (RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(trimmed) && !trimmed.contains(RegExp('[0-9]'))) return true;
+    if (RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(trimmed) &&
+        !trimmed.contains(RegExp('[0-9]'))) {
+      return true;
+    }
     // A file name with an extension.
-    if (RegExp(r'^[\w-]+\.(png|jpg|jpeg|gif|svg|webp|json|yaml|yml|xml|html|dart|kt|swift|txt|md|csv)$',
+    if (RegExp(
+            r'^[\w-]+\.(png|jpg|jpeg|gif|svg|webp|json|yaml|yml|xml|html|dart|kt|swift|txt|md|csv)$',
             caseSensitive: false)
         .hasMatch(trimmed)) {
       return true;
     }
     // A format string or a sentence.
-    if (trimmed.contains(' ') || trimmed.contains('%s') || trimmed.contains('{}')) return true;
+    if (trimmed.contains(' ') ||
+        trimmed.contains('%s') ||
+        trimmed.contains('{}')) {
+      return true;
+    }
     return false;
   }
 
   /// A screaming snake case name is a constant someone declared, not a key.
   /// For those, only a value that really looks random counts.
-  static bool _isConstantName(String name) => RegExp(r'^[A-Z0-9_]{2,}$').hasMatch(name);
+  static bool _isConstantName(String name) =>
+      RegExp(r'^[A-Z0-9_]{2,}$').hasMatch(name);
 
   static bool _nameAndValueLookLikeASecret(String name, String value) {
     if (_looksLikeNonSecretValue(value)) return false;
     if (_isConstantName(name)) {
       // Require real entropy from the value itself: the name is not evidence.
       return looksHighEntropy(value, minLength: 16) ||
-          RegExp(r'^(sk_live_|gh[pousr]_|xox[abprs]-|AIza|AKIA|ASIA)').hasMatch(value);
+          RegExp(r'^(sk_live_|gh[pousr]_|xox[abprs]-|AIza|AKIA|ASIA)')
+              .hasMatch(value);
     }
     return true;
   }

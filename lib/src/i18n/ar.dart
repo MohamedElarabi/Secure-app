@@ -48,12 +48,14 @@ const Map<String, String> arStrings = <String, String>{
   'SECRET.SLACK_TOKEN.title': 'Slack token مكتوب في الكود',
   'SECRET.SLACK_TOKEN.why':
       'توكن Slack بيخلي أي حد يقرا رسايل الـworkspace ويكتب باسم البوت. التوكنز اللي بتتلقى في تطبيقات الموبايل بتتجمّع بانتظام من APK مفكوك.',
-  'SECRET.SLACK_TOKEN.fix': 'اعمل revoke للتوكن من إعدادات تطبيق Slack، وسيب توكنز البوت على السيرفر بس.',
+  'SECRET.SLACK_TOKEN.fix':
+      'اعمل revoke للتوكن من إعدادات تطبيق Slack، وسيب توكنز البوت على السيرفر بس.',
 
   'SECRET.JWT.title': 'JSON Web Token مكتوب جوه المشروع',
   'SECRET.JWT.why':
       'التوكن اللي في الكود credential شغّال لأي حد يقراه. لو عمره طويل فهو قد كلمة سر، وغالبًا تابع لحساب حقيقي.',
-  'SECRET.JWT.fix': 'شيل التوكن، وابطّل الـsession على السيرفر، واقرا التوكنز من secure storage وقت التشغيل.',
+  'SECRET.JWT.fix':
+      'شيل التوكن، وابطّل الـsession على السيرفر، واقرا التوكنز من secure storage وقت التشغيل.',
 
   'SECRET.FIREBASE_SERVER_KEY.title': 'Firebase server key جوه التطبيق',
   'SECRET.FIREBASE_SERVER_KEY.why':
@@ -105,13 +107,15 @@ const Map<String, String> arStrings = <String, String>{
   'ANDROID.CLEARTEXT.fix':
       'شيل الـattribute أو خلّيه false، وخلّي كل حاجة على HTTPS، وضيف network security config لو host داخلي محتاج cleartext بشكل مؤقت.',
 
-  'ANDROID.CLEARTEXT_CONFIG.title': 'ملف network security config بيسمح بـcleartext',
+  'ANDROID.CLEARTEXT_CONFIG.title':
+      'ملف network security config بيسمح بـcleartext',
   'ANDROID.CLEARTEXT_CONFIG.why':
       'أي entry فيها cleartextTrafficPermitted="true" بترجّع HTTP عادي للدومينات دي، وده بيلغي الحماية الافتراضية في النظام.',
   'ANDROID.CLEARTEXT_CONFIG.fix':
       'شيل الـentry، أو حصرها في ملف config للـdebug تحت src/debug/res/xml.',
 
-  'ANDROID.EXPORTED_NO_PERMISSION.title': '{component} متصدّر من غير permission: {name}',
+  'ANDROID.EXPORTED_NO_PERMISSION.title':
+      '{component} متصدّر من غير permission: {name}',
   'ANDROID.EXPORTED_NO_PERMISSION.why':
       'الـcomponent المتصدّر أي تطبيق على الجهاز يقدر يشغّله. من غير permission أو تحقق صريح من الـintent، تطبيقات تانية تقدر تدفعله بياناتها أو تقرا اللي بيرجّعه.',
   'ANDROID.EXPORTED_NO_PERMISSION.fix':
@@ -178,7 +182,6 @@ const Map<String, String> arStrings = <String, String>{
   'DEPS.NO_OSV_ECOSYSTEM.fix':
       'تابع الـadvisories بتاعة المكتبات دي بإيدك، مثلًا من خلال GitHub security alerts على ريبو المصدر، لحد ما OSV تغطي الـecosystem.',
 
-
   // ------------------------------------------------------------------ firebase
   'FIREBASE.FIRESTORE_OPEN_READ.title': 'قاعدة Firestore بتسمح بقراءة عامة',
   'FIREBASE.FIRESTORE_OPEN_READ.why':
@@ -195,7 +198,8 @@ const Map<String, String> arStrings = <String, String>{
   'FIREBASE.RTDB_OPEN_READ.title': 'قاعدة Realtime Database بتسمح بقراءة عامة',
   'FIREBASE.RTDB_OPEN_READ.why':
       'قاعدة ".read": true بتفتح الـnode ده لأي حد يعرف رابط قاعدة البيانات، والرابط موجود جوه التطبيق.',
-  'FIREBASE.RTDB_OPEN_READ.fix': 'حدّد ".read": "auth != null" وحدّدها على مسار المستخدم بـauth.uid.',
+  'FIREBASE.RTDB_OPEN_READ.fix':
+      'حدّد ".read": "auth != null" وحدّدها على مسار المستخدم بـauth.uid.',
 
   'FIREBASE.RTDB_OPEN_WRITE.title': 'قاعدة Realtime Database بتسمح بكتابة عامة',
   'FIREBASE.RTDB_OPEN_WRITE.why':
@@ -204,7 +208,8 @@ const Map<String, String> arStrings = <String, String>{
       'اشترط auth جوه القاعدة، واتحقق من الحقول بـ.validate، واعمل deploy بـfirebase deploy --only database بعد التجربة على الـemulator.',
 
   // --------------------------------------------------------------------- build
-  'BUILD.NO_OBFUSCATION.title': 'build للـrelease من غير obfuscation: {command}',
+  'BUILD.NO_OBFUSCATION.title':
+      'build للـrelease من غير obfuscation: {command}',
   'BUILD.NO_OBFUSCATION.why':
       'من غير --obfuscate و --split-debug-info كود Dart بيتنزّل بأسماء classes و symbols مقروءة، وده بيسهّل الهندسة العكسية وصيد الأسرار جوه الـbinary.',
   'BUILD.NO_OBFUSCATION.fix':
@@ -216,14 +221,16 @@ const Map<String, String> arStrings = <String, String>{
   'BUILD.DART_DEFINE_SECRET.fix':
       'سيب في --dart-define إعدادات عامة بس. انقل الأسرار الحقيقية على الباك-إند، وابعت للتطبيق توكنز قصيرة العمر وقت التشغيل.',
 
-  'BUILD.MINIFY_DISABLED.title': 'build الـrelease بيقفل minify أو تقليص الموارد',
+  'BUILD.MINIFY_DISABLED.title':
+      'build الـrelease بيقفل minify أو تقليص الموارد',
   'BUILD.MINIFY_DISABLED.why':
       'مع minifyEnabled false الـrelease بيحتفظ بأسماء classes و methods مقروءة، فالـAPK المفكوك بيبقى قريب من الكود الأصلي.',
   'BUILD.MINIFY_DISABLED.fix':
       'حدّد minifyEnabled true و shrinkResources true في release build type، واحتفظ بملف mapping لفك أسماء الـcrash.',
 
   // ------------------------------------------------------------ data exposure
-  'DATA.SENSITIVE_IN_URL.title': '{field} ({class}) في query string أو path في الـURL',
+  'DATA.SENSITIVE_IN_URL.title':
+      '{field} ({class}) في query string أو path في الـURL',
   'DATA.SENSITIVE_IN_URL.why':
       'القيم اللي في الـURL بتتسجل في access logs للسيرفر والـproxy والـanalytics والـcrash reports، وبتفضل في كاش الـCDN. {class} بيتبعت كده بيتسرّب أبعد بكتير من الطلب نفسه.',
   'DATA.SENSITIVE_IN_URL.fix':
@@ -235,13 +242,15 @@ const Map<String, String> arStrings = <String, String>{
   'DATA.SENSITIVE_LOGGED.fix':
       'شيل اللوج أو سجّل id غير معرّف بس. ولو محتاج تشخيص، حطه تحت kDebugMode أو build flag، ومتسجّلش bodies ولا headers ولا توكنز أبدًا.',
 
-  'DATA.SENSITIVE_ANALYTICS.title': '{field} ({class}) بيتبعت للـanalytics أو crash reporting من {call}',
+  'DATA.SENSITIVE_ANALYTICS.title':
+      '{field} ({class}) بيتبعت للـanalytics أو crash reporting من {call}',
   'DATA.SENSITIVE_ANALYTICS.why':
       'أحداث الـanalytics والـcrash بتخرج من الجهاز وبتتخزن عند طرف تالت، وغالبًا لفترة طويلة. بيانات المستخدم اللي بتتبعت كـevent parameters صعب تمسحها بعدين وسهل تجمعها زيادة.',
   'DATA.SENSITIVE_ANALYTICS.fix':
       'ابعت اسم event عام و id غير معرّف بدل البيانات نفسها. وخلّي حقول الهوية والفلوس بره الـevent parameters والـuser properties والـbreadcrumbs.',
 
-  'DATA.CLEARTEXT_SENSITIVE.title': '{field} ({class}) بيتبعت على endpoint بـHTTP عادي: {url}',
+  'DATA.CLEARTEXT_SENSITIVE.title':
+      '{field} ({class}) بيتبعت على endpoint بـHTTP عادي: {url}',
   'DATA.CLEARTEXT_SENSITIVE.why':
       'رابط http:// بيبعت الـpath والـquery والـbody مكشوفين، والرد ممكن يتعدّل على شبكة معادية. إرسال {class} هناك بيعرّضه لأي حد على الطريق.',
   'DATA.CLEARTEXT_SENSITIVE.fix':
@@ -253,12 +262,14 @@ const Map<String, String> arStrings = <String, String>{
   'DATA.CLEARTEXT_ENDPOINT.fix':
       'استخدم https:// في كل الـendpoints، وضيف network security config أو ATS exception للـhost اللي إنت مالكه وبيحتاجها فعلًا بس.',
 
-  'DATA.LOGGING_PAYLOAD.title': 'محتوى request أو response بيتسجل في اللوج من {call}',
+  'DATA.LOGGING_PAYLOAD.title':
+      'محتوى request أو response بيتسجل في اللوج من {call}',
   'DATA.LOGGING_PAYLOAD.why':
       'اللوج في {call} بيكتب headers أو body أو response كامل. ده بينقل توكنز وبيانات مستخدمين لـlogcat أو console الجهاز، وأدوات تانية وتطبيقات تانية على جهاز معمول له root تقدر تقرأها.',
   'DATA.LOGGING_PAYLOAD.fix':
       'سجّل status code و request id بدل المحتوى. ولو محتاج الـbody وقت التشخيص، حطه تحت kDebugMode ومتنزّلوش في الإصدار.',
-  'DATA.SENSITIVE_LOCAL_STORAGE.title': '{field} ({class}) متخزن غير مشفّر بـ{store}',
+  'DATA.SENSITIVE_LOCAL_STORAGE.title':
+      '{field} ({class}) متخزن غير مشفّر بـ{store}',
   'DATA.SENSITIVE_LOCAL_STORAGE.why':
       '{store} بيكتب في ملف جوه sandbox التطبيق غير مشفّر. على جهاز معمول له root أو debuggable، أو من خلال backup، {class} متخزن هناك يبقى مقروء لحد تاني.',
   'DATA.SENSITIVE_LOCAL_STORAGE.fix':
@@ -296,15 +307,18 @@ const Map<String, String> arStrings = <String, String>{
   'PROTECT.PINNING_DISABLED.fix':
       'أزل الاستدعاء الذي يقبل كل الشهادات. اترك المصافحة تفشل عند عدم تطابق الدبوس، وسجّل الفشل بدلاً من المتابعة.',
 
-  'PROTECT.NO_BACKUP_PIN.title': 'مجموعة الدبابيس فيها {count} دبوساً بلا احتياطي',
+  'PROTECT.NO_BACKUP_PIN.title':
+      'مجموعة الدبابيس فيها {count} دبوساً بلا احتياطي',
   'PROTECT.NO_BACKUP_PIN.why':
       'مجموعة بدبوس واحد نقطة فشل واحدة: عند تدوير الشهادة أو تغيّر سلسلة الإصدار تتوقف كل النسخ المثبتة عن الاتصال. لم يُكتشف هنا يعني عدم وجود دبوس ثانٍ.',
-  'PROTECT.NO_BACKUP_PIN.fix': 'أضف دبوساً احتياطياً للشهادة القادمة أو لجهة الإصدار، واختبر التطبيق مع الاثنين قبل التدوير.',
+  'PROTECT.NO_BACKUP_PIN.fix':
+      'أضف دبوساً احتياطياً للشهادة القادمة أو لجهة الإصدار، واختبر التطبيق مع الاثنين قبل التدوير.',
 
   'PROTECT.PIN_EXPIRED.title': 'انتهت صلاحية مجموعة الدبابيس في {date}',
   'PROTECT.PIN_EXPIRED.why':
       'تحمل المجموعة تاريخ انتهاء {date} وقد مضى. يتوقف أندرويد عن فرض الدبابيس بعد ذلك التاريخ، فالحماية لم تعد فعّالة. الفحص الساكن يقارن التاريخ في الملف بتاريخ اليوم، ولا يتحقق من النسخة المنشورة في المتجر.',
-  'PROTECT.PIN_EXPIRED.fix': 'أصدر نسخة بمجموعة دبابيس جديدة وتاريخ انتهاء جديد قبل انقضاء القديم.',
+  'PROTECT.PIN_EXPIRED.fix':
+      'أصدر نسخة بمجموعة دبابيس جديدة وتاريخ انتهاء جديد قبل انقضاء القديم.',
 
   'PROTECT.NO_ROOT_DETECTION.title': 'لم يُكتشف كشف الروت أو الجيلبريك',
   'PROTECT.NO_ROOT_DETECTION.why':
@@ -315,14 +329,17 @@ const Map<String, String> arStrings = <String, String>{
   'PROTECT.NO_DEBUGGER_CHECK.title': 'لم يُكتشف فحص اتصال المنقّح',
   'PROTECT.NO_DEBUGGER_CHECK.why':
       'لا شيء يقرأ TracerPid أو isDebuggerConnected أو ما يعادله، فالمنقّح المتصل يقرأ الذاكرة ويتنقل في كود الجلسة. الفحص الساكن يرى ملفات المشروع فقط: لم يُكتشف لا يعني غير موجود.',
-  'PROTECT.NO_DEBUGGER_CHECK.fix': 'افحص وجود منقّح عند البدء وعند العودة للمقدمة، وأوقف المسار الحساس عند وجوده.',
+  'PROTECT.NO_DEBUGGER_CHECK.fix':
+      'افحص وجود منقّح عند البدء وعند العودة للمقدمة، وأوقف المسار الحساس عند وجوده.',
 
   'PROTECT.NO_INTEGRITY.title': 'لم يُكتشف إثبات سلامة التطبيق',
   'PROTECT.NO_INTEGRITY.why':
       'لم يُعثر على استدعاء Play Integrity أو App Attest، فلا يستطيع الخادم تمييز نسخة أصلية من نسخة معاد تجميعها. الفحص الساكن يرى ملفات المشروع فقط: لم يُكتشف لا يعني غير موجود.',
-  'PROTECT.NO_INTEGRITY.fix': 'اطلب رمز سلامة في الاستدعاءات الحساسة وتحقق منه في الخادم. اعتبر الرمز الفاشل أو الغائب غير موثوق.',
+  'PROTECT.NO_INTEGRITY.fix':
+      'اطلب رمز سلامة في الاستدعاءات الحساسة وتحقق منه في الخادم. اعتبر الرمز الفاشل أو الغائب غير موثوق.',
 
-  'PROTECT.NO_SCREENSHOT_PROTECTION.title': 'لم تُكتشف حماية لقط الشاشة ومبدّل التطبيقات',
+  'PROTECT.NO_SCREENSHOT_PROTECTION.title':
+      'لم تُكتشف حماية لقط الشاشة ومبدّل التطبيقات',
   'PROTECT.NO_SCREENSHOT_PROTECTION.why':
       'لا شيء يغطي التطبيق أو يطمسه عند انتقاله للخلفية، ولم يُعثر على معالجة للقط الشاشة. صورة مبدّل التطبيقات تُكتب على القرص ويمكن قراءتها لاحقاً. الفحص الساكن يرى ملفات المشروع فقط: لم يُكتشف لا يعني غير موجود.',
   'PROTECT.NO_SCREENSHOT_PROTECTION.fix':
@@ -340,7 +357,8 @@ const Map<String, String> arStrings = <String, String>{
   'PROTECT.NO_CLIPBOARD_PROTECTION.fix':
       'علّم القيم المنسوخة كحساسة (EXTRA_IS_SENSITIVE على أندرويد وexpirationDate قصير على iOS) وامسح الحافظة بعد مهلة قصيرة.',
 
-  'skip.noSensitiveFlow': 'لا توجد جلسة أو هوية أو تدفق دفع، فلا شيء يحتاج تحصيناً',
+  'skip.noSensitiveFlow':
+      'لا توجد جلسة أو هوية أو تدفق دفع، فلا شيء يحتاج تحصيناً',
 
   // ------------------------------------------------------------------- skipped
   'skip.checkFailed': 'الفحص فشل واتخطّى: {error}',
@@ -353,7 +371,8 @@ const Map<String, String> arStrings = <String, String>{
   'MUTE.EXPIRED.title': 'الـmute بتاع {rule} انتهى في {until}',
   'MUTE.EXPIRED.why':
       'الـmute اللي ضفته لـ{rule} عدّى تاريخه، فالمشكلة رجعت تظهر في التقرير. ده مقصود، بس معناه إن الإصلاح لسه ما اتعملش.',
-  'MUTE.EXPIRED.fix': 'صلّح المشكلة، أو مدّد الـmute في secure_app.yaml بتاريخ جديد وسبب مكتوب.',
+  'MUTE.EXPIRED.fix':
+      'صلّح المشكلة، أو مدّد الـmute في secure_app.yaml بتاريخ جديد وسبب مكتوب.',
 
   // ------------------------------------------------------------------------ ui
   'ui.severity.critical': 'حرجة',
@@ -428,7 +447,8 @@ const Map<String, String> arStrings = <String, String>{
   'ui.cli.starting': 'بيفحص',
   'ui.cli.wrote': 'اتكتب',
   'ui.cli.configCreated': 'ملف الإعدادات اتكتب',
-  'ui.cli.configExists': 'ملف الإعدادات موجود بالفعل، استخدم --force للكتابة فوقه',
+  'ui.cli.configExists':
+      'ملف الإعدادات موجود بالفعل، استخدم --force للكتابة فوقه',
   'ui.cli.usage': 'طريقة الاستخدام',
   'ui.cli.unknownCommand': 'أمر غير معروف',
   'ui.cli.noChecks': 'مفيش فحوصات مختارة',
@@ -457,12 +477,14 @@ const Map<String, String> arStrings = <String, String>{
   'skip.unsupportedType': 'مش منطبق على مشروع {type}',
   'ui.report.projectType': 'نوع المشروع',
   'ui.cli.projectType': 'نوع المشروع المكتشف',
-  'ui.cli.typeHint': 'حدّد نوع المشروع (flutter أو react-native أو kmp أو android أو ios)',
+  'ui.cli.typeHint':
+      'حدّد نوع المشروع (flutter أو react-native أو kmp أو android أو ios)',
   'ui.cli.typeUnknown': 'معرفناش نوع المشروع؛ استخدم --type لتحديده',
 
   // ------------------------------------------------------------------ runtime
   'ui.rt.environment': 'البيئة',
-  'ui.rt.environmentNote': 'حقائق عن الجهاز لا أحكام على التطبيق: لا شيء هنا يُحسب كمشكلة.',
+  'ui.rt.environmentNote':
+      'حقائق عن الجهاز لا أحكام على التطبيق: لا شيء هنا يُحسب كمشكلة.',
   'ui.rt.title': 'فحص وقت التشغيل لـ',
   'ui.rt.device': 'الجهاز',
   'ui.rt.emulator': 'محاكي',
@@ -471,14 +493,16 @@ const Map<String, String> arStrings = <String, String>{
   'ui.rt.component': 'مكوّن التشغيل',
   'ui.rt.preflightFailed': 'فشل الفحص المسبق، ولم يُنفَّذ شيء',
   'ui.rt.dryRun': 'تجربة فقط: لم يُلمس أي جهاز ولم يُنفَّذ أي أمر.',
-  'ui.rt.dryRunNote': 'خطة الأوامر أدناه هي ما سيصدره التشغيل الحقيقي، بالترتيب.',
+  'ui.rt.dryRunNote':
+      'خطة الأوامر أدناه هي ما سيصدره التشغيل الحقيقي، بالترتيب.',
   'ui.rt.checkOnly': 'الفحص المسبق سليم. لم يُنفَّذ شيء لأن --check مُمرَّر.',
   'ui.rt.evidence': 'الدليل',
   'ui.rt.plan': 'خطة الأوامر',
   'ui.rt.summary': 'الأحكام',
   'ui.rt.heldBack': 'حماية لم تصمد',
   'ui.rt.noFinding': 'كل الحمايات صمدت أو تعذّر الحكم عليها',
-  'ui.rt.honesty': 'حكم "لا تفاعل" ليس دليلاً على غياب الحماية: قد لا يكون التطبيق قد وصل إلى الشاشة الحساسة.',
+  'ui.rt.honesty':
+      'حكم "لا تفاعل" ليس دليلاً على غياب الحماية: قد لا يكون التطبيق قد وصل إلى الشاشة الحساسة.',
 
   'rt.check.root-reaction': 'التفاعل مع الروت',
   'rt.check.debugger-reaction': 'التفاعل مع المنقّح',
@@ -487,119 +511,177 @@ const Map<String, String> arStrings = <String, String>{
   'rt.check.proxy-pinning': 'التثبيت خلف وكيل',
   'rt.check.frida-reaction': 'التفاعل مع Frida',
 
-
   'rt.verdict.reacted': 'تفاعل',
   'rt.verdict.no-reaction': 'لا تفاعل',
   'rt.verdict.inconclusive': 'غير حاسم',
   'rt.verdict.skipped': 'متجاوز',
 
   'rt.note.detectionLogged': 'سجّل التطبيق إشارة كشف ولم تصمد العملية بعدها.',
-  'rt.note.crashed': 'انهار التطبيق بعد الإجراء. الانهيار تفاعل، لكنه تفاعل فظ.',
-  'rt.note.exited': 'خرج التطبيق دون تسجيل كشف. لم يبقَ قائماً، وهذا تفاعل، لكن التقرير لن يدّعي أنه كشف شيئاً.',
-  'rt.note.noReaction': 'بقي التطبيق يعمل دون إشارة كشف. هذا ليس دليلاً على غياب الحماية: قد لا يكون قد وصل إلى الشاشة الحساسة التي تتحقق من {action}.',
+  'rt.note.crashed':
+      'انهار التطبيق بعد الإجراء. الانهيار تفاعل، لكنه تفاعل فظ.',
+  'rt.note.exited':
+      'خرج التطبيق دون تسجيل كشف. لم يبقَ قائماً، وهذا تفاعل، لكن التقرير لن يدّعي أنه كشف شيئاً.',
+  'rt.note.noReaction':
+      'بقي التطبيق يعمل دون إشارة كشف. هذا ليس دليلاً على غياب الحماية: قد لا يكون قد وصل إلى الشاشة الحساسة التي تتحقق من {action}.',
   'rt.note.launchFailed': 'تعذّر تشغيل التطبيق، فلم يُختبر شيء.',
-  'rt.note.rootPhysical': 'التفاعل مع الروت يحتاج جهازاً مروّتاً، وهذه الأداة لا تروّت هاتفاً حقيقياً أبداً. استخدم صورة محاكي قابلة للروت.',
-  'rt.note.notRooted': 'الجهاز غير مروّت: رُفض adb root ولم يوجد ملف su. روّت المحاكي أو استخدم صورة Google APIs بصلاحية الروت.',
+  'rt.note.rootPhysical':
+      'التفاعل مع الروت يحتاج جهازاً مروّتاً، وهذه الأداة لا تروّت هاتفاً حقيقياً أبداً. استخدم صورة محاكي قابلة للروت.',
+  'rt.note.notRooted':
+      'الجهاز غير مروّت: رُفض adb root ولم يوجد ملف su. روّت المحاكي أو استخدم صورة Google APIs بصلاحية الروت.',
   'rt.note.notRunning': 'التطبيق لا يعمل بعد التشغيل، فتعذّر إرفاق المنقّح.',
-  'rt.note.notDebuggable': 'لا توجد عملية قابلة للتنقيح في adb jdwp، فالمنقّح لا يستطيع الإرفاق. نسخة الإصدار غير قابلة للتنقيح، وهذا يجعل الحكم غير حاسم لا ناجحاً.',
-  'rt.note.jdwpForwardFailed': 'فشل تمرير منفذ JDWP، فلم يُرفق المنقّح إطلاقاً.',
+  'rt.note.notDebuggable':
+      'لا توجد عملية قابلة للتنقيح في adb jdwp، فالمنقّح لا يستطيع الإرفاق. نسخة الإصدار غير قابلة للتنقيح، وهذا يجعل الحكم غير حاسم لا ناجحاً.',
+  'rt.note.jdwpForwardFailed':
+      'فشل تمرير منفذ JDWP، فلم يُرفق المنقّح إطلاقاً.',
   'rt.note.noApk': 'لا يوجد ملف APK لإعادة توقيعه.',
-  'rt.note.keytoolMissing': 'لم يعمل keytool. يأتي مع JDK المرفق مع Android Studio.',
-  'rt.note.apksignerMissing': 'لم يعمل apksigner. ثبّت build-tools من Android SDK وأضفه إلى PATH.',
-  'rt.note.installFailed': 'تعذّر تثبيت APK المعاد توقيعه، فلم يُشغَّل التطبيق أبداً.',
-  'rt.note.screencapFailed': 'لم يُرجع screencap شيئاً قابلاً للاستخدام، فتعذّر الحكم على الإطار.',
-  'rt.note.imageUnreadable': 'اللقطة ليست PNG يمكن لهذه الأداة قراءتها، فلن تخمّن إن كان الإطار قد فُرّغ.',
-  'rt.note.frameBlanked': 'الإطار فارغ: التطبيق على الأرجح يمسك FLAG_SECURE أو ما يعادله.',
-  'rt.note.frameCaptured': 'التُقط الإطار وفيه محتوى ({percent}% من البكسلات المفحوصة مضيئة)، فلا شيء يفرّغ الشاشة.',
+  'rt.note.keytoolMissing':
+      'لم يعمل keytool. يأتي مع JDK المرفق مع Android Studio.',
+  'rt.note.apksignerMissing':
+      'لم يعمل apksigner. ثبّت build-tools من Android SDK وأضفه إلى PATH.',
+  'rt.note.installFailed':
+      'تعذّر تثبيت APK المعاد توقيعه، فلم يُشغَّل التطبيق أبداً.',
+  'rt.note.screencapFailed':
+      'لم يُرجع screencap شيئاً قابلاً للاستخدام، فتعذّر الحكم على الإطار.',
+  'rt.note.imageUnreadable':
+      'اللقطة ليست PNG يمكن لهذه الأداة قراءتها، فلن تخمّن إن كان الإطار قد فُرّغ.',
+  'rt.note.frameBlanked':
+      'الإطار فارغ: التطبيق على الأرجح يمسك FLAG_SECURE أو ما يعادله.',
+  'rt.note.frameCaptured':
+      'التُقط الإطار وفيه محتوى ({percent}% من البكسلات المفحوصة مضيئة)، فلا شيء يفرّغ الشاشة.',
   'rt.note.optIn': 'لم يُطلب: مرّر {flag} لتشغيله.',
-  'rt.note.physicalRefused': 'مرفوض: هذا الفحص يعيد توقيع التطبيق وتثبيته، والجهاز ليس محاكياً. مرّر --allow-device إن كنت تعني ذلك فعلاً.',
-  'rt.note.fridaPhysical': 'مرفوض: Frida يحتاج جهازاً مروّتاً، وهذا ليس محاكياً. مرّر --allow-device إن كنت تعني ذلك فعلاً.',
+  'rt.note.physicalRefused':
+      'مرفوض: هذا الفحص يعيد توقيع التطبيق وتثبيته، والجهاز ليس محاكياً. مرّر --allow-device إن كنت تعني ذلك فعلاً.',
+  'rt.note.fridaPhysical':
+      'مرفوض: Frida يحتاج جهازاً مروّتاً، وهذا ليس محاكياً. مرّر --allow-device إن كنت تعني ذلك فعلاً.',
   'rt.note.fridaDownloadFailed': 'لم ينجح تنزيل frida-server: {reason}',
-  'rt.note.fridaMissing': 'لم يُعثر على ملف frida-server. مرّر --frida-server <path>، أو ضع frida-server على PATH، أو أضف --download لتنزيل نسخة {abi} من github.com/frida/frida/releases إلى {cache} (تُخزَّن وتُعاد بعد ذلك). لا يُنزَّل شيء بدون --download.',
-  'rt.note.fridaPushFailed': 'لم يُمكن دفع frida-server إلى الجهاز، فلم يُربط أي جلسة.',
-  'rt.note.fridaNotListening': 'بدأ frida-server لكنه لم يستمع على منفذه، فلم يُمكن ربط جلسة.',
-  'rt.note.fridaNoSession': 'ظل التطبيق يعمل، لكن لم تُربط جلسة frida (أداة frida غير مثبّتة)، فهذا لا يقول شيئاً عن ملاحظته للأدوات.',
-  'rt.note.fridaError': 'رفع فحص frida خطأ. تم تنظيف كل ما شغّله، والنتيجة غير حاسمة.',
+  'rt.note.fridaMissing':
+      'لم يُعثر على ملف frida-server. مرّر --frida-server <path>، أو ضع frida-server على PATH، أو أضف --download لتنزيل نسخة {abi} من github.com/frida/frida/releases إلى {cache} (تُخزَّن وتُعاد بعد ذلك). لا يُنزَّل شيء بدون --download.',
+  'rt.note.fridaPushFailed':
+      'لم يُمكن دفع frida-server إلى الجهاز، فلم يُربط أي جلسة.',
+  'rt.note.fridaNotListening':
+      'بدأ frida-server لكنه لم يستمع على منفذه، فلم يُمكن ربط جلسة.',
+  'rt.note.fridaNoSession':
+      'ظل التطبيق يعمل، لكن لم تُربط جلسة frida (أداة frida غير مثبّتة)، فهذا لا يقول شيئاً عن ملاحظته للأدوات.',
+  'rt.note.fridaError':
+      'رفع فحص frida خطأ. تم تنظيف كل ما شغّله، والنتيجة غير حاسمة.',
   'rt.note.proxyStartFailed': 'لم يبدأ mitmdump، فلم يُمكن اعتراض أي حركة.',
-  'rt.note.proxyAccepted': 'فكّ الوسيط تشفير {count} طلباً من التطبيق إلى {hosts}. التطبيق قبل الشهادة المحقونة، أي أن التثبيت غير مطبّق على تلك الطلبات.',
-  'rt.note.proxyNoTraffic': 'لم يُرسل التطبيق أي طلب رآه الوسيط خلال {seconds} ثانية، فهذا لا يثبت شيئاً في أي اتجاه.',
-  'rt.note.proxyError': 'رفع فحص الوسيط خطأ. أُزيل كل ما ثبّته، والنتيجة غير حاسمة.',
-  'rt.note.noMitmproxy': 'mitmproxy غير موجود في PATH، فإجابة التثبيت تبقى ساكنة فقط. ثبّت mitmproxy وشغّل مع --proxy-pinning لاختباره في وقت التشغيل.',
+  'rt.note.proxyAccepted':
+      'فكّ الوسيط تشفير {count} طلباً من التطبيق إلى {hosts}. التطبيق قبل الشهادة المحقونة، أي أن التثبيت غير مطبّق على تلك الطلبات.',
+  'rt.note.proxyNoTraffic':
+      'لم يُرسل التطبيق أي طلب رآه الوسيط خلال {seconds} ثانية، فهذا لا يثبت شيئاً في أي اتجاه.',
+  'rt.note.proxyError':
+      'رفع فحص الوسيط خطأ. أُزيل كل ما ثبّته، والنتيجة غير حاسمة.',
+  'rt.note.noMitmproxy':
+      'mitmproxy غير موجود في PATH، فإجابة التثبيت تبقى ساكنة فقط. ثبّت mitmproxy وشغّل مع --proxy-pinning لاختباره في وقت التشغيل.',
   'rt.note.proxyNotSet': 'تعذّر ضبط وكيل الجهاز، فلم تُعترض أي حركة.',
-  'rt.note.tlsRejected': 'رفض التطبيق الاتصال المعترض، وهذا هو شكل التثبيت في وقت التشغيل.',
+  'rt.note.tlsRejected':
+      'رفض التطبيق الاتصال المعترض، وهذا هو شكل التثبيت في وقت التشغيل.',
 
   // ---------------------------------------------------------------------- fix
   'ui.fix.title': 'خطة الإصلاح لـ',
-  'ui.fix.modeDryRun': 'الوضع: تجربة فقط. لا يُكتب أي شيء. استخدم --apply للكتابة.',
+  'ui.fix.modeDryRun':
+      'الوضع: تجربة فقط. لا يُكتب أي شيء. استخدم --apply للكتابة.',
   'ui.fix.modeApply': 'الوضع: تنفيذ. تُكتب التعديلات الآمنة على القرص.',
-  'ui.fix.safetyClean': 'السلامة: شجرة عمل git نظيفة ({root})، فكل تعديل يمكن مراجعته بـ git diff.',
-  'ui.fix.safetyNotRepo': 'السلامة: المشروع ليس مستودع git، فتعذّر فحص التغييرات غير المحفوظة. الكتابة تبقى ذرّية.',
-  'ui.fix.safetyNoGit': 'السلامة: أداة git غير متاحة هنا، فتعذّر فحص التغييرات غير المحفوظة. الكتابة تبقى ذرّية.',
-  'ui.fix.safetyDirty': 'توقف التنفيذ: شجرة عمل git فيها {count} مساراً متغيراً: {paths}',
-  'ui.fix.safetyDirtySummary': 'السلامة: شجرة عمل git فيها {count} مساراً متغيراً: {paths}. يستمر التنفيذ لأن --force مُمرَّر.',
-  'ui.fix.safetyDirtyHint': 'احفظ التغييرات أو خزّنها مؤقتاً، أو استخدم --force إن أردت فعلاً خلطها بإصلاحات الأداة.',
+  'ui.fix.safetyClean':
+      'السلامة: شجرة عمل git نظيفة ({root})، فكل تعديل يمكن مراجعته بـ git diff.',
+  'ui.fix.safetyNotRepo':
+      'السلامة: المشروع ليس مستودع git، فتعذّر فحص التغييرات غير المحفوظة. الكتابة تبقى ذرّية.',
+  'ui.fix.safetyNoGit':
+      'السلامة: أداة git غير متاحة هنا، فتعذّر فحص التغييرات غير المحفوظة. الكتابة تبقى ذرّية.',
+  'ui.fix.safetyDirty':
+      'توقف التنفيذ: شجرة عمل git فيها {count} مساراً متغيراً: {paths}',
+  'ui.fix.safetyDirtySummary':
+      'السلامة: شجرة عمل git فيها {count} مساراً متغيراً: {paths}. يستمر التنفيذ لأن --force مُمرَّر.',
+  'ui.fix.safetyDirtyHint':
+      'احفظ التغييرات أو خزّنها مؤقتاً، أو استخدم --force إن أردت فعلاً خلطها بإصلاحات الأداة.',
   'ui.fix.sectionAuto': 'مُصلَح تلقائياً',
-  'ui.fix.sectionAutoNote': 'حتمي وقليل المخاطر. يُكتب ذرّياً، وفقط في الملفات التي تُحلَّل بنجاح.',
+  'ui.fix.sectionAutoNote':
+      'حتمي وقليل المخاطر. يُكتب ذرّياً، وفقط في الملفات التي تُحلَّل بنجاح.',
   'ui.fix.sectionPatch': 'رقعة جاهزة، لم تُطبَّق',
-  'ui.fix.sectionPatchNote': 'التعديل الدقيق معروض أدناه، لكن تطبيقه قرار: قد يكسر نقطة نهاية حقيقية أو بناءً.',
+  'ui.fix.sectionPatchNote':
+      'التعديل الدقيق معروض أدناه، لكن تطبيقه قرار: قد يكسر نقطة نهاية حقيقية أو بناءً.',
   'ui.fix.sectionManual': 'يدوي، لم يُلمس',
-  'ui.fix.sectionManualNote': 'لا يُغيَّر أي ملف. كل سطر يوضح سبب حاجته إلى تدخل بشري.',
+  'ui.fix.sectionManualNote':
+      'لا يُغيَّر أي ملف. كل سطر يوضح سبب حاجته إلى تدخل بشري.',
   'ui.fix.sectionRotate': 'أبطِل المفتاح الآن',
-  'ui.fix.rotateNote': 'تجاهل ملف اعتماد لا يلغي التسريب: الاعتماد موجود بالفعل في تاريخ git وفي كل نسخة.',
-  'ui.fix.rotateLine': 'أبطِله عند المزوّد، أصدر بديلاً، وامحُه من التاريخ إن كان المستودع قد شاركه أحد',
+  'ui.fix.rotateNote':
+      'تجاهل ملف اعتماد لا يلغي التسريب: الاعتماد موجود بالفعل في تاريخ git وفي كل نسخة.',
+  'ui.fix.rotateLine':
+      'أبطِله عند المزوّد، أصدر بديلاً، وامحُه من التاريخ إن كان المستودع قد شاركه أحد',
   'ui.fix.sectionSkipped': 'ملفات تُركت كما هي',
   'ui.fix.sectionDiff': 'الفروق',
   'ui.fix.sectionDiffNote': 'هذه التعديلات يكتبها --apply.',
   'ui.fix.sectionPatchDiff': 'رقعة لم تُطبَّق',
-  'ui.fix.sectionPatchDiffNote': 'معروضة كرقعة فقط. لم يُكتب منها شيء، ولن يكتبها --apply.',
+  'ui.fix.sectionPatchDiffNote':
+      'معروضة كرقعة فقط. لم يُكتب منها شيء، ولن يكتبها --apply.',
   'ui.fix.autoCount': 'مُصلَح تلقائياً',
   'ui.fix.patchCount': 'رقعة جاهزة',
   'ui.fix.manualCount': 'يدوي',
   'ui.fix.filesChanged': 'ملفات متغيرة',
   'ui.fix.wrote': 'كُتب',
   'ui.fix.nothing': 'لا شيء',
-  'ui.fix.dryRunNote': 'تجربة فقط: لم يُكتب شيء. أعد الأمر نفسه مع --apply لكتابة هذه التعديلات.',
+  'ui.fix.dryRunNote':
+      'تجربة فقط: لم يُكتب شيء. أعد الأمر نفسه مع --apply لكتابة هذه التعديلات.',
   'ui.fix.nothingToFix': 'لا شيء لإصلاحه: الفحص لم يجد نتائج في هذا التحديد.',
   'ui.fix.onlyRule': 'قاعدة واحدة',
   'ui.fix.onlyCategory': 'فحص واحد',
-  'ui.fix.cleanSecondRun': 'لا شيء لفعله: إصلاحات التشغيل السابق مطبَّقة بالفعل.',
-  'ui.fix.usage': 'الاستخدام: secure_app fix [path] [--dry-run | --apply] [--only RULE] [--category CHECK] [--force]',
+  'ui.fix.cleanSecondRun':
+      'لا شيء لفعله: إصلاحات التشغيل السابق مطبَّقة بالفعل.',
+  'ui.fix.usage':
+      'الاستخدام: secure_app fix [path] [--dry-run | --apply] [--only RULE] [--category CHECK] [--force]',
 
   'fix.edit.allowBackupOff': 'android:allowBackup من "true" إلى "false"',
-  'fix.edit.allowBackupAdded': 'إضافة android:allowBackup="false" إلى وسم application',
+  'fix.edit.allowBackupAdded':
+      'إضافة android:allowBackup="false" إلى وسم application',
   'fix.edit.cleartextOff': 'android:usesCleartextTraffic من "true" إلى "false"',
   'fix.edit.debuggableRemoved': 'حذف android:debuggable',
-  'fix.edit.cleartextBaseConfig': 'cleartextTrafficPermitted من "true" إلى "false" في الإعداد الأساسي',
+  'fix.edit.cleartextBaseConfig':
+      'cleartextTrafficPermitted من "true" إلى "false" في الإعداد الأساسي',
   'fix.edit.gradleReleaseOn': 'تشغيل minify و shrink في نوع بناء الإصدار',
-  'fix.edit.obfuscateFlags': 'إضافة --obfuscate --split-debug-info=build/symbols إلى أمر بناء الإصدار',
+  'fix.edit.obfuscateFlags':
+      'إضافة --obfuscate --split-debug-info=build/symbols إلى أمر بناء الإصدار',
   'fix.edit.gitignoreCredential': 'إضافة {file} إلى .gitignore',
   'fix.edit.dependencyBump': '{package} من {from} إلى {to}',
   'fix.edit.cleartextEndpoint': '{from} إلى {to}',
 
-  'fix.reason.secret': 'أبطِل السر وانقله إلى إعدادات أولاً: تعديله في مكانه يكسر التطبيق ويخفي التسريب',
+  'fix.reason.secret':
+      'أبطِل السر وانقله إلى إعدادات أولاً: تعديله في مكانه يكسر التطبيق ويخفي التسريب',
   'fix.reason.dependency': 'ترقية حزمة قرار يحمل خطر كسر',
-  'fix.reason.dependencyUnchecked': 'هذا النظام البيئي غير مغطّى في OSV.dev، فتحذيراته تُتابَع يدوياً',
+  'fix.reason.dependencyUnchecked':
+      'هذا النظام البيئي غير مغطّى في OSV.dev، فتحذيراته تُتابَع يدوياً',
   'fix.reason.firebase': 'القاعدة الصحيحة تعتمد على نموذج بياناتك',
-  'fix.reason.ios': 'تغيير ATS ومخططات الروابط قد يكسر حركة حقيقية وروابط عميقة',
+  'fix.reason.ios':
+      'تغيير ATS ومخططات الروابط قد يكسر حركة حقيقية وروابط عميقة',
   'fix.reason.data': 'يحتاج قراراً في السلوك: ما يُسجَّل ويُرسَل ويُخزَّن',
   'fix.reason.storage': 'نقل رمز إلى تخزين آمن يغيّر كود التطبيق',
-  'fix.reason.androidBehaviour': 'يحتاج قراراً في من يحق له استدعاء هذا المكوّن',
-  'fix.reason.exportedComponent': 'تصدير مكوّن قرار في من يمكنه الوصول إليه، وتغييره يغيّر سلوك التطبيق',
-  'fix.reason.dartDefine': 'القيمة تُجمَّع داخل الملف التنفيذي وليست سرية: انقلها إلى الخادم، أبطِلها، ومرّر إعدادات عامة فقط',
+  'fix.reason.androidBehaviour':
+      'يحتاج قراراً في من يحق له استدعاء هذا المكوّن',
+  'fix.reason.exportedComponent':
+      'تصدير مكوّن قرار في من يمكنه الوصول إليه، وتغييره يغيّر سلوك التطبيق',
+  'fix.reason.dartDefine':
+      'القيمة تُجمَّع داخل الملف التنفيذي وليست سرية: انقلها إلى الخادم، أبطِلها، ومرّر إعدادات عامة فقط',
   'fix.reason.buildScript': 'أمر البناء ليس في موضع تستطيع الأداة تعديله بأمان',
-  'fix.reason.protection': 'التحصين يحتاج كوداً: الفحص الساكن يبلّغ فقط عما لا يراه',
+  'fix.reason.protection':
+      'التحصين يحتاج كوداً: الفحص الساكن يبلّغ فقط عما لا يراه',
   'fix.reason.unknown': 'لا يوجد إصلاح تلقائي معرَّف لهذه القاعدة',
   'fix.reason.unparsable': 'تعذّر تحليل الملف فتُرك كما هو: {error}',
-  'fix.reason.editInvalid': 'التعديل ينتج ملفاً غير صالح للتحليل، فتُرك الملف كما هو: {error}',
+  'fix.reason.editInvalid':
+      'التعديل ينتج ملفاً غير صالح للتحليل، فتُرك الملف كما هو: {error}',
   'fix.reason.noApplicationTag': 'لم يوجد وسم application، فتُرك الملف كما هو',
-  'fix.reason.editDidNotApply': 'التعديل لم ينطبق على ما هو موجود على القرص؛ اضبط {attribute} يدوياً',
-  'fix.reason.cleartextNamedDomain': 'السماح بالنص الصريح لنطاقات محددة لا لكل النطاقات، وإيقافه قد يكسر مضيفاً يعمل بـ http فقط',
+  'fix.reason.editDidNotApply':
+      'التعديل لم ينطبق على ما هو موجود على القرص؛ اضبط {attribute} يدوياً',
+  'fix.reason.cleartextNamedDomain':
+      'السماح بالنص الصريح لنطاقات محددة لا لكل النطاقات، وإيقافه قد يكسر مضيفاً يعمل بـ http فقط',
   'fix.reason.noReleaseBlock': 'الإعداد ليس داخل نوع بناء الإصدار',
-  'fix.reason.noBuildCommand': 'لا يوجد أمر flutter build في ذلك السطر؛ أضف --obfuscate --split-debug-info=build/symbols إلى: {command}',
-  'fix.reason.credentialAlreadyIgnored': '{file} متجاهَل بالفعل، لكن الاعتماد نفسه ما زال بحاجة إلى إبطال',
+  'fix.reason.noBuildCommand':
+      'لا يوجد أمر flutter build في ذلك السطر؛ أضف --obfuscate --split-debug-info=build/symbols إلى: {command}',
+  'fix.reason.credentialAlreadyIgnored':
+      '{file} متجاهَل بالفعل، لكن الاعتماد نفسه ما زال بحاجة إلى إبطال',
   'fix.reason.dependencyPatch': 'رقعة جاهزة: {package} إلى {version} في {file}',
-  'fix.reason.dependencyNoFixedVersion': 'لا يوجد إصدار مُصلَح منشور لـ {package}',
-  'fix.reason.dependencyNoPin': '{package} غير مثبَّتة على إصدار محدد، فلا يوجد سطر واحد لترقيعه',
+  'fix.reason.dependencyNoFixedVersion':
+      'لا يوجد إصدار مُصلَح منشور لـ {package}',
+  'fix.reason.dependencyNoPin':
+      '{package} غير مثبَّتة على إصدار محدد، فلا يوجد سطر واحد لترقيعه',
   'fix.reason.cleartextPatch': 'رقعة جاهزة: {url}',
   'fix.note.nothingToFix': 'الفحص لم يجد نتائج',
 };

@@ -108,5 +108,6 @@ class PinExtraction {
   final String? baseConfigFile;
   final int? baseConfigLine;
 
-  bool get isEmpty => targets.isEmpty && unverified.isEmpty && baseConfigPins.isEmpty;
+  bool get isEmpty =>
+      targets.isEmpty && unverified.isEmpty && baseConfigPins.isEmpty;
 }

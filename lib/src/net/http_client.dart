@@ -29,11 +29,13 @@ class JsonHttpClient {
   final Duration timeout;
   final HttpClient _client;
 
-  static const String userAgent = 'secure_app/0.3.0 (+https://pub.dev/packages/secure_app)';
+  static const String userAgent =
+      'secure_app/0.3.1 (+https://pub.dev/packages/secure_app)';
 
   Future<HttpResult> get(Uri uri) => _send('GET', uri);
 
-  Future<HttpResult> post(Uri uri, Object body) => _send('POST', uri, body: jsonEncode(body));
+  Future<HttpResult> post(Uri uri, Object body) =>
+      _send('POST', uri, body: jsonEncode(body));
 
   Future<HttpResult> _send(String method, Uri uri, {String? body}) async {
     try {
@@ -45,7 +47,8 @@ class JsonHttpClient {
         request.add(utf8.encode(body));
       }
       final response = await request.close().timeout(timeout);
-      final text = await response.transform(utf8.decoder).join().timeout(timeout);
+      final text =
+          await response.transform(utf8.decoder).join().timeout(timeout);
       return HttpResult(statusCode: response.statusCode, body: text);
     } on TimeoutException {
       throw NetworkException('request to $uri timed out');

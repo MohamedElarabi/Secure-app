@@ -35,7 +35,8 @@ class LogRecord {
   final StackTrace? stackTrace;
 
   String format() {
-    final buffer = StringBuffer('${time.toIso8601String()} ${level.id.toUpperCase()}');
+    final buffer =
+        StringBuffer('${time.toIso8601String()} ${level.id.toUpperCase()}');
     if (tag != null) buffer.write(' [$tag]');
     buffer.write(' $message');
     if (data.isNotEmpty) buffer.write(' $data');
@@ -81,7 +82,8 @@ class BufferSink implements LogSink {
   @override
   void write(LogRecord record) => records.add(record);
 
-  List<String> get lines => records.map((record) => record.format()).toList(growable: false);
+  List<String> get lines =>
+      records.map((record) => record.format()).toList(growable: false);
 
   void clear() => records.clear();
 }
@@ -108,17 +110,45 @@ class SecureLogger {
   final Redactor redactor;
   final LogLevel minimumLevel;
 
-  void debug(String message, {Map<String, Object?>? data, Object? error, StackTrace? stackTrace}) =>
-      log(message, level: LogLevel.debug, data: data, error: error, stackTrace: stackTrace);
+  void debug(String message,
+          {Map<String, Object?>? data,
+          Object? error,
+          StackTrace? stackTrace}) =>
+      log(message,
+          level: LogLevel.debug,
+          data: data,
+          error: error,
+          stackTrace: stackTrace);
 
-  void info(String message, {Map<String, Object?>? data, Object? error, StackTrace? stackTrace}) =>
-      log(message, level: LogLevel.info, data: data, error: error, stackTrace: stackTrace);
+  void info(String message,
+          {Map<String, Object?>? data,
+          Object? error,
+          StackTrace? stackTrace}) =>
+      log(message,
+          level: LogLevel.info,
+          data: data,
+          error: error,
+          stackTrace: stackTrace);
 
-  void warn(String message, {Map<String, Object?>? data, Object? error, StackTrace? stackTrace}) =>
-      log(message, level: LogLevel.warn, data: data, error: error, stackTrace: stackTrace);
+  void warn(String message,
+          {Map<String, Object?>? data,
+          Object? error,
+          StackTrace? stackTrace}) =>
+      log(message,
+          level: LogLevel.warn,
+          data: data,
+          error: error,
+          stackTrace: stackTrace);
 
-  void error(String message, {Map<String, Object?>? data, Object? error, StackTrace? stackTrace}) =>
-      log(message, level: LogLevel.error, data: data, error: error, stackTrace: stackTrace);
+  void error(String message,
+          {Map<String, Object?>? data,
+          Object? error,
+          StackTrace? stackTrace}) =>
+      log(message,
+          level: LogLevel.error,
+          data: data,
+          error: error,
+          stackTrace: stackTrace);
 
   void log(
     String message, {
@@ -131,7 +161,8 @@ class SecureLogger {
     final redactedData = <String, Object?>{};
     if (data != null) {
       for (final entry in data.entries) {
-        redactedData[entry.key] = redactor.redactValue(entry.value, key: entry.key);
+        redactedData[entry.key] =
+            redactor.redactValue(entry.value, key: entry.key);
       }
     }
     sink.write(LogRecord(
@@ -146,14 +177,25 @@ class SecureLogger {
   }
 
   /// Logs a request or response header map, with the sensitive values masked.
-  void logHeaders(Map<String, String> headers, {LogLevel level = LogLevel.debug, String message = 'headers'}) =>
-      log(message, level: level, data: redactor.redactHeaders(headers).map((key, value) => MapEntry(key, value as Object?)));
+  void logHeaders(Map<String, String> headers,
+          {LogLevel level = LogLevel.debug, String message = 'headers'}) =>
+      log(message,
+          level: level,
+          data: redactor
+              .redactHeaders(headers)
+              .map((key, value) => MapEntry(key, value as Object?)));
 
   /// Logs a body, JSON or form encoded, with keys and patterns redacted.
-  void logBody(String body, {LogLevel level = LogLevel.debug, String message = 'body'}) =>
-      log(message, level: level, data: <String, Object?>{'body': redactor.redactBody(body)});
+  void logBody(String body,
+          {LogLevel level = LogLevel.debug, String message = 'body'}) =>
+      log(message,
+          level: level,
+          data: <String, Object?>{'body': redactor.redactBody(body)});
 
   /// Logs a URL with its query redacted.
-  void logUrl(Uri url, {LogLevel level = LogLevel.debug, String message = 'request'}) =>
-      log(message, level: level, data: <String, Object?>{'url': redactor.redactUrl(url)});
+  void logUrl(Uri url,
+          {LogLevel level = LogLevel.debug, String message = 'request'}) =>
+      log(message,
+          level: level,
+          data: <String, Object?>{'url': redactor.redactUrl(url)});
 }

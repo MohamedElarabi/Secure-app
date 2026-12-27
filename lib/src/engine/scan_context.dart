@@ -103,8 +103,10 @@ class ScanContext {
 
   void protection(ProtectionStatus status) => protectionStatus.add(status);
 
-  void skip(String checkId, String reasonKey, {Map<String, String> params = const <String, String>{}}) {
-    skipped.add(SkippedCheck(checkId: checkId, reasonKey: reasonKey, params: params));
+  void skip(String checkId, String reasonKey,
+      {Map<String, String> params = const <String, String>{}}) {
+    skipped.add(
+        SkippedCheck(checkId: checkId, reasonKey: reasonKey, params: params));
   }
 
   List<SourceFile> get textFiles => files.where((file) => file.isText).toList();
@@ -141,14 +143,17 @@ class ScanContext {
     DateTime? now,
     List<SourceFile>? files,
   }) {
-    final walked = files ?? FileWalker.walk(rootPath, ignoreGlobs: config.ignorePaths);
+    final walked =
+        files ?? FileWalker.walk(rootPath, ignoreGlobs: config.ignorePaths);
     final byPath = <String, String>{};
     for (final file in walked) {
       // Only the first 64 KB are needed for project detection.
       final text = file.text;
-      byPath[file.relativePath] = text.length > 65536 ? text.substring(0, 65536) : text;
+      byPath[file.relativePath] =
+          text.length > 65536 ? text.substring(0, 65536) : text;
     }
-    final detected = ProjectInfo.detect(byPath, fallbackName: p.basename(p.normalize(p.absolute(rootPath))));
+    final detected = ProjectInfo.detect(byPath,
+        fallbackName: p.basename(p.normalize(p.absolute(rootPath))));
     final project = forcedType == null
         ? detected
         : ProjectInfo(
@@ -212,18 +217,69 @@ class FileWalker {
   };
 
   static const Set<String> binaryExtensions = <String>{
-    'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'tif', 'tiff', 'heic',
-    'mp3', 'mp4', 'mov', 'wav', 'aac', 'ogg', 'webm', 'm4a',
-    'ttf', 'otf', 'woff', 'woff2', 'eot',
-    'jar', 'aar', 'so', 'dylib', 'a', 'o', 'class', 'dex',
-    'zip', 'gz', 'tar', '7z', 'rar', 'apk', 'aab', 'ipa', 'xcarchive',
-    'pdf', 'sqlite', 'db', 'realm', 'keystore', 'jks', 'p12', 'mobileprovision',
-    'pyc', 'wasm', 'bin',
+    'png',
+    'jpg',
+    'jpeg',
+    'gif',
+    'webp',
+    'bmp',
+    'ico',
+    'tif',
+    'tiff',
+    'heic',
+    'mp3',
+    'mp4',
+    'mov',
+    'wav',
+    'aac',
+    'ogg',
+    'webm',
+    'm4a',
+    'ttf',
+    'otf',
+    'woff',
+    'woff2',
+    'eot',
+    'jar',
+    'aar',
+    'so',
+    'dylib',
+    'a',
+    'o',
+    'class',
+    'dex',
+    'zip',
+    'gz',
+    'tar',
+    '7z',
+    'rar',
+    'apk',
+    'aab',
+    'ipa',
+    'xcarchive',
+    'pdf',
+    'sqlite',
+    'db',
+    'realm',
+    'keystore',
+    'jks',
+    'p12',
+    'mobileprovision',
+    'pyc',
+    'wasm',
+    'bin',
   };
 
-  static const Set<String> _buildRoots = <String>{'.cxx', 'build', 'Pods', 'DerivedData'};
+  static const Set<String> _buildRoots = <String>{
+    '.cxx',
+    'build',
+    'Pods',
+    'DerivedData'
+  };
 
-  static List<SourceFile> walk(String rootPath, {List<String> ignoreGlobs = const <String>[], int maxFileBytes = 4 * 1024 * 1024}) {
+  static List<SourceFile> walk(String rootPath,
+      {List<String> ignoreGlobs = const <String>[],
+      int maxFileBytes = 4 * 1024 * 1024}) {
     final root = Directory(rootPath);
     if (!root.existsSync()) return const <SourceFile>[];
     final absoluteRoot = p.normalize(root.absolute.path);
@@ -232,19 +288,25 @@ class FileWalker {
       for (final entity in root.listSync(recursive: true, followLinks: false)) {
         if (entity is! File) continue;
         final absolute = p.normalize(entity.absolute.path);
-        final relative = p.relative(absolute, from: absoluteRoot).replaceAll('\\', '/');
+        final relative =
+            p.relative(absolute, from: absoluteRoot).replaceAll('\\', '/');
         if (relative.startsWith('../')) continue;
         final segments = relative.split('/');
         if (segments.any(skippedDirectories.contains)) continue;
         // `Debug` and `RelWithDebInfo` are build configuration folders; they
         // are only generated output when they sit under a build tree.
-        if (segments.any(generatedSegments.contains) && segments.any(_buildRoots.contains)) continue;
+        if (segments.any(generatedSegments.contains) &&
+            segments.any(_buildRoots.contains)) {
+          continue;
+        }
         if (relative.endsWith('.iml')) continue;
         final name = segments.last;
         final dot = name.lastIndexOf('.');
         final extension = dot <= 0 ? '' : name.substring(dot + 1).toLowerCase();
         if (binaryExtensions.contains(extension)) continue;
-        if (ignoreGlobs.isNotEmpty && Glob.matchesAny(ignoreGlobs, relative)) continue;
+        if (ignoreGlobs.isNotEmpty && Glob.matchesAny(ignoreGlobs, relative)) {
+          continue;
+        }
         try {
           if (entity.lengthSync() > maxFileBytes) continue;
         } on FileSystemException {

@@ -28,7 +28,8 @@ class FakeGuardClient implements GuardClient {
   bool? vpn;
 
   final List<bool> secureScreenCalls = <bool>[];
-  final StreamController<ScreenshotEvent> controller = StreamController<ScreenshotEvent>.broadcast();
+  final StreamController<ScreenshotEvent> controller =
+      StreamController<ScreenshotEvent>.broadcast();
   int integrityCalls = 0;
 
   @override
@@ -45,14 +46,14 @@ class FakeGuardClient implements GuardClient {
   Future<bool?> nativeVpnActive() async => vpn;
 
   @override
-  Future<void> setSecureScreen(bool enabled) async => secureScreenCalls.add(enabled);
+  Future<void> setSecureScreen(bool enabled) async =>
+      secureScreenCalls.add(enabled);
 
   @override
   Future<bool?> isScreenCaptured() async => captured;
 
   @override
   Stream<ScreenshotEvent> get screenshots => controller.stream;
-
 }
 
 void main() {
@@ -61,16 +62,20 @@ void main() {
       final integrity = DeviceIntegrity(client: FakeGuardClient(vpn: true));
       final result = await integrity.isVpnActive();
       expect(result.compromised, isTrue);
-      expect(result.signals.map((signal) => signal.name), contains('vpn-transport'));
+      expect(result.signals.map((signal) => signal.name),
+          contains('vpn-transport'));
       expect(result.sources, contains('native'));
       expect(result.summary, contains('compromised'));
     });
 
-    test('a platform that cannot answer is unavailable, never a clean no', () async {
+    test('a platform that cannot answer is unavailable, never a clean no',
+        () async {
       final integrity = DeviceIntegrity(client: FakeGuardClient(vpn: null));
       final result = await integrity.isVpnActive();
       expect(result.compromised, isFalse);
-      expect(result.unavailable.any((line) => line.contains('could not answer')), isTrue);
+      expect(
+          result.unavailable.any((line) => line.contains('could not answer')),
+          isTrue);
       expect(result.summary, contains('not fully checked'));
     });
 
@@ -91,7 +96,9 @@ void main() {
   });
 
   group('SecureLogger', () {
-    test('redacts headers, bodies, urls and free text before the sink sees them', () {
+    test(
+        'redacts headers, bodies, urls and free text before the sink sees them',
+        () {
       final sink = BufferSink();
       final logger = SecureLogger(tag: 'pay', sink: sink);
 
@@ -100,8 +107,10 @@ void main() {
         'X-Api-Key': 'AIzaSyB9xQ2mK7pLr4TvW8nZc3FdGh1Jk6MnO0S',
         'content-type': 'application/json',
       });
-      logger.logBody('{"card":"4111111111111111","order":"ORD-9931","email":"a@b.test"}');
-      logger.logUrl(Uri.parse('https://api.test/v1/pay?access_token=abc123&page=2'));
+      logger.logBody(
+          '{"card":"4111111111111111","order":"ORD-9931","email":"a@b.test"}');
+      logger.logUrl(
+          Uri.parse('https://api.test/v1/pay?access_token=abc123&page=2'));
       logger.info('charged 4111111111111111 for a@b.test');
 
       final all = sink.lines.join('\n');
@@ -133,7 +142,8 @@ void main() {
 
     test('redacts an error string too', () {
       final sink = BufferSink();
-      SecureLogger(sink: sink).error('failed', error: StateError('token=abc123def456'));
+      SecureLogger(sink: sink)
+          .error('failed', error: StateError('token=abc123def456'));
       expect(sink.records.single.error, isNot(contains('abc123def456')));
     });
 
@@ -163,12 +173,19 @@ void main() {
   });
 
   group('DeviceIntegrity', () {
-    test('a compromised result carries the signals and where they came from', () async {
+    test('a compromised result carries the signals and where they came from',
+        () async {
       final client = FakeGuardClient(signals: const <IntegritySignal>[
-        IntegritySignal(name: 'su-path', source: 'android', detail: '/system/xbin/su'),
-        IntegritySignal(name: 'magisk-package', source: 'android', detail: 'com.topjohnwu.magisk'),
+        IntegritySignal(
+            name: 'su-path', source: 'android', detail: '/system/xbin/su'),
+        IntegritySignal(
+            name: 'magisk-package',
+            source: 'android',
+            detail: 'com.topjohnwu.magisk'),
       ]);
-      final integrity = DeviceIntegrity(client: client, probe: const DartIntegrityProbe(pathExists: _neverExists));
+      final integrity = DeviceIntegrity(
+          client: client,
+          probe: const DartIntegrityProbe(pathExists: _neverExists));
       final result = await integrity.isCompromised();
       expect(result.compromised, isTrue);
       expect(result.signals, hasLength(2));
@@ -178,9 +195,12 @@ void main() {
       expect(result.toJson()['compromised'], isTrue);
     });
 
-    test('a clean device says clean, and says the native side answered', () async {
+    test('a clean device says clean, and says the native side answered',
+        () async {
       final client = FakeGuardClient();
-      final integrity = DeviceIntegrity(client: client, probe: const DartIntegrityProbe(pathExists: _neverExists));
+      final integrity = DeviceIntegrity(
+          client: client,
+          probe: const DartIntegrityProbe(pathExists: _neverExists));
       final result = await integrity.isCompromised();
       expect(result.compromised, isFalse);
       expect(result.signals, isEmpty);
@@ -190,9 +210,12 @@ void main() {
       expect(result.summary, contains('answered: dart, native'));
     });
 
-    test('a missing plugin is reported as unavailable, not as a clean device', () async {
+    test('a missing plugin is reported as unavailable, not as a clean device',
+        () async {
       final client = FakeGuardClient(isAvailable: false);
-      final integrity = DeviceIntegrity(client: client, probe: const DartIntegrityProbe(pathExists: _neverExists));
+      final integrity = DeviceIntegrity(
+          client: client,
+          probe: const DartIntegrityProbe(pathExists: _neverExists));
       final result = await integrity.isCompromised();
       expect(result.compromised, isFalse);
       expect(result.unavailable, isNotEmpty);
@@ -202,25 +225,37 @@ void main() {
 
     test('a throwing client is caught and reported', () async {
       final client = FakeGuardClient(throwUnavailable: true);
-      final integrity = DeviceIntegrity(client: client, probe: const DartIntegrityProbe(pathExists: _neverExists));
+      final integrity = DeviceIntegrity(
+          client: client,
+          probe: const DartIntegrityProbe(pathExists: _neverExists));
       final result = await integrity.isCompromised();
       expect(result.unavailable.join(' '), contains('not registered'));
     });
 
     test('isRooted only counts android signals', () async {
       final client = FakeGuardClient(signals: const <IntegritySignal>[
-        IntegritySignal(name: 'jailbreak-path', source: 'ios', detail: '/Applications/Cydia.app'),
+        IntegritySignal(
+            name: 'jailbreak-path',
+            source: 'ios',
+            detail: '/Applications/Cydia.app'),
       ]);
-      final integrity = DeviceIntegrity(client: client, probe: const DartIntegrityProbe(pathExists: _neverExists));
+      final integrity = DeviceIntegrity(
+          client: client,
+          probe: const DartIntegrityProbe(pathExists: _neverExists));
       final result = await integrity.isRooted();
       expect(result.compromised, isFalse);
     });
 
     test('isJailbroken only counts ios signals', () async {
       final client = FakeGuardClient(signals: const <IntegritySignal>[
-        IntegritySignal(name: 'jailbreak-path', source: 'ios', detail: '/Applications/Cydia.app'),
+        IntegritySignal(
+            name: 'jailbreak-path',
+            source: 'ios',
+            detail: '/Applications/Cydia.app'),
       ]);
-      final integrity = DeviceIntegrity(client: client, probe: const DartIntegrityProbe(pathExists: _neverExists));
+      final integrity = DeviceIntegrity(
+          client: client,
+          probe: const DartIntegrityProbe(pathExists: _neverExists));
       final result = await integrity.isJailbroken();
       expect(result.compromised, isTrue);
       expect(result.signals.single.source, 'ios');
@@ -229,7 +264,8 @@ void main() {
     test('the dart probe contributes its own signals', () async {
       final integrity = DeviceIntegrity(
         client: FakeGuardClient(),
-        probe: const DartIntegrityProbe(pathExists: _alwaysExists, operatingSystem: 'android'),
+        probe: const DartIntegrityProbe(
+            pathExists: _alwaysExists, operatingSystem: 'android'),
       );
       final result = await integrity.isCompromised();
       expect(result.sources, contains('dart'));
@@ -237,7 +273,8 @@ void main() {
     });
 
     test('no client means the dart probe alone, and says so', () async {
-      final integrity = DeviceIntegrity(probe: const DartIntegrityProbe(pathExists: _neverExists));
+      final integrity = DeviceIntegrity(
+          probe: const DartIntegrityProbe(pathExists: _neverExists));
       final result = await integrity.isCompromised();
       expect(result.unavailable.join(' '), contains('no client'));
     });

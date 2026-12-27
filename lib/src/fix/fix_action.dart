@@ -105,7 +105,10 @@ class FileChange {
 
 /// A file the fixer refused to touch.
 class SkippedFile {
-  const SkippedFile({required this.path, required this.reasonKey, this.params = const <String, String>{}});
+  const SkippedFile(
+      {required this.path,
+      required this.reasonKey,
+      this.params = const <String, String>{}});
 
   final String path;
   final String reasonKey;
@@ -142,7 +145,8 @@ class FixPlan {
   int get patchCount => withStatus(FixStatus.patchAvailable).length;
   int get manualCount => withStatus(FixStatus.manual).length;
 
-  List<FileChange> get changedFiles => files.where((file) => file.changed).toList(growable: false);
+  List<FileChange> get changedFiles =>
+      files.where((file) => file.changed).toList(growable: false);
 
   bool get hasWork => changedFiles.isNotEmpty;
 

@@ -6,7 +6,8 @@ import 'guard_client.dart';
 /// one platform call, so a screen can enable protection in `initState` and in
 /// `didChangeDependencies` without paying for it twice.
 class ScreenGuard {
-  ScreenGuard({required GuardClient client, this.coverOnBackground = true}) : _client = client;
+  ScreenGuard({required GuardClient client, this.coverOnBackground = true})
+      : _client = client;
 
   final GuardClient _client;
 

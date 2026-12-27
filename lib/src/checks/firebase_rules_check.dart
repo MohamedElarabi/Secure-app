@@ -28,14 +28,17 @@ class FirebaseRulesCheck extends Check {
 
   /// `allow read, write: if true;` and the older `allow read, write;` form,
   /// which also means allow.
-  static final RegExp _allowRule = RegExp(r'allow\s+([a-z,\s]+?)\s*(?::\s*if\s+([^;]+))?;');
+  static final RegExp _allowRule =
+      RegExp(r'allow\s+([a-z,\s]+?)\s*(?::\s*if\s+([^;]+))?;');
 
   @override
   Future<List<Finding>> run(ScanContext context) async {
     final findings = <Finding>[];
     for (final file in context.files) {
       final name = file.basename;
-      final isRulesFile = name == 'firestore.rules' || name == 'storage.rules' || name.endsWith('.rules');
+      final isRulesFile = name == 'firestore.rules' ||
+          name == 'storage.rules' ||
+          name.endsWith('.rules');
       if (isRulesFile) {
         findings.addAll(_checkRulesText(file));
       } else if (name == 'database.rules.json') {
@@ -52,7 +55,8 @@ class FirebaseRulesCheck extends Check {
       final line = lines[index];
       final match = _allowRule.firstMatch(line);
       if (match == null) continue;
-      final operations = match.group(1)!.split(',').map((value) => value.trim()).toList();
+      final operations =
+          match.group(1)!.split(',').map((value) => value.trim()).toList();
       final condition = match.group(2)?.trim();
       final isOpen = condition == null || condition.toLowerCase() == 'true';
       if (!isOpen) continue;
@@ -110,8 +114,11 @@ class FirebaseRulesCheck extends Check {
           final isWrite = key == '.write';
           findings.add(Finding(
             checkId: id,
-            ruleId: isWrite ? 'SA-FIREBASE-RTDB_WRITE' : 'SA-FIREBASE-RTDB_READ',
-            messageKey: isWrite ? 'FIREBASE.RTDB_OPEN_WRITE' : 'FIREBASE.RTDB_OPEN_READ',
+            ruleId:
+                isWrite ? 'SA-FIREBASE-RTDB_WRITE' : 'SA-FIREBASE-RTDB_READ',
+            messageKey: isWrite
+                ? 'FIREBASE.RTDB_OPEN_WRITE'
+                : 'FIREBASE.RTDB_OPEN_READ',
             severity: isWrite ? Severity.critical : Severity.high,
             masvs: isWrite ? 'MASVS-AUTH-1' : 'MASVS-STORAGE-2',
             file: file.relativePath,

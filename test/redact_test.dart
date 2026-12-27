@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-
 import 'package:secure_app/secure_app.dart';
 import 'package:test/test.dart';
 
@@ -30,7 +29,9 @@ void main() {
     });
 
     test('masks a sensitive value that is not a string', () {
-      final out = jsonDecode(redactor.redactBody('{"otp": 483920, "cvv": "737"}')) as Map<String, dynamic>;
+      final out =
+          jsonDecode(redactor.redactBody('{"otp": 483920, "cvv": "737"}'))
+              as Map<String, dynamic>;
       expect(out['otp'], '********');
       expect(out['cvv'], '********');
     });
@@ -51,7 +52,8 @@ void main() {
   group('Headers', () {
     test('matching ignores case and separators', () {
       final out = redactor.redactHeaders(<String, String>{
-        'Authorization': 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl',
+        'Authorization':
+            'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl',
         'X-Api-Key': 'AIzaSyB9xQ2mK7pLr4TvW8nZc3FdGh1Jk6MnO0S',
         'content-type': 'application/json',
         'X-Request-Id': 'req_9931',
@@ -63,7 +65,8 @@ void main() {
     });
 
     test('a set cookie is masked whole', () {
-      final out = redactor.redactHeaders(<String, String>{'set-cookie': 'sid=abc123; Path=/'});
+      final out = redactor
+          .redactHeaders(<String, String>{'set-cookie': 'sid=abc123; Path=/'});
       expect(out['set-cookie'], '********');
     });
   });
@@ -79,14 +82,16 @@ void main() {
     });
 
     test('masks user info', () {
-      final out = redactor.redactUrl(Uri.parse('https://user:sup3rs3cret@api.example.test/v1'));
+      final out = redactor
+          .redactUrl(Uri.parse('https://user:sup3rs3cret@api.example.test/v1'));
       expect(out, isNot(contains('sup3rs3cret')));
     });
   });
 
   group('Form bodies', () {
     test('masks by key and leaves ordinary fields alone', () {
-      final out = redactor.redactForm('user=mohamed&password=Sup3rS3cret&otp=483920&page=2');
+      final out = redactor
+          .redactForm('user=mohamed&password=Sup3rS3cret&otp=483920&page=2');
       expect(out, contains('password=********'));
       expect(out, contains('otp=********'));
       expect(out, contains('page=2'));
@@ -94,7 +99,8 @@ void main() {
     });
 
     test('a form body is recognised and redacted as a form', () {
-      final out = redactor.redactBody('grant_type=password&refresh_token=abc123');
+      final out =
+          redactor.redactBody('grant_type=password&refresh_token=abc123');
       expect(out, contains('refresh_token=********'));
       expect(out, contains('grant_type=password'));
     });
@@ -103,7 +109,8 @@ void main() {
   group('Patterns, not just keys', () {
     test('a card number that passes Luhn is masked', () {
       expect(redactor.redactText('4111111111111111'), isNot(contains('4111')));
-      expect(redactor.redactText('4111 1111 1111 1111'), isNot(contains('1111')));
+      expect(
+          redactor.redactText('4111 1111 1111 1111'), isNot(contains('1111')));
     });
 
     test('an IBAN is masked', () {
@@ -124,7 +131,8 @@ void main() {
     });
 
     test('a bearer token keeps the scheme and loses the token', () {
-      final out = redactor.redactText('Authorization: Bearer abc123def456ghi789');
+      final out =
+          redactor.redactText('Authorization: Bearer abc123def456ghi789');
       expect(out, contains('Bearer'));
       expect(out, isNot(contains('abc123def456ghi789')));
     });
@@ -153,7 +161,8 @@ void main() {
     });
 
     test('an ordinary phrase is untouched', () {
-      const text = 'checkout started for order ORD-9931 at 2026-12-26T14:10:55Z';
+      const text =
+          'checkout started for order ORD-9931 at 2026-12-26T14:10:55Z';
       expect(redactor.redactText(text), text);
     });
   });
@@ -167,7 +176,10 @@ void main() {
     test('keepLast keeps the tail for support tickets', () {
       final redactor = Redactor.keepLast(4);
       expect(redactor.redactText('card 4111111111111111'), contains('1111'));
-      expect(redactor.redactHeaders(<String, String>{'x-api-key': 'abcdefghijklmnop'})['x-api-key'], '****mnop');
+      expect(
+          redactor.redactHeaders(
+              <String, String>{'x-api-key': 'abcdefghijklmnop'})['x-api-key'],
+          '****mnop');
     });
 
     test('a custom key list replaces the defaults', () {
@@ -185,7 +197,8 @@ void main() {
     });
 
     test('code evidence masks a card number and an email on the same line', () {
-      final evidence = Redact.code("log('pay 4111111111111111 for mohamed@example.test');");
+      final evidence =
+          Redact.code("log('pay 4111111111111111 for mohamed@example.test');");
       expect(evidence, isNot(contains('4111111111111111')));
       expect(evidence, isNot(contains('mohamed@example.test')));
     });
@@ -197,7 +210,8 @@ void main() {
   });
 
   group('Credential shapes added in 0.3.0', () {
-    test('a PEM private key block is masked whole, header and footer included', () {
+    test('a PEM private key block is masked whole, header and footer included',
+        () {
       const pem = '-----BEGIN RSA PRIVATE KEY-----\n'
           'MIIEowIBAAKCAQEAw7Vt9x2mQk1sLp4rTb8nYc3fHd6jZg0aVe5uXi7oPq2Rs9tUv\n'
           'Wx1yZ3aB4cD5eF6gH7iJ8kL9mN0oP1qR2sT3uV4wX5yZ6aB7cD8eF9gH0iJ1kL\n'
@@ -210,7 +224,8 @@ void main() {
     });
 
     test('an OpenSSH private key is masked too', () {
-      const pem = '-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----';
+      const pem =
+          '-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----';
       expect(redactor.redactText(pem), isNot(contains('b3BlbnNzaC1rZXktdjE')));
     });
 
@@ -221,11 +236,13 @@ void main() {
         '+49.30.1234567',
         '+201029124239',
       ]) {
-        expect(redactor.redactText('call $number now'), isNot(contains(number)), reason: number);
+        expect(redactor.redactText('call $number now'), isNot(contains(number)),
+            reason: number);
       }
     });
 
-    test('the Egyptian local form still matches after the international rule', () {
+    test('the Egyptian local form still matches after the international rule',
+        () {
       expect(redactor.redactText('01029124239'), '********');
       expect(redactor.redactText('00201029124239'), '********');
     });
@@ -266,8 +283,10 @@ void main() {
 
   group('scan names what it found', () {
     test('labels a card and an email on one line', () {
-      final matches = redactor.scan('pay 4111111111111111 for mohamed@example.test');
-      expect(matches.map((match) => match.label), containsAll(<String>['card number', 'email']));
+      final matches =
+          redactor.scan('pay 4111111111111111 for mohamed@example.test');
+      expect(matches.map((match) => match.label),
+          containsAll(<String>['card number', 'email']));
       expect(matches.every((match) => match.end > match.start), isTrue);
     });
 

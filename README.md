@@ -61,7 +61,7 @@ design, and it is a one-time step per project.
 
 ```yaml
 dependencies:
-  secure_app: ^0.3.0
+  secure_app: ^0.3.1
 ```
 
 Then `import 'package:secure_app/guard.dart';`. The plugin registers itself on

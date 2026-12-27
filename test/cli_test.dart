@@ -24,7 +24,7 @@ void main() {
   test('--version prints the version', () async {
     final result = await runCli(<String>['--version']);
     expect(result.code, 0);
-    expect(result.out, contains('secure_app 0.3.0'));
+    expect(result.out, contains('secure_app 0.3.1'));
   });
 
   test('--help explains the commands', () async {
@@ -43,7 +43,8 @@ void main() {
     }
   });
 
-  test('init writes a config file and refuses to overwrite without --force', () async {
+  test('init writes a config file and refuses to overwrite without --force',
+      () async {
     final dir = Directory.systemTemp.createTempSync('secure_app_cli_');
     addTearDown(() => dir.deleteSync(recursive: true));
     final first = await runCli(<String>['init', '--path', dir.path]);
@@ -53,7 +54,8 @@ void main() {
     expect(Config.parse(file.readAsStringSync()).failOn, Severity.high);
 
     expect((await runCli(<String>['init', '--path', dir.path])).code, 2);
-    expect((await runCli(<String>['init', '--path', dir.path, '--force'])).code, 0);
+    expect((await runCli(<String>['init', '--path', dir.path, '--force'])).code,
+        0);
   });
 
   test('scan --format json prints only JSON on stdout', () async {
@@ -96,7 +98,13 @@ void main() {
   });
 
   test('a malformed --pin is a usage error', () async {
-    final result = await runCli(<String>['scan', 'test/fixtures/noisy_flutter_app', '--offline', '--pin', 'nohost']);
+    final result = await runCli(<String>[
+      'scan',
+      'test/fixtures/noisy_flutter_app',
+      '--offline',
+      '--pin',
+      'nohost'
+    ]);
     expect(result.code, 2);
     expect(result.err, contains('--pin host=PIN'));
   });
@@ -128,7 +136,8 @@ void main() {
     expect(result.code, 1);
     expect(File('${dir.path}/secure_app_report.html').existsSync(), isTrue);
     expect(File('${dir.path}/secure_app_report.json').existsSync(), isTrue);
-    expect(File('${dir.path}/secure_app_report.html').readAsStringSync(), contains('lang-ar'));
+    expect(File('${dir.path}/secure_app_report.html').readAsStringSync(),
+        contains('lang-ar'));
   });
 
   test('a config file can mute a rule', () async {
@@ -152,7 +161,8 @@ mute:
     ]);
     final decoded = jsonDecode(result.out) as Map<String, dynamic>;
     expect(decoded['summary']['muted'], greaterThan(0));
-    final rules = (decoded['findings'] as List).map((finding) => finding['rule']).toSet();
+    final rules =
+        (decoded['findings'] as List).map((finding) => finding['rule']).toSet();
     expect(rules, isNot(contains('SA-SECRET-AWS_ACCESS_KEY')));
   });
 }

@@ -17,7 +17,14 @@ class PinExtractor {
   const PinExtractor._();
 
   static const Set<String> _configExtensions = <String>{
-    'json', 'yaml', 'yml', 'env', 'properties', 'toml', 'conf', 'ini',
+    'json',
+    'yaml',
+    'yml',
+    'env',
+    'properties',
+    'toml',
+    'conf',
+    'ini',
   };
 
   static PinExtraction extract(List<SourceFile> files) {
@@ -32,14 +39,16 @@ class PinExtractor {
       final name = file.basename;
       if (name == 'Info.plist') {
         _ios(file, targets, unverified);
-      } else if (file.extension == 'xml' && name.contains('network_security_config')) {
+      } else if (file.extension == 'xml' &&
+          name.contains('network_security_config')) {
         _android(file, targets, unverified, baseConfigPins, (file, line) {
           baseFile ??= file;
           baseLine ??= line;
         });
       } else if (file.extension == 'dart') {
         _dart(file, targets, unverified);
-      } else if (_configExtensions.contains(file.extension) && !_isPackageManifest(name)) {
+      } else if (_configExtensions.contains(file.extension) &&
+          !_isPackageManifest(name)) {
         _configFile(file, targets, unverified);
       }
     }
@@ -75,7 +84,8 @@ class PinExtractor {
     } on XmlException catch (error) {
       unverified.add(UnverifiedPins(
         file: file.relativePath,
-        reason: 'the network security config is not valid XML (${error.message})',
+        reason:
+            'the network security config is not valid XML (${error.message})',
       ));
       return;
     }
@@ -93,7 +103,8 @@ class PinExtractor {
         unverified.add(UnverifiedPins(
           file: file.relativePath,
           line: pinLine,
-          reason: 'a pin-set has no <domain>, so it applies to every host and cannot be checked',
+          reason:
+              'a pin-set has no <domain>, so it applies to every host and cannot be checked',
         ));
         continue;
       }
@@ -132,7 +143,8 @@ class PinExtractor {
 
   // ------------------------------------------------------------------ iOS
 
-  static void _ios(SourceFile file, List<PinTarget> targets, List<UnverifiedPins> unverified) {
+  static void _ios(SourceFile file, List<PinTarget> targets,
+      List<UnverifiedPins> unverified) {
     if (!file.text.contains('<plist')) return;
     XmlDocument document;
     try {
@@ -144,7 +156,8 @@ class PinExtractor {
       ));
       return;
     }
-    final root = document.rootElement.childElements.where((element) => element.name.local == 'dict');
+    final root = document.rootElement.childElements
+        .where((element) => element.name.local == 'dict');
     if (root.isEmpty) return;
     final parsed = plistValue(root.first);
     if (parsed is! Map) return;
@@ -163,7 +176,10 @@ class PinExtractor {
         return;
       }
       final pins = <Pin>[];
-      for (final listKey in const <String>['NSPinnedCAIdentities', 'NSPinnedLeafIdentities']) {
+      for (final listKey in const <String>[
+        'NSPinnedCAIdentities',
+        'NSPinnedLeafIdentities'
+      ]) {
         final identities = value[listKey];
         if (identities is! List) continue;
         for (final identity in identities) {
@@ -215,9 +231,11 @@ class PinExtractor {
 
   /// Files that talk about transport security, needed before a loose `pins`
   /// key is read as certificate pinning.
-  static final RegExp _tlsContext = RegExp(r'(tls|ssl|certificate|x509|https|pin)', caseSensitive: false);
+  static final RegExp _tlsContext =
+      RegExp(r'(tls|ssl|certificate|x509|https|pin)', caseSensitive: false);
 
-  static final RegExp _sha256PrefixPin = RegExp(r'''sha256/[A-Za-z0-9+/=]{20,}''');
+  static final RegExp _sha256PrefixPin =
+      RegExp(r'''sha256/[A-Za-z0-9+/=]{20,}''');
   static final RegExp _hexPin = RegExp(
     r'''['"]((?:[0-9a-fA-F]{2}[:\ ]){31}[0-9a-fA-F]{2}|[0-9a-fA-F]{64})['"]''',
   );
@@ -233,7 +251,8 @@ class PinExtractor {
     r'''String\.fromEnvironment\(\s*['"]([^'"]+)['"](?:\s*,\s*defaultValue\s*:\s*['"]([^'"]*)['"])?''',
   );
 
-  static void _dart(SourceFile file, List<PinTarget> targets, List<UnverifiedPins> unverified) {
+  static void _dart(SourceFile file, List<PinTarget> targets,
+      List<UnverifiedPins> unverified) {
     final text = file.text;
     final hasPinningApi = _pinningApi.hasMatch(text);
     final hasPinKey = _pinKeyName.hasMatch(text);
@@ -242,7 +261,9 @@ class PinExtractor {
 
     for (final match in _sha256PrefixPin.allMatches(text)) {
       // The sha256/ form is OkHttp's SPKI convention.
-      pins.add(Pin(raw: match.group(0)!, mode: mode == PinDigestMode.unknown ? PinDigestMode.spki : mode));
+      pins.add(Pin(
+          raw: match.group(0)!,
+          mode: mode == PinDigestMode.unknown ? PinDigestMode.spki : mode));
     }
 
     // Everything else has to sit in a file that pins something: a bare
@@ -288,7 +309,8 @@ class PinExtractor {
           port: split.$2,
           pins: deduped,
           file: file.relativePath,
-          line: _lineOf(file.lines, 'sha256/') ?? _lineOf(file.lines, deduped.first.value),
+          line: _lineOf(file.lines, 'sha256/') ??
+              _lineOf(file.lines, deduped.first.value),
         ));
         return;
       }
@@ -311,7 +333,8 @@ class PinExtractor {
       unverified.add(UnverifiedPins(
         file: file.relativePath,
         line: usage.$1,
-        reason: 'the pin value is resolved at runtime (${usage.$2}), so there is nothing to read statically; '
+        reason:
+            'the pin value is resolved at runtime (${usage.$2}), so there is nothing to read statically; '
             'pass --pin host=HEX[,HEX] to check it',
       ));
       return;
@@ -325,7 +348,8 @@ class PinExtractor {
   /// Which digest the code computes, read from the hashing call it makes.
   static PinDigestMode _detectMode(String text) {
     final modes = <PinDigestMode>{};
-    for (final match in RegExp(r'sha256\s*\.\s*(?:convert|hash)\s*\(([^()]*)\)').allMatches(text)) {
+    for (final match in RegExp(r'sha256\s*\.\s*(?:convert|hash)\s*\(([^()]*)\)')
+        .allMatches(text)) {
       final argument = match.group(1)!.toLowerCase();
       if (argument.contains('spki') ||
           argument.contains('subjectpublickeyinfo') ||
@@ -361,11 +385,22 @@ class PinExtractor {
       .toList();
 
   static bool _isNoiseHost(String host) {
-    if (host == 'localhost' || host == '127.0.0.1' || host == '10.0.2.2') return true;
+    if (host == 'localhost' || host == '127.0.0.1' || host == '10.0.2.2') {
+      return true;
+    }
     if (!host.contains('.')) return true;
     const noise = <String>[
-      'pub.dev', 'github.com', 'flutter.dev', 'google.com', 'apple.com', 'w3.org',
-      'schemas.android.com', 'json-schema.org', 'dart.dev', 'yaml.org', 'example.com',
+      'pub.dev',
+      'github.com',
+      'flutter.dev',
+      'google.com',
+      'apple.com',
+      'w3.org',
+      'schemas.android.com',
+      'json-schema.org',
+      'dart.dev',
+      'yaml.org',
+      'example.com',
     ];
     return noise.contains(host);
   }
@@ -379,12 +414,15 @@ class PinExtractor {
     final text = file.text;
     final pinish = RegExp(r'(pin|fingerprint|spki|cert)', caseSensitive: false);
     for (final match in _pinningApi.allMatches(text)) {
-      final window = text.substring(match.start, match.start + 240 > text.length ? text.length : match.start + 240);
+      final window = text.substring(match.start,
+          match.start + 240 > text.length ? text.length : match.start + 240);
       if (_fingerprintLiteral.hasMatch(window)) continue;
       if (!pinish.hasMatch(window)) continue;
       final line = '\n'.allMatches(text.substring(0, match.start)).length + 1;
-      final lineText = file.lines.length >= line ? file.lines[line - 1].trim() : '';
-      final expression = lineText.length > 120 ? '${lineText.substring(0, 119)}…' : lineText;
+      final lineText =
+          file.lines.length >= line ? file.lines[line - 1].trim() : '';
+      final expression =
+          lineText.length > 120 ? '${lineText.substring(0, 119)}…' : lineText;
       return (line, expression);
     }
     return null;
@@ -392,18 +430,24 @@ class PinExtractor {
 
   // -------------------------------------------------------- config files
 
-  static void _configFile(SourceFile file, List<PinTarget> targets, List<UnverifiedPins> unverified) {
+  static void _configFile(SourceFile file, List<PinTarget> targets,
+      List<UnverifiedPins> unverified) {
     final text = file.text;
     if (text.length > 512 * 1024) return;
     // A key called `pin` is a passcode unless the file also talks about TLS or
     // certificates, and a key named fingerprint/cert_pin/spki/pin_sha is always
     // a certificate pin.
     final hasPinKey = _pinKeyName.hasMatch(text);
-    final hasLoosePinKey = RegExp(r'\bpins?\b', caseSensitive: false).hasMatch(text) && _tlsContext.hasMatch(text);
+    final hasLoosePinKey =
+        RegExp(r'\bpins?\b', caseSensitive: false).hasMatch(text) &&
+            _tlsContext.hasMatch(text);
     if (!hasPinKey && !hasLoosePinKey) return;
 
     final extension = file.extension;
-    if (extension == 'json' || extension == 'yaml' || extension == 'yml' || extension == 'toml') {
+    if (extension == 'json' ||
+        extension == 'yaml' ||
+        extension == 'yml' ||
+        extension == 'toml') {
       Object? parsed;
       try {
         parsed = extension == 'json' ? jsonDecode(text) : loadYaml(text);
@@ -435,7 +479,8 @@ class PinExtractor {
     );
     final values = <Pin>[];
     for (final match in keyPattern.allMatches(text)) {
-      final value = match.group(2)!.trim().replaceAll(RegExp(r'''^["']|["']$'''), '');
+      final value =
+          match.group(2)!.trim().replaceAll(RegExp(r'''^["']|["']$'''), '');
       if (!looksLikePin(value)) continue;
       values.add(Pin(raw: value, mode: PinDigestMode.unknown));
     }
@@ -467,7 +512,8 @@ class PinExtractor {
 
     void collect(Object? value, String? host, String key) {
       final keySaysPin = _pinKeyName.hasMatch(key) ||
-          (RegExp(r'^pins?$', caseSensitive: false).hasMatch(key) && _tlsContext.hasMatch(text));
+          (RegExp(r'^pins?$', caseSensitive: false).hasMatch(key) &&
+              _tlsContext.hasMatch(text));
       if (value is String) {
         if (keySaysPin && looksLikePin(value)) {
           final resolved = host ?? _hostFromValue(value, text);
@@ -479,7 +525,11 @@ class PinExtractor {
       }
       if (value is List) {
         if (keySaysPin) {
-          final pins = value.whereType<String>().where(looksLikePin).map((pin) => Pin(raw: pin)).toList();
+          final pins = value
+              .whereType<String>()
+              .where(looksLikePin)
+              .map((pin) => Pin(raw: pin))
+              .toList();
           if (pins.isNotEmpty) {
             final resolved = host ?? _hostFromValue(text, text);
             if (resolved != null) {
@@ -500,7 +550,14 @@ class PinExtractor {
           orElse: () => '',
         );
         final namedHost = keys.firstWhere(
-          (item) => const <String>['host', 'domain', 'url', 'baseurl', 'base_url', 'api'].contains(item.toLowerCase()),
+          (item) => const <String>[
+            'host',
+            'domain',
+            'url',
+            'baseurl',
+            'base_url',
+            'api'
+          ].contains(item.toLowerCase()),
           orElse: () => '',
         );
         String? nextHost = host;
@@ -523,7 +580,8 @@ class PinExtractor {
   static bool _looksLikeHost(String value) {
     final lower = value.toLowerCase();
     if (_isNoiseHost(lower)) return false;
-    return RegExp(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9-]+)+$').hasMatch(lower) ||
+    return RegExp(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9-]+)+$')
+            .hasMatch(lower) ||
         RegExp(r'^[a-z0-9.-]+:\d+$').hasMatch(lower);
   }
 

@@ -48,13 +48,17 @@ class DependencyCheck extends Check {
     for (final file in context.files) {
       switch (file.basename) {
         case 'pubspec.lock':
-          packages.addAll(LockfileParser.pubspecLock(file.text, file.relativePath));
+          packages
+              .addAll(LockfileParser.pubspecLock(file.text, file.relativePath));
         case 'package-lock.json':
-          packages.addAll(LockfileParser.packageLockJson(file.text, file.relativePath));
+          packages.addAll(
+              LockfileParser.packageLockJson(file.text, file.relativePath));
         case 'yarn.lock':
-          packages.addAll(LockfileParser.yarnLock(file.text, file.relativePath));
+          packages
+              .addAll(LockfileParser.yarnLock(file.text, file.relativePath));
         case 'Podfile.lock':
-          cocoapods.addAll(LockfileParser.podfileLock(file.text, file.relativePath));
+          cocoapods
+              .addAll(LockfileParser.podfileLock(file.text, file.relativePath));
       }
     }
 
@@ -76,7 +80,8 @@ class DependencyCheck extends Check {
           'ecosystem': 'CocoaPods',
         },
         evidence: 'OSV has no CocoaPods ecosystem; these pods are unverified',
-        referenceUrl: 'https://osv-vulnerabilities.storage.googleapis.com/ecosystems.txt',
+        referenceUrl:
+            'https://osv-vulnerabilities.storage.googleapis.com/ecosystems.txt',
       ));
     }
 
@@ -90,7 +95,8 @@ class DependencyCheck extends Check {
     try {
       advisories = await osv.queryBatch(packages);
     } on NetworkException catch (error) {
-      context.skip(id, 'skip.osvUnreachable', params: <String, String>{'error': error.message});
+      context.skip(id, 'skip.osvUnreachable',
+          params: <String, String>{'error': error.message});
       return findings;
     }
 
@@ -110,10 +116,13 @@ class DependencyCheck extends Check {
             'version': package.version,
             'vulnId': advisory.id,
             'aliases': advisory.aliasLabel,
-            'fixed': advisory.fixedLabel.isEmpty ? 'a newer release' : advisory.fixedLabel,
+            'fixed': advisory.fixedLabel.isEmpty
+                ? 'a newer release'
+                : advisory.fixedLabel,
           },
           evidence: advisory.summary,
-          referenceUrl: advisory.reference ?? 'https://osv.dev/vulnerability/${advisory.id}',
+          referenceUrl: advisory.reference ??
+              'https://osv.dev/vulnerability/${advisory.id}',
         ));
       }
     }
@@ -122,13 +131,15 @@ class DependencyCheck extends Check {
     return findings;
   }
 
-  Future<List<Finding>> _stalePackages(ScanContext context, List<ResolvedPackage> packages) async {
+  Future<List<Finding>> _stalePackages(
+      ScanContext context, List<ResolvedPackage> packages) async {
     final releases = context.releases;
     if (releases == null) return const <Finding>[];
 
     final direct = _directDependencyNames(context);
     final candidates = packages
-        .where((package) => package.ecosystem == 'Pub' || package.ecosystem == 'npm')
+        .where((package) =>
+            package.ecosystem == 'Pub' || package.ecosystem == 'npm')
         .where((package) => direct.isEmpty || direct.contains(package.name))
         .take(maxStalenessLookups)
         .toList();
@@ -139,10 +150,13 @@ class DependencyCheck extends Check {
     for (var start = 0; start < candidates.length; start += concurrency) {
       final chunk = candidates.sublist(
         start,
-        start + concurrency > candidates.length ? candidates.length : start + concurrency,
+        start + concurrency > candidates.length
+            ? candidates.length
+            : start + concurrency,
       );
       final results = await Future.wait(chunk.map((package) async {
-        final latest = await releases.latestRelease(package.name, package.ecosystem);
+        final latest =
+            await releases.latestRelease(package.name, package.ecosystem);
         return MapEntry(package, latest);
       }));
       for (final entry in results) {
@@ -187,7 +201,9 @@ class DependencyCheck extends Check {
       if (document is! YamlMap) continue;
       for (final section in <String>['dependencies', 'dev_dependencies']) {
         final value = document[section];
-        if (value is YamlMap) names.addAll(value.keys.map((key) => key.toString()));
+        if (value is YamlMap) {
+          names.addAll(value.keys.map((key) => key.toString()));
+        }
       }
     }
     for (final file in context.basenameIs('package.json')) {
@@ -196,7 +212,9 @@ class DependencyCheck extends Check {
         if (decoded is! Map) continue;
         for (final section in <String>['dependencies', 'devDependencies']) {
           final value = decoded[section];
-          if (value is Map) names.addAll(value.keys.map((key) => key.toString()));
+          if (value is Map) {
+            names.addAll(value.keys.map((key) => key.toString()));
+          }
         }
       } on FormatException {
         continue;

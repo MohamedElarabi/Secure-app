@@ -1,3 +1,23 @@
+## 0.3.1
+
+pub.dev points only: no behaviour changed. The score was 130 of 160, and every
+deduction was in the package's own presentation rather than in what it does.
+
+- `dart format` over the package, 95 files reformatted, and the 56
+  `curly_braces_in_flow_control_structures` lints that the current formatter
+  surfaced are fixed. Static analysis: 40/50 to 50/50.
+- `xml` from `^6.5.0` to `^7.4.0`, the current major. The XML parsing behind the
+  plist, manifest and Firebase checks is unchanged and the suite passes on 7.4.0.
+  Up-to-date dependencies: 30/40 to 40/40.
+- iOS Swift Package Manager support: the plugin source moved to
+  `ios/secure_app/Sources/secure_app/`, `ios/secure_app/Package.swift` was
+  added, and the podspec points at the new path, so CocoaPods and SwiftPM build
+  the same files. Platform support: 10/20 to 20/20.
+- The podspec homepage named an old repository path and its version was stale;
+  both now match the package.
+
+The public API, the checks and the reports are unchanged.
+
 ## 0.3.0
 
 Log redaction that covers the lines you did not write. `SecureLogger` already

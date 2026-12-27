@@ -30,28 +30,45 @@ class StorageCheck extends Check {
     caseSensitive: false,
   );
 
-  static final RegExp _sharedPrefsWrite =
-      RegExp(r'\b(setString|setStringList|setInt|setDouble|setBool|putString|putStringSet|putInt)\s*\(');
-  static final RegExp _userDefaultsWrite = RegExp(r'(?:\bset\s*\(|\bsetObject\s*:)');
-  static final RegExp _asyncStorageWrite = RegExp(r'\bAsyncStorage\s*\.\s*(setItem|multiSet|mergeItem)\s*\(');
+  static final RegExp _sharedPrefsWrite = RegExp(
+      r'\b(setString|setStringList|setInt|setDouble|setBool|putString|putStringSet|putInt)\s*\(');
+  static final RegExp _userDefaultsWrite =
+      RegExp(r'(?:\bset\s*\(|\bsetObject\s*:)');
+  static final RegExp _asyncStorageWrite =
+      RegExp(r'\bAsyncStorage\s*\.\s*(setItem|multiSet|mergeItem)\s*\(');
 
   @override
   Future<List<Finding>> run(ScanContext context) async {
     final findings = <Finding>[];
-    for (final file in context.withExtension(const <String>['dart', 'kt', 'java', 'swift', 'm', 'mm', 'js', 'jsx', 'ts', 'tsx'])) {
+    for (final file in context.withExtension(const <String>[
+      'dart',
+      'kt',
+      'java',
+      'swift',
+      'm',
+      'mm',
+      'js',
+      'jsx',
+      'ts',
+      'tsx'
+    ])) {
       if (!file.isText) continue;
       final text = file.text;
       final lines = file.lines;
-      final isDartPrefs = text.contains('SharedPreferences') || text.contains('shared_preferences');
-      final isAndroidPrefs = text.contains('getSharedPreferences') || text.contains('PreferenceManager');
-      final isUserDefaults = text.contains('UserDefaults') || text.contains('NSUserDefaults');
+      final isDartPrefs = text.contains('SharedPreferences') ||
+          text.contains('shared_preferences');
+      final isAndroidPrefs = text.contains('getSharedPreferences') ||
+          text.contains('PreferenceManager');
+      final isUserDefaults =
+          text.contains('UserDefaults') || text.contains('NSUserDefaults');
       final isAsyncStorage = text.contains('AsyncStorage');
 
       for (var index = 0; index < lines.length; index++) {
         final line = lines[index];
         final window = _window(lines, index, 3);
 
-        if ((isDartPrefs || isAndroidPrefs) && _sharedPrefsWrite.hasMatch(line)) {
+        if ((isDartPrefs || isAndroidPrefs) &&
+            _sharedPrefsWrite.hasMatch(line)) {
           if (sensitiveName.hasMatch(window)) {
             findings.add(_finding(
               ruleId: 'SA-STORAGE-SHARED_PREFS',
@@ -65,7 +82,9 @@ class StorageCheck extends Check {
           continue;
         }
 
-        if (isUserDefaults && _userDefaultsWrite.hasMatch(line) && sensitiveName.hasMatch(window)) {
+        if (isUserDefaults &&
+            _userDefaultsWrite.hasMatch(line) &&
+            sensitiveName.hasMatch(window)) {
           findings.add(_finding(
             ruleId: 'SA-STORAGE-USER_DEFAULTS',
             messageKey: 'STORAGE.USER_DEFAULTS_TOKEN',
@@ -77,7 +96,9 @@ class StorageCheck extends Check {
           continue;
         }
 
-        if (isAsyncStorage && _asyncStorageWrite.hasMatch(line) && sensitiveName.hasMatch(window)) {
+        if (isAsyncStorage &&
+            _asyncStorageWrite.hasMatch(line) &&
+            sensitiveName.hasMatch(window)) {
           findings.add(_finding(
             ruleId: 'SA-STORAGE-ASYNC_STORAGE',
             messageKey: 'STORAGE.ASYNC_STORAGE_TOKEN',
@@ -118,7 +139,8 @@ class StorageCheck extends Check {
   static String _keyName(String window) {
     final literal = RegExp(r'''['"]([^'"\n]{1,64})['"]''').firstMatch(window);
     if (literal != null) return literal.group(1)!;
-    final identifier = RegExp(r'([A-Za-z_][A-Za-z0-9_]*)\s*,').firstMatch(window);
+    final identifier =
+        RegExp(r'([A-Za-z_][A-Za-z0-9_]*)\s*,').firstMatch(window);
     if (identifier != null) return identifier.group(1)!;
     return 'unknown';
   }

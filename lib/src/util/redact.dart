@@ -26,5 +26,6 @@ class Redact {
   }
 
   /// Evidence for a code line: every sensitive value masked, then clipped.
-  static String code(String text, {int max = 180}) => clip(redactor.redactText(text), max: max);
+  static String code(String text, {int max = 180}) =>
+      clip(redactor.redactText(text), max: max);
 }

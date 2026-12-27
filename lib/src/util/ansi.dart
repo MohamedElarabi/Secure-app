@@ -18,7 +18,8 @@ class Ansi {
       enabled ? '$code$text$reset' : text;
 
   /// Drops every ANSI escape, used when output is not a terminal.
-  static String strip(String text) => text.replaceAll(RegExp(r'\u001b\[[0-9;]*m'), '');
+  static String strip(String text) =>
+      text.replaceAll(RegExp(r'\u001b\[[0-9;]*m'), '');
 
   /// Visible length of a string, ignoring ANSI escapes.
   static int visibleLength(String text) => strip(text).runes.length;

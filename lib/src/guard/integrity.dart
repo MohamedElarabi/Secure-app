@@ -56,13 +56,16 @@ class DartIntegrityProbe {
     if (operatingSystem == 'android') {
       return <IntegritySignal>[
         for (final path in androidRootPaths)
-          if (_exists(path)) IntegritySignal(name: 'su-path', source: 'dart', detail: path),
+          if (_exists(path))
+            IntegritySignal(name: 'su-path', source: 'dart', detail: path),
       ];
     }
     if (operatingSystem == 'ios') {
       return <IntegritySignal>[
         for (final path in iosJailbreakPaths)
-          if (_exists(path)) IntegritySignal(name: 'jailbreak-path', source: 'dart', detail: path),
+          if (_exists(path))
+            IntegritySignal(
+                name: 'jailbreak-path', source: 'dart', detail: path),
       ];
     }
     return const <IntegritySignal>[];
@@ -75,15 +78,18 @@ class DartIntegrityProbe {
 /// never a bare bool: "compromised" without the evidence is not something a
 /// security decision should rest on.
 class DeviceIntegrity {
-  DeviceIntegrity({this.client, DartIntegrityProbe? probe}) : probe = probe ?? const DartIntegrityProbe();
+  DeviceIntegrity({this.client, DartIntegrityProbe? probe})
+      : probe = probe ?? const DartIntegrityProbe();
 
   /// Null when the caller only wants the Dart heuristics.
   final GuardClient? client;
   final DartIntegrityProbe probe;
 
-  Future<DeviceIntegrityResult> isRooted() => _check(<String>{'android', 'dart'}, platform: 'android');
+  Future<DeviceIntegrityResult> isRooted() =>
+      _check(<String>{'android', 'dart'}, platform: 'android');
 
-  Future<DeviceIntegrityResult> isJailbroken() => _check(<String>{'ios', 'dart'}, platform: 'ios');
+  Future<DeviceIntegrityResult> isJailbroken() =>
+      _check(<String>{'ios', 'dart'}, platform: 'ios');
 
   /// True when the device is behind a VPN.
   ///
@@ -97,16 +103,22 @@ class DeviceIntegrity {
     final unavailable = <String>[];
 
     try {
-      final interfaces = await NetworkInterface.list(includeLoopback: false, includeLinkLocal: true);
+      final interfaces = await NetworkInterface.list(
+          includeLoopback: false, includeLinkLocal: true);
       sources.add('dart');
       for (final interface in interfaces) {
         final name = interface.name.toLowerCase();
-        if (name.startsWith('tun') || name.startsWith('ppp') || name.startsWith('tap') || name.startsWith('utun')) {
-          signals.add(IntegritySignal(name: 'vpn-interface', source: 'dart', detail: interface.name));
+        if (name.startsWith('tun') ||
+            name.startsWith('ppp') ||
+            name.startsWith('tap') ||
+            name.startsWith('utun')) {
+          signals.add(IntegritySignal(
+              name: 'vpn-interface', source: 'dart', detail: interface.name));
         }
       }
     } on SocketException catch (error) {
-      unavailable.add('dart: the interfaces could not be listed (${error.message})');
+      unavailable
+          .add('dart: the interfaces could not be listed (${error.message})');
     } on Object catch (error) {
       unavailable.add('dart: $error');
     }
@@ -121,7 +133,8 @@ class DeviceIntegrity {
           } else {
             sources.add('native');
             if (native) {
-              signals.add(IntegritySignal(name: 'vpn-transport', source: 'native'));
+              signals.add(
+                  IntegritySignal(name: 'vpn-transport', source: 'native'));
             }
           }
         } else {
@@ -143,9 +156,11 @@ class DeviceIntegrity {
   }
 
   /// Everything, from every source that answers.
-  Future<DeviceIntegrityResult> isCompromised() => _check(<String>{'android', 'ios', 'dart'});
+  Future<DeviceIntegrityResult> isCompromised() =>
+      _check(<String>{'android', 'ios', 'dart'});
 
-  Future<DeviceIntegrityResult> _check(Set<String> wantedSources, {String? platform}) async {
+  Future<DeviceIntegrityResult> _check(Set<String> wantedSources,
+      {String? platform}) async {
     final signals = <IntegritySignal>[];
     final sources = <String>[];
     final unavailable = <String>[];
@@ -165,7 +180,8 @@ class DeviceIntegrity {
           final nativeSignals = await guard.nativeIntegritySignals();
           if (nativeSignals.isNotEmpty) {
             sources.add('native');
-            signals.addAll(nativeSignals.where((signal) => wantedSources.contains(signal.source)));
+            signals.addAll(nativeSignals
+                .where((signal) => wantedSources.contains(signal.source)));
           } else {
             sources.add('native');
           }
@@ -182,7 +198,8 @@ class DeviceIntegrity {
     }
 
     if (platform != null) {
-      final offPlatform = signals.where((signal) => signal.source != platform && signal.source != 'dart');
+      final offPlatform = signals.where(
+          (signal) => signal.source != platform && signal.source != 'dart');
       signals.removeWhere((signal) => offPlatform.contains(signal));
     }
 

@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:secure_app/secure_app.dart';
 import 'package:test/test.dart';
 
-
 /// Answers downloads from memory.
 class FakeFetcher implements FridaFetcher {
   FakeFetcher({this.bytes, this.statusCode = 200, this.error});
@@ -45,7 +44,8 @@ void main() {
     final payload = utf8.encode('frida-server binary');
     final fetcher = FakeFetcher(bytes: gzip.encode(payload));
     final runner = ScriptedProcessRunner((command) => null);
-    final downloader = FridaDownloader(runner: runner, fetcher: fetcher, cacheDir: cache.path);
+    final downloader =
+        FridaDownloader(runner: runner, fetcher: fetcher, cacheDir: cache.path);
 
     final first = await downloader.ensure(version: '16.5.9', abi: 'arm64');
     expect(first.ok, isTrue);
@@ -69,20 +69,29 @@ void main() {
       }
       return null;
     });
-    final downloader = FridaDownloader(runner: runner, fetcher: FakeFetcher(bytes: xzMagic), cacheDir: cache.path);
+    final downloader = FridaDownloader(
+        runner: runner,
+        fetcher: FakeFetcher(bytes: xzMagic),
+        cacheDir: cache.path);
     final result = await downloader.ensure(version: '16.5.9', abi: 'arm64');
     expect(result.ok, isTrue);
     expect(File(result.path!).readAsStringSync(), 'unpacked');
-    expect(runner.commands.any((command) => command.startsWith('xz -d -f')), isTrue);
+    expect(runner.commands.any((command) => command.startsWith('xz -d -f')),
+        isTrue);
   });
 
   test('a missing xz command is a stated failure, not a crash', () async {
     final xzMagic = <int>[0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00, 0x01];
     final runner = ScriptedProcessRunner((command) {
-      if (command.startsWith('xz -d -f')) return ScriptedProcessRunner.out('', exitCode: 127);
+      if (command.startsWith('xz -d -f')) {
+        return ScriptedProcessRunner.out('', exitCode: 127);
+      }
       return null;
     });
-    final downloader = FridaDownloader(runner: runner, fetcher: FakeFetcher(bytes: xzMagic), cacheDir: cache.path);
+    final downloader = FridaDownloader(
+        runner: runner,
+        fetcher: FakeFetcher(bytes: xzMagic),
+        cacheDir: cache.path);
     final result = await downloader.ensure(version: '16.5.9', abi: 'arm64');
     expect(result.ok, isFalse);
     expect(result.reason, contains('xz'));
@@ -102,10 +111,14 @@ void main() {
 
   test('the installed frida version is read from the CLI', () async {
     final runner = ScriptedProcessRunner((command) {
-      if (command == 'frida --version') return ScriptedProcessRunner.out('16.5.9\n');
+      if (command == 'frida --version') {
+        return ScriptedProcessRunner.out('16.5.9\n');
+      }
       return null;
     });
     expect(await installedFridaVersion(runner), '16.5.9');
-    expect(await installedFridaVersion(ScriptedProcessRunner((command) => null)), isNull);
+    expect(
+        await installedFridaVersion(ScriptedProcessRunner((command) => null)),
+        isNull);
   });
 }

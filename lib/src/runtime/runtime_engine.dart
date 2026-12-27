@@ -109,7 +109,8 @@ class RuntimeReport {
   /// Facts about the device, not verdicts about the app.
   final RuntimeEnvironment? environment;
 
-  int count(Verdict verdict) => results.where((result) => result.verdict == verdict).length;
+  int count(Verdict verdict) =>
+      results.where((result) => result.verdict == verdict).length;
 
   /// 1 when a protection did not hold, 0 when everything reacted or could not
   /// be concluded.
@@ -139,7 +140,8 @@ class RuntimeEngine {
     final version = await adb.version();
     final adbFound = version.ok;
     if (!adbFound) {
-      problems.add('adb is not on PATH: install the Android SDK platform tools and put adb on PATH');
+      problems.add(
+          'adb is not on PATH: install the Android SDK platform tools and put adb on PATH');
     }
 
     var devices = <AdbDevice>[];
@@ -151,7 +153,8 @@ class RuntimeEngine {
 
     String? serial = options.device;
     if (serial != null && !usable.any((device) => device.serial == serial)) {
-      problems.add('--device $serial is not attached (attached: ${usable.map((d) => d.serial).join(", ")})');
+      problems.add(
+          '--device $serial is not attached (attached: ${usable.map((d) => d.serial).join(", ")})');
       serial = null;
     }
     if (serial == null && options.avd != null && adbFound) {
@@ -161,13 +164,16 @@ class RuntimeEngine {
         serial = usable.single.serial;
         notes.add('one device attached, using $serial');
       } else if (usable.isEmpty) {
-        problems.add('no device is attached: connect a phone, start an emulator, or pass --avd');
+        problems.add(
+            'no device is attached: connect a phone, start an emulator, or pass --avd');
       } else {
-        problems.add('more than one device is attached (${usable.map((d) => d.serial).join(', ')}): pass --device <serial>');
+        problems.add(
+            'more than one device is attached (${usable.map((d) => d.serial).join(', ')}): pass --device <serial>');
       }
     }
 
-    final apk = ApkResolver.discover(options.projectRoot, explicitPath: options.apk);
+    final apk =
+        ApkResolver.discover(options.projectRoot, explicitPath: options.apk);
     if (!apk.exists) {
       problems.add(apk.source == '--apk'
           ? 'the APK at ${apk.path} does not exist'
@@ -178,12 +184,14 @@ class RuntimeEngine {
       options.projectRoot,
       apk.exists ? apk.path : null,
       (tool, args) async {
-        final result = await runner.run(tool, args, timeout: const Duration(seconds: 30));
+        final result =
+            await runner.run(tool, args, timeout: const Duration(seconds: 30));
         return result.ok ? result.stdout : null;
       },
     );
     if (!package.isKnown) {
-      problems.add('could not read the package name: pass --apk, or check android/app/build.gradle');
+      problems.add(
+          'could not read the package name: pass --apk, or check android/app/build.gradle');
     }
 
     var isEmulator = serial?.startsWith('emulator-') ?? false;
@@ -195,7 +203,8 @@ class RuntimeEngine {
     if (options.dryRun) {
       // A dry run touches nothing, so a missing tool or device is worth saying
       // out loud but must not stop the plan from being printed.
-      notes.addAll(problems.map((problem) => 'a real run would stop here: $problem'));
+      notes.addAll(
+          problems.map((problem) => 'a real run would stop here: $problem'));
       problems.clear();
       serial ??= '<device>';
       // The plan is for an emulator, which is the only device this tool will
@@ -264,7 +273,9 @@ class RuntimeEngine {
         results.add(CheckResult(
           id: check.id,
           verdict: Verdict.skipped,
-          evidence: <String>['not requested: pass ${check.optInFlag} to run it'],
+          evidence: <String>[
+            'not requested: pass ${check.optInFlag} to run it'
+          ],
           noteKey: 'rt.note.optIn',
           params: <String, String>{'flag': check.optInFlag},
           duration: Duration.zero,
@@ -308,21 +319,26 @@ class RuntimeEngine {
     final dumpsys = await adb.shell('dumpsys connectivity');
     if (!ipLink.ok && !dumpsys.ok) {
       return const RuntimeEnvironment(
-        unavailable: <String>['the device did not answer ip link show or dumpsys connectivity'],
+        unavailable: <String>[
+          'the device did not answer ip link show or dumpsys connectivity'
+        ],
       );
     }
-    return RuntimeEnvironment.parse(ipLink: ipLink.stdout, dumpsys: dumpsys.stdout);
+    return RuntimeEnvironment.parse(
+        ipLink: ipLink.stdout, dumpsys: dumpsys.stdout);
   }
 
   /// Boots an AVD and waits for it. Only called when `--avd` was passed.
   Future<ProcResult> bootAvd(String name) async {
-    final emulator = await runner.run('emulator', <String>['-avd', name, '-no-snapshot-save', '-no-audio'],
+    final emulator = await runner.run(
+        'emulator', <String>['-avd', name, '-no-snapshot-save', '-no-audio'],
         timeout: const Duration(seconds: 20));
     return emulator;
   }
 
   /// The temp folder the signature check writes into, for cleanup.
-  static String workDir(String projectRoot) => p.join(projectRoot, '.secure_app_runtime');
+  static String workDir(String projectRoot) =>
+      p.join(projectRoot, '.secure_app_runtime');
 
   static void cleanWorkDir(String projectRoot) {
     final directory = Directory(workDir(projectRoot));

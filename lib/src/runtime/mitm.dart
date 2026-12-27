@@ -25,14 +25,23 @@ class MitmDumpProxy implements MitmProxy {
   Process? _process;
   final StringBuffer _output = StringBuffer();
 
-  static final RegExp _request = RegExp(r'''\b(GET|POST|PUT|PATCH|DELETE|HEAD)\s+(https?://[^\s]+)''');
+  static final RegExp _request =
+      RegExp(r'''\b(GET|POST|PUT|PATCH|DELETE|HEAD)\s+(https?://[^\s]+)''');
 
   @override
   Future<bool> start(int port) async {
     try {
       final process = await Process.start(
         executable,
-        <String>['-q', '-p', '$port', '--flow-detail', '1', '--set', 'block_global=false'],
+        <String>[
+          '-q',
+          '-p',
+          '$port',
+          '--flow-detail',
+          '1',
+          '--set',
+          'block_global=false'
+        ],
       );
       _process = process;
       process.stdout.transform(utf8.decoder).listen(_output.write);
@@ -82,7 +91,9 @@ class MitmCertificate {
 
   /// `~/.mitmproxy/mitmproxy-ca-cert.pem`, which mitmproxy writes on first run.
   static String defaultPemPath() {
-    final home = Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'] ?? '';
+    final home = Platform.environment['HOME'] ??
+        Platform.environment['USERPROFILE'] ??
+        '';
     return p.join(home, '.mitmproxy', 'mitmproxy-ca-cert.pem');
   }
 }

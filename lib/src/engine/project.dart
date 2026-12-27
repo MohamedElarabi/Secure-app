@@ -37,7 +37,8 @@ enum ProjectType {
 
 /// Detected project type, plus the evidence used to decide it.
 class ProjectInfo {
-  const ProjectInfo({required this.type, required this.name, required this.evidence});
+  const ProjectInfo(
+      {required this.type, required this.name, required this.evidence});
 
   final ProjectType type;
   final String name;
@@ -46,12 +47,14 @@ class ProjectInfo {
   /// a black box.
   final String evidence;
 
-  static ProjectInfo detect(Map<String, String> filesByPath, {String fallbackName = 'project'}) {
+  static ProjectInfo detect(Map<String, String> filesByPath,
+      {String fallbackName = 'project'}) {
     final pubspec = filesByPath['pubspec.yaml'];
     if (pubspec != null) {
-      final hasFlutterSection = RegExp(r'^flutter\s*:', multiLine: true).hasMatch(pubspec) ||
-          pubspec.contains('sdk: flutter') ||
-          filesByPath.containsKey('lib/main.dart');
+      final hasFlutterSection =
+          RegExp(r'^flutter\s*:', multiLine: true).hasMatch(pubspec) ||
+              pubspec.contains('sdk: flutter') ||
+              filesByPath.containsKey('lib/main.dart');
       if (hasFlutterSection) {
         return ProjectInfo(
           type: ProjectType.flutter,
@@ -69,7 +72,9 @@ class ProjectInfo {
           final deps = <String>{};
           for (final key in <String>['dependencies', 'devDependencies']) {
             final value = decoded[key];
-            if (value is Map) deps.addAll(value.keys.map((name) => name.toString()));
+            if (value is Map) {
+              deps.addAll(value.keys.map((name) => name.toString()));
+            }
           }
           if (deps.contains('react-native') || deps.contains('expo')) {
             return ProjectInfo(
@@ -87,12 +92,14 @@ class ProjectInfo {
     return ProjectInfo(
       type: ProjectType.unknown,
       name: fallbackName,
-      evidence: 'no pubspec.yaml with Flutter and no package.json with react-native',
+      evidence:
+          'no pubspec.yaml with Flutter and no package.json with react-native',
     );
   }
 
   static String? _pubspecName(String pubspec) {
-    final match = RegExp(r'^name:\s*([A-Za-z0-9_]+)', multiLine: true).firstMatch(pubspec);
+    final match = RegExp(r'^name:\s*([A-Za-z0-9_]+)', multiLine: true)
+        .firstMatch(pubspec);
     return match?.group(1);
   }
 }

@@ -48,7 +48,8 @@ data_classes:
       expect(config.allowlist, <String>['AIzaSyDUMMY']);
       expect(config.offline, isTrue);
       expect(config.reportDir, 'out/reports');
-      expect(config.dataClasses.any((spec) => spec.id == 'customer_ref'), isTrue);
+      expect(
+          config.dataClasses.any((spec) => spec.id == 'customer_ref'), isTrue);
       expect(config.dataClasses.any((spec) => spec.id == 'amount'), isFalse);
     });
 
@@ -57,12 +58,14 @@ data_classes:
     });
 
     test('rejects an unknown severity', () {
-      expect(() => Config.parse('fail_on: sometimes'), throwsA(isA<ConfigException>()));
+      expect(() => Config.parse('fail_on: sometimes'),
+          throwsA(isA<ConfigException>()));
     });
 
     test('rejects a malformed date', () {
       expect(
-        () => Config.parse('mute:\n  - rule: SA-BUILD\n    until: next month\n'),
+        () =>
+            Config.parse('mute:\n  - rule: SA-BUILD\n    until: next month\n'),
         throwsA(isA<ConfigException>()),
       );
     });
@@ -75,7 +78,8 @@ data_classes:
     });
 
     test('rejects invalid YAML', () {
-      expect(() => Config.parse('fail_on: [unclosed'), throwsA(isA<ConfigException>()));
+      expect(() => Config.parse('fail_on: [unclosed'),
+          throwsA(isA<ConfigException>()));
     });
 
     test('loads secure_app.yaml from a project directory', () {
@@ -83,16 +87,22 @@ data_classes:
       addTearDown(() => dir.deleteSync(recursive: true));
       File('${dir.path}/secure_app.yaml').writeAsStringSync('fail_on: low\n');
       expect(Config.loadFromDirectory(dir.path).failOn, Severity.low);
-      expect(Config.loadFromDirectory('${dir.path}/missing').failOn, Severity.high);
+      expect(Config.loadFromDirectory('${dir.path}/missing').failOn,
+          Severity.high);
     });
   });
 
   group('MuteRule', () {
     test('matches rule and optional path glob', () {
-      final rule = MuteRule(rule: 'SA-BUILD-MINIFY_DISABLED', path: 'android/**');
-      expect(rule.matches('SA-BUILD-MINIFY_DISABLED', 'android/app/build.gradle'), isTrue);
-      expect(rule.matches('SA-BUILD-MINIFY_DISABLED', 'ios/Runner/Info.plist'), isFalse);
-      expect(rule.matches('SA-DEPS-STALE', 'android/app/build.gradle'), isFalse);
+      final rule =
+          MuteRule(rule: 'SA-BUILD-MINIFY_DISABLED', path: 'android/**');
+      expect(
+          rule.matches('SA-BUILD-MINIFY_DISABLED', 'android/app/build.gradle'),
+          isTrue);
+      expect(rule.matches('SA-BUILD-MINIFY_DISABLED', 'ios/Runner/Info.plist'),
+          isFalse);
+      expect(
+          rule.matches('SA-DEPS-STALE', 'android/app/build.gradle'), isFalse);
     });
 
     test('expires the day after until', () {
@@ -102,7 +112,8 @@ data_classes:
     });
 
     test('a mute without a date never expires', () {
-      expect(const MuteRule(rule: 'SA-BUILD').isExpired(DateTime(2030)), isFalse);
+      expect(
+          const MuteRule(rule: 'SA-BUILD').isExpired(DateTime(2030)), isFalse);
     });
   });
 

@@ -15,7 +15,8 @@ class AtomicWrite {
     final target = File(path);
     final directory = target.parent;
     if (!directory.existsSync()) directory.createSync(recursive: true);
-    final temp = File(p.join(directory.path, '.${p.basename(path)}.secure_app.tmp'));
+    final temp =
+        File(p.join(directory.path, '.${p.basename(path)}.secure_app.tmp'));
     try {
       final handle = temp.openSync(mode: FileMode.writeOnly);
       try {
@@ -37,7 +38,8 @@ class AtomicWrite {
       // fixer edits must not silently lose its executable bit.
       if (mode != 0) {
         try {
-          Process.runSync('chmod', <String>[mode.toRadixString(8), target.path]);
+          Process.runSync(
+              'chmod', <String>[mode.toRadixString(8), target.path]);
         } on ProcessException {
           // Not being able to copy the mode is not a reason to fail the write.
         }

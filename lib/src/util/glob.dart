@@ -22,9 +22,11 @@ class Glob {
     while (index < pattern.length) {
       final char = pattern[index];
       if (char == '*') {
-        final isDouble = index + 1 < pattern.length && pattern[index + 1] == '*';
+        final isDouble =
+            index + 1 < pattern.length && pattern[index + 1] == '*';
         if (isDouble) {
-          final followedBySlash = index + 2 < pattern.length && pattern[index + 2] == '/';
+          final followedBySlash =
+              index + 2 < pattern.length && pattern[index + 2] == '/';
           if (followedBySlash) {
             buffer.write('(?:[^/]+/)*');
             index += 3;

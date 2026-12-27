@@ -13,7 +13,8 @@ const String activity = '.MainActivity';
 const String apkPath = '/tmp/secure_app_runtime_test/app-release.apk';
 
 /// A scripted runner that answers by command substring.
-ScriptedProcessRunner runnerFor(Map<String, String> answers, {List<String>? failing}) {
+ScriptedProcessRunner runnerFor(Map<String, String> answers,
+    {List<String>? failing}) {
   final fail = failing ?? const <String>[];
   return ScriptedProcessRunner((command) {
     for (final prefix in fail) {
@@ -22,26 +23,37 @@ ScriptedProcessRunner runnerFor(Map<String, String> answers, {List<String>? fail
       }
     }
     for (final entry in answers.entries) {
-      if (command.contains(entry.key)) return ScriptedProcessRunner.out(entry.value);
+      if (command.contains(entry.key)) {
+        return ScriptedProcessRunner.out(entry.value);
+      }
     }
     return null;
   });
 }
 
-Map<String, String> baseAnswers({String devices = 'List of devices attached\nemulator-5554\tdevice\n'}) => <String, String>{
+Map<String, String> baseAnswers(
+        {String devices =
+            'List of devices attached\nemulator-5554\tdevice\n'}) =>
+    <String, String>{
       'adb version': 'Android Debug Bridge version 1.0.41',
       'adb devices': devices,
       'getprop ro.kernel.qemu': '1',
       'shell id': 'uid=0(root) gid=0(root)',
       'shell pidof': '4242',
-      'am start': 'Starting: Intent { cmp=com.example.demo/.MainActivity }\nStatus: ok',
+      'am start':
+          'Starting: Intent { cmp=com.example.demo/.MainActivity }\nStatus: ok',
       'logcat': '12-26 14:00:00.000  4242  4242 I flutter : app started',
       'jdwp': '4242',
       'adb -s emulator-5554 forward': '',
       'screencap': '',
     };
 
-RuntimeOptions options({bool dryRun = false, String? device, bool allowDevice = false, bool proxyPinning = false, String? apk}) =>
+RuntimeOptions options(
+        {bool dryRun = false,
+        String? device,
+        bool allowDevice = false,
+        bool proxyPinning = false,
+        String? apk}) =>
     RuntimeOptions(
       projectRoot: '/tmp/secure_app_runtime_test',
       device: device,
@@ -97,7 +109,11 @@ List<int> _chunk(String type, List<int> data) {
   final length = ByteData(4)..setUint32(0, data.length);
   final body = <int>[...ascii.encode(type), ...data];
   final crc = ByteData(4)..setUint32(0, _crc32(body));
-  return <int>[...length.buffer.asUint8List(), ...body, ...crc.buffer.asUint8List()];
+  return <int>[
+    ...length.buffer.asUint8List(),
+    ...body,
+    ...crc.buffer.asUint8List()
+  ];
 }
 
 int _crc32(List<int> bytes) {
@@ -137,17 +153,22 @@ void main() {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
       final engine = RuntimeEngine(runner: runnerFor(baseAnswers()));
-      final preflight = await engine.preflight(RuntimeOptions(projectRoot: dir.path, apk: apkPath));
+      final preflight = await engine
+          .preflight(RuntimeOptions(projectRoot: dir.path, apk: apkPath));
       expect(preflight.ok, isTrue, reason: preflight.problems.join('; '));
       expect(preflight.selectedSerial, 'emulator-5554');
       expect(preflight.isEmulator, isTrue);
     });
 
-    test('two devices without --device is refused with both serials named', () async {
+    test('two devices without --device is refused with both serials named',
+        () async {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
-      final runner = runnerFor(baseAnswers(devices: 'List of devices attached\nemulator-5554\tdevice\nR58M12345\tdevice\n'));
-      final preflight = await RuntimeEngine(runner: runner).preflight(RuntimeOptions(projectRoot: dir.path, apk: apkPath));
+      final runner = runnerFor(baseAnswers(
+          devices:
+              'List of devices attached\nemulator-5554\tdevice\nR58M12345\tdevice\n'));
+      final preflight = await RuntimeEngine(runner: runner)
+          .preflight(RuntimeOptions(projectRoot: dir.path, apk: apkPath));
       expect(preflight.ok, isFalse);
       expect(preflight.problems.join(' '), contains('more than one device'));
       expect(preflight.problems.join(' '), contains('R58M12345'));
@@ -156,9 +177,12 @@ void main() {
     test('--device selects one of several', () async {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
-      final runner = runnerFor(baseAnswers(devices: 'List of devices attached\nemulator-5554\tdevice\nR58M12345\tdevice\n'));
-      final preflight = await RuntimeEngine(runner: runner)
-          .preflight(RuntimeOptions(projectRoot: dir.path, apk: apkPath, device: 'R58M12345'));
+      final runner = runnerFor(baseAnswers(
+          devices:
+              'List of devices attached\nemulator-5554\tdevice\nR58M12345\tdevice\n'));
+      final preflight = await RuntimeEngine(runner: runner).preflight(
+          RuntimeOptions(
+              projectRoot: dir.path, apk: apkPath, device: 'R58M12345'));
       expect(preflight.ok, isTrue);
       expect(preflight.selectedSerial, 'R58M12345');
     });
@@ -167,7 +191,8 @@ void main() {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
       final engine = RuntimeEngine(runner: runnerFor(baseAnswers()));
-      final preflight = await engine.preflight(RuntimeOptions(projectRoot: dir.path, apk: apkPath, device: 'nope'));
+      final preflight = await engine.preflight(
+          RuntimeOptions(projectRoot: dir.path, apk: apkPath, device: 'nope'));
       expect(preflight.ok, isFalse);
       expect(preflight.problems.first, contains('not attached'));
     });
@@ -175,8 +200,10 @@ void main() {
     test('offline devices are not counted as usable', () async {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
-      final runner = runnerFor(baseAnswers(devices: 'List of devices attached\nemulator-5554\toffline\n'));
-      final preflight = await RuntimeEngine(runner: runner).preflight(RuntimeOptions(projectRoot: dir.path, apk: apkPath));
+      final runner = runnerFor(baseAnswers(
+          devices: 'List of devices attached\nemulator-5554\toffline\n'));
+      final preflight = await RuntimeEngine(runner: runner)
+          .preflight(RuntimeOptions(projectRoot: dir.path, apk: apkPath));
       expect(preflight.ok, isFalse);
       expect(preflight.problems.join(' '), contains('no device is attached'));
     });
@@ -184,7 +211,8 @@ void main() {
 
   group('APK and package discovery', () {
     test('adb parsing skips the header and keeps the state', () {
-      final devices = Adb.parseDevices('List of devices attached\nemulator-5554\tdevice\nR58M\toffline\n\n');
+      final devices = Adb.parseDevices(
+          'List of devices attached\nemulator-5554\tdevice\nR58M\toffline\n\n');
       expect(devices, hasLength(2));
       expect(devices.first.isUsable, isTrue);
       expect(devices.last.isUsable, isFalse);
@@ -193,9 +221,12 @@ void main() {
     });
 
     test('an explicit --apk wins', () {
-      final dir = createProject(<String, String>{'build/app/outputs/flutter-apk/app-release.apk': 'x'});
+      final dir = createProject(<String, String>{
+        'build/app/outputs/flutter-apk/app-release.apk': 'x'
+      });
       addTearDown(() => dir.deleteSync(recursive: true));
-      final apk = ApkResolver.discover(dir.path, explicitPath: '/tmp/elsewhere.apk');
+      final apk =
+          ApkResolver.discover(dir.path, explicitPath: '/tmp/elsewhere.apk');
       expect(apk.path, '/tmp/elsewhere.apk');
       expect(apk.source, '--apk');
     });
@@ -206,7 +237,8 @@ void main() {
         'build/app/outputs/flutter-apk/app-debug.apk': 'old',
       });
       addTearDown(() => dir.deleteSync(recursive: true));
-      final old = File(p.join(dir.path, 'build/app/outputs/flutter-apk/app-debug.apk'));
+      final old =
+          File(p.join(dir.path, 'build/app/outputs/flutter-apk/app-debug.apk'));
       old.setLastModifiedSync(DateTime(2020));
       final apk = ApkResolver.discover(dir.path);
       expect(apk.path, endsWith('app-release.apk'));
@@ -230,7 +262,8 @@ void main() {
 
     test('the project manifest is the fallback', () {
       final dir = createProject(<String, String>{
-        'android/app/src/main/AndroidManifest.xml': '<manifest package="com.fallback.app"><application><activity android:name=".Main" /></application></manifest>',
+        'android/app/src/main/AndroidManifest.xml':
+            '<manifest package="com.fallback.app"><application><activity android:name=".Main" /></application></manifest>',
       });
       addTearDown(() => dir.deleteSync(recursive: true));
       final info = ApkResolver.fromProject(dir.path);
@@ -241,7 +274,8 @@ void main() {
 
     test('the Gradle applicationId is the last fallback', () {
       final dir = createProject(<String, String>{
-        'android/app/build.gradle': "android {\n  defaultConfig {\n    applicationId = \"com.gradle.app\"\n  }\n}",
+        'android/app/build.gradle':
+            "android {\n  defaultConfig {\n    applicationId = \"com.gradle.app\"\n  }\n}",
       });
       addTearDown(() => dir.deleteSync(recursive: true));
       expect(ApkResolver.fromProject(dir.path).package, 'com.gradle.app');
@@ -249,46 +283,63 @@ void main() {
   });
 
   group('Verdicts from synthetic logcat', () {
-    Future<CheckResult> runRoot(Map<String, String> answers, {List<String>? failing}) async {
+    Future<CheckResult> runRoot(Map<String, String> answers,
+        {List<String>? failing}) async {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
-      final engine = RuntimeEngine(runner: runnerFor(answers, failing: failing), checks: const <RuntimeCheck>[RootReactionCheck()]);
-      final report = await engine.run(RuntimeOptions(projectRoot: dir.path, apk: apkPath, launchTimeout: const Duration(milliseconds: 50)));
+      final engine = RuntimeEngine(
+          runner: runnerFor(answers, failing: failing),
+          checks: const <RuntimeCheck>[RootReactionCheck()]);
+      final report = await engine.run(RuntimeOptions(
+          projectRoot: dir.path,
+          apk: apkPath,
+          launchTimeout: const Duration(milliseconds: 50)));
       return report.results.single;
     }
 
     test('a detection line in logcat is a reaction', () async {
-      final answers = baseAnswers()..['logcat'] = '12-26 14:00:00.100 4242 4242 E Security : root detected, refusing to run';
+      final answers = baseAnswers()
+        ..['logcat'] =
+            '12-26 14:00:00.100 4242 4242 E Security : root detected, refusing to run';
       final result = await runRoot(answers);
       expect(result.verdict, Verdict.reacted);
       expect(result.noteKey, 'rt.note.detectionLogged');
-      expect(result.evidence.any((line) => line.contains('root detected')), isTrue);
+      expect(result.evidence.any((line) => line.contains('root detected')),
+          isTrue);
     });
 
     test('a crash is a reaction', () async {
-      final answers = baseAnswers()..['logcat'] = '12-26 14:00:00.100 4242 4242 E AndroidRuntime: FATAL EXCEPTION: main';
+      final answers = baseAnswers()
+        ..['logcat'] =
+            '12-26 14:00:00.100 4242 4242 E AndroidRuntime: FATAL EXCEPTION: main';
       final result = await runRoot(answers);
       expect(result.verdict, Verdict.reacted);
       expect(result.noteKey, 'rt.note.crashed');
     });
 
-    test('a process that did not survive is a reaction, without claiming detection', () async {
+    test(
+        'a process that did not survive is a reaction, without claiming detection',
+        () async {
       final answers = baseAnswers()..['shell pidof'] = '';
       final result = await runRoot(answers);
       expect(result.verdict, Verdict.reacted);
       expect(result.noteKey, 'rt.note.exited');
     });
 
-    test('an app that keeps running with no signal is no reaction, and says why that is not proof', () async {
+    test(
+        'an app that keeps running with no signal is no reaction, and says why that is not proof',
+        () async {
       final result = await runRoot(baseAnswers());
       expect(result.verdict, Verdict.noReaction);
       expect(result.noteKey, 'rt.note.noReaction');
-      final note = L10n('en').t('rt.note.noReaction', <String, String>{'action': 'root'});
+      final note = L10n('en')
+          .t('rt.note.noReaction', <String, String>{'action': 'root'});
       expect(note, contains('not proof'));
     });
 
     test('a launch that fails is inconclusive, not a pass', () async {
-      final result = await runRoot(baseAnswers(), failing: <String>['am start']);
+      final result =
+          await runRoot(baseAnswers(), failing: <String>['am start']);
       expect(result.verdict, Verdict.inconclusive);
       expect(result.noteKey, 'rt.note.launchFailed');
     });
@@ -305,10 +356,20 @@ void main() {
     test('a physical device never gets rooted', () async {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
-      final answers = baseAnswers(devices: 'List of devices attached\nR58M12345\tdevice\n')..['getprop ro.kernel.qemu'] = '0';
-      final engine = RuntimeEngine(runner: runnerFor(answers), checks: const <RuntimeCheck>[RootReactionCheck()]);
-      final report = await RuntimeEngine(runner: runnerFor(answers), checks: const <RuntimeCheck>[RootReactionCheck()])
-          .run(RuntimeOptions(projectRoot: dir.path, apk: apkPath, device: 'R58M12345', launchTimeout: const Duration(milliseconds: 50)));
+      final answers =
+          baseAnswers(devices: 'List of devices attached\nR58M12345\tdevice\n')
+            ..['getprop ro.kernel.qemu'] = '0';
+      final engine = RuntimeEngine(
+          runner: runnerFor(answers),
+          checks: const <RuntimeCheck>[RootReactionCheck()]);
+      final report = await RuntimeEngine(
+              runner: runnerFor(answers),
+              checks: const <RuntimeCheck>[RootReactionCheck()])
+          .run(RuntimeOptions(
+              projectRoot: dir.path,
+              apk: apkPath,
+              device: 'R58M12345',
+              launchTimeout: const Duration(milliseconds: 50)));
       expect(report.results.single.verdict, Verdict.inconclusive);
       expect(report.results.single.noteKey, 'rt.note.rootPhysical');
       expect(engine, isNotNull);
@@ -320,23 +381,35 @@ void main() {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
       final answers = baseAnswers()..['jdwp'] = '';
-      final report = await RuntimeEngine(runner: runnerFor(answers), checks: const <RuntimeCheck>[DebuggerReactionCheck()])
-          .run(RuntimeOptions(projectRoot: dir.path, apk: apkPath, launchTimeout: const Duration(milliseconds: 50)));
+      final report = await RuntimeEngine(
+              runner: runnerFor(answers),
+              checks: const <RuntimeCheck>[DebuggerReactionCheck()])
+          .run(RuntimeOptions(
+              projectRoot: dir.path,
+              apk: apkPath,
+              launchTimeout: const Duration(milliseconds: 50)));
       expect(report.results.single.verdict, Verdict.inconclusive);
       expect(report.results.single.noteKey, 'rt.note.notDebuggable');
     });
 
-    test('resigning is refused on a physical device without --allow-device', () async {
+    test('resigning is refused on a physical device without --allow-device',
+        () async {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
-      final answers = baseAnswers(devices: 'List of devices attached\nR58M12345\tdevice\n')..['getprop ro.kernel.qemu'] = '0';
-      final report = await RuntimeEngine(runner: runnerFor(answers), checks: const <RuntimeCheck>[SignatureChangeCheck()])
-          .run(RuntimeOptions(projectRoot: dir.path, apk: apkPath, device: 'R58M12345'));
+      final answers =
+          baseAnswers(devices: 'List of devices attached\nR58M12345\tdevice\n')
+            ..['getprop ro.kernel.qemu'] = '0';
+      final report = await RuntimeEngine(
+              runner: runnerFor(answers),
+              checks: const <RuntimeCheck>[SignatureChangeCheck()])
+          .run(RuntimeOptions(
+              projectRoot: dir.path, apk: apkPath, device: 'R58M12345'));
       expect(report.results.single.verdict, Verdict.skipped);
       expect(report.results.single.noteKey, 'rt.note.physicalRefused');
     });
 
-    test('resigning without apksigner is inconclusive and names the tool', () async {
+    test('resigning without apksigner is inconclusive and names the tool',
+        () async {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
       final report = await RuntimeEngine(
@@ -357,11 +430,14 @@ void main() {
           return ScriptedProcessRunner.out('', bytes: png);
         }
         for (final entry in baseAnswers().entries) {
-          if (command.contains(entry.key)) return ScriptedProcessRunner.out(entry.value);
+          if (command.contains(entry.key)) {
+            return ScriptedProcessRunner.out(entry.value);
+          }
         }
         return null;
       });
-      final report = await RuntimeEngine(runner: runner, checks: const <RuntimeCheck>[ScreenshotCheck()])
+      final report = await RuntimeEngine(
+              runner: runner, checks: const <RuntimeCheck>[ScreenshotCheck()])
           .run(RuntimeOptions(projectRoot: dir.path, apk: apkPath));
       return report.results.single;
     }
@@ -396,11 +472,14 @@ void main() {
   group('Proxy pinning decides from the traffic', () {
     Directory projectWithCa() {
       final dir = projectWithManifest();
-      File('${dir.path}/mitm-ca.pem').writeAsStringSync('-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----');
+      File('${dir.path}/mitm-ca.pem').writeAsStringSync(
+          '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----');
       return dir;
     }
 
-    Map<String, String> proxyAnswers({String logcat = '12-26 14:00:00.000 4242 4242 I flutter : app started'}) =>
+    Map<String, String> proxyAnswers(
+            {String logcat =
+                '12-26 14:00:00.000 4242 4242 I flutter : app started'}) =>
         baseAnswers()
           ..['logcat'] = logcat
           ..['which mitmproxy'] = '/usr/local/bin/mitmproxy'
@@ -422,7 +501,10 @@ void main() {
       final runner = runnerFor(answers ?? proxyAnswers(), failing: failing);
       final report = await RuntimeEngine(
         runner: runner,
-        checks: <RuntimeCheck>[ProxyPinningCheck(proxy: proxy, certificatePem: caPath ?? '${dir.path}/mitm-ca.pem')],
+        checks: <RuntimeCheck>[
+          ProxyPinningCheck(
+              proxy: proxy, certificatePem: caPath ?? '${dir.path}/mitm-ca.pem')
+        ],
       ).run(RuntimeOptions(
         projectRoot: dir.path,
         apk: apkPath,
@@ -432,7 +514,8 @@ void main() {
       return (report, runner, proxy);
     }
 
-    test('decrypted traffic means the app accepted the injected certificate', () async {
+    test('decrypted traffic means the app accepted the injected certificate',
+        () async {
       final proxy = _FakeProxy(decrypted: <String>[
         'GET https://api.demo.test/v1/accounts',
         'POST https://api.demo.test/v1/transfer',
@@ -445,15 +528,21 @@ void main() {
       expect(result.params['hosts'], contains('api.demo.test'));
       expect(report.exitCode, 1);
       expect(fake.stopped, isTrue);
-      expect(runner.commands.any((command) => command.contains('http_proxy :0')), isTrue);
-      expect(result.evidence.any((line) => line.startsWith('cleanup: remove the system CA')), isTrue);
+      expect(
+          runner.commands.any((command) => command.contains('http_proxy :0')),
+          isTrue);
+      expect(
+          result.evidence
+              .any((line) => line.startsWith('cleanup: remove the system CA')),
+          isTrue);
     });
 
     test('a handshake failure means pinning held', () async {
       final (report, _, _) = await runProxy(
         proxy: _FakeProxy(),
         answers: proxyAnswers(
-          logcat: '12-26 14:00:00.100 4242 4242 E flutter : SSLHandshakeException: Trust anchor for certification path not found.',
+          logcat:
+              '12-26 14:00:00.100 4242 4242 E flutter : SSLHandshakeException: Trust anchor for certification path not found.',
         ),
       );
       expect(report.results.single.verdict, Verdict.reacted);
@@ -467,8 +556,10 @@ void main() {
       expect(report.results.single.noteKey, 'rt.note.proxyNoTraffic');
     });
 
-    test('a failed remount falls back to the user certificate and says so', () async {
-      final proxy = _FakeProxy(decrypted: <String>['GET https://api.demo.test/v1/me']);
+    test('a failed remount falls back to the user certificate and says so',
+        () async {
+      final proxy =
+          _FakeProxy(decrypted: <String>['GET https://api.demo.test/v1/me']);
       final (report, _, _) = await runProxy(
         proxy: proxy,
         answers: proxyAnswers(),
@@ -480,13 +571,20 @@ void main() {
     });
 
     test('cleanup runs even when the proxy never starts', () async {
-      final (report, runner, fake) = await runProxy(proxy: _FakeProxy(starts: false));
+      final (report, runner, fake) =
+          await runProxy(proxy: _FakeProxy(starts: false));
       final result = report.results.single;
       expect(result.verdict, Verdict.inconclusive);
       expect(result.noteKey, 'rt.note.proxyStartFailed');
-      expect(result.evidence.any((line) => line.startsWith('cleanup: clear the proxy')), isTrue);
-      expect(fake.stopped, isFalse, reason: 'nothing to stop when it never started');
-      expect(runner.commands.any((command) => command.contains('http_proxy :0')), isTrue);
+      expect(
+          result.evidence
+              .any((line) => line.startsWith('cleanup: clear the proxy')),
+          isTrue);
+      expect(fake.stopped, isFalse,
+          reason: 'nothing to stop when it never started');
+      expect(
+          runner.commands.any((command) => command.contains('http_proxy :0')),
+          isTrue);
     });
   });
 
@@ -494,36 +592,51 @@ void main() {
     test('it is skipped when --proxy-pinning was not passed', () async {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
-      final report = await RuntimeEngine(runner: runnerFor(baseAnswers()), checks: <RuntimeCheck>[ProxyPinningCheck(proxy: _FakeProxy())])
+      final report = await RuntimeEngine(
+              runner: runnerFor(baseAnswers()),
+              checks: <RuntimeCheck>[ProxyPinningCheck(proxy: _FakeProxy())])
           .run(RuntimeOptions(projectRoot: dir.path, apk: apkPath));
       expect(report.results.single.verdict, Verdict.skipped);
       expect(report.results.single.noteKey, 'rt.note.optIn');
     });
 
-    test('it is skipped, not failed, when mitmproxy is not installed', () async {
+    test('it is skipped, not failed, when mitmproxy is not installed',
+        () async {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
       final report = await RuntimeEngine(
         runner: runnerFor(baseAnswers(), failing: <String>['which mitmproxy']),
         checks: <RuntimeCheck>[ProxyPinningCheck(proxy: _FakeProxy())],
-      ).run(RuntimeOptions(projectRoot: dir.path, apk: apkPath, proxyPinning: true));
+      ).run(RuntimeOptions(
+          projectRoot: dir.path, apk: apkPath, proxyPinning: true));
       expect(report.results.single.verdict, Verdict.skipped);
       expect(report.results.single.noteKey, 'rt.note.noMitmproxy');
       expect(report.exitCode, 0);
     });
 
-    test('a TLS failure under the proxy is a reaction, and the proxy is cleared', () async {
+    test(
+        'a TLS failure under the proxy is a reaction, and the proxy is cleared',
+        () async {
       final dir = projectWithManifest();
       addTearDown(() => dir.deleteSync(recursive: true));
       final answers = baseAnswers()
         ..['which mitmproxy'] = '/usr/local/bin/mitmproxy'
-        ..['logcat'] = '12-26 14:00:00.100 4242 4242 E flutter : javax.net.ssl.SSLHandshakeException: Trust anchor for certification path not found.';
+        ..['logcat'] =
+            '12-26 14:00:00.100 4242 4242 E flutter : javax.net.ssl.SSLHandshakeException: Trust anchor for certification path not found.';
       final runner = runnerFor(answers);
-      final report = await RuntimeEngine(runner: runner, checks: <RuntimeCheck>[ProxyPinningCheck(proxy: _FakeProxy())])
-          .run(RuntimeOptions(projectRoot: dir.path, apk: apkPath, proxyPinning: true, launchTimeout: const Duration(milliseconds: 50)));
+      final report = await RuntimeEngine(
+              runner: runner,
+              checks: <RuntimeCheck>[ProxyPinningCheck(proxy: _FakeProxy())])
+          .run(RuntimeOptions(
+              projectRoot: dir.path,
+              apk: apkPath,
+              proxyPinning: true,
+              launchTimeout: const Duration(milliseconds: 50)));
       expect(report.results.single.verdict, Verdict.reacted);
       expect(report.results.single.noteKey, 'rt.note.tlsRejected');
-      expect(runner.commands.any((command) => command.contains('http_proxy :0')), isTrue);
+      expect(
+          runner.commands.any((command) => command.contains('http_proxy :0')),
+          isTrue);
     });
   });
 
@@ -534,18 +647,31 @@ void main() {
         projectRoot: 'test/fixtures/unprotected_flutter_app',
         dryRun: true,
       ));
-      expect(report.commands, isNotEmpty, reason: 'the plan is the recorded command list');
-      expect(report.commands.every((command) => command.startsWith('adb') || command.startsWith('keytool') || command.startsWith('apksigner') || command.startsWith('which')), isTrue);
+      expect(report.commands, isNotEmpty,
+          reason: 'the plan is the recorded command list');
+      expect(
+          report.commands.every((command) =>
+              command.startsWith('adb') ||
+              command.startsWith('keytool') ||
+              command.startsWith('apksigner') ||
+              command.startsWith('which')),
+          isTrue);
       expect(report.dryRun, isTrue);
-      expect(report.preflight.ok, isTrue, reason: 'a dry run must not fail preflight');
+      expect(report.preflight.ok, isTrue,
+          reason: 'a dry run must not fail preflight');
       expect(report.results, isNotEmpty);
     });
 
     test('the CLI prints the plan and exits 0 without a device', () async {
       final out = StringBuffer();
       final err = StringBuffer();
-      final code = await SecureAppCli(output: out, errorOutput: err, colorEnabled: false)
-          .run(<String>['runtime', 'test/fixtures/unprotected_flutter_app', '--dry-run']);
+      final code =
+          await SecureAppCli(output: out, errorOutput: err, colorEnabled: false)
+              .run(<String>[
+        'runtime',
+        'test/fixtures/unprotected_flutter_app',
+        '--dry-run'
+      ]);
       expect(code, 0);
       expect(out.toString(), contains('Command plan'));
       expect(out.toString(), contains('com.example.unprotected_app'));
@@ -553,13 +679,17 @@ void main() {
 
     test('the CLI refuses --check together with --dry-run', () async {
       final err = StringBuffer();
-      final code = await SecureAppCli(output: StringBuffer(), errorOutput: err, colorEnabled: false)
+      final code = await SecureAppCli(
+              output: StringBuffer(), errorOutput: err, colorEnabled: false)
           .run(<String>['runtime', '.', '--check', '--dry-run']);
       expect(code, 2);
     });
 
     test('a missing directory is a usage error', () async {
-      final code = await SecureAppCli(output: StringBuffer(), errorOutput: StringBuffer(), colorEnabled: false)
+      final code = await SecureAppCli(
+              output: StringBuffer(),
+              errorOutput: StringBuffer(),
+              colorEnabled: false)
           .run(<String>['runtime', '/definitely/not/here']);
       expect(code, 2);
     });

@@ -43,7 +43,8 @@ class FlutterGuardClient implements GuardClient {
   @override
   Future<List<IntegritySignal>> nativeIntegritySignals() async {
     try {
-      final raw = await _methods.invokeMethod<List<Object?>>('integritySignals');
+      final raw =
+          await _methods.invokeMethod<List<Object?>>('integritySignals');
       if (raw == null) return const <IntegritySignal>[];
       final signals = <IntegritySignal>[];
       for (final item in raw) {
@@ -58,16 +59,19 @@ class FlutterGuardClient implements GuardClient {
       }
       return signals;
     } on MissingPluginException catch (error) {
-      throw GuardUnavailable(error.message ?? 'the secure_app plugin is not registered');
+      throw GuardUnavailable(
+          error.message ?? 'the secure_app plugin is not registered');
     }
   }
 
   @override
   Future<void> setSecureScreen(bool enabled) async {
     try {
-      await _methods.invokeMethod<void>('setSecureScreen', <String, Object?>{'enabled': enabled});
+      await _methods.invokeMethod<void>(
+          'setSecureScreen', <String, Object?>{'enabled': enabled});
     } on MissingPluginException catch (error) {
-      throw GuardUnavailable(error.message ?? 'the secure_app plugin is not registered');
+      throw GuardUnavailable(
+          error.message ?? 'the secure_app plugin is not registered');
     }
   }
 

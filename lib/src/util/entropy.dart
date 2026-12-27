@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import '../../redact.dart';
 
-
 /// Shannon entropy in bits per character.
 double shannonEntropy(String value) {
   if (value.isEmpty) return 0;
@@ -23,12 +22,14 @@ bool hasMixedCharset(String value) {
   final hasLower = value.contains(RegExp('[a-z]'));
   final hasUpper = value.contains(RegExp('[A-Z]'));
   final hasDigit = value.contains(RegExp('[0-9]'));
-  final classes = [hasLower, hasUpper, hasDigit].where((present) => present).length;
+  final classes =
+      [hasLower, hasUpper, hasDigit].where((present) => present).length;
   return classes >= 2;
 }
 
 /// True when the string looks like a generated credential.
-bool looksHighEntropy(String value, {int minLength = 24, double threshold = 4.3}) {
+bool looksHighEntropy(String value,
+    {int minLength = 24, double threshold = 4.3}) {
   if (value.length < minLength) return false;
   if (value.contains(' ')) return false;
   if (!hasMixedCharset(value)) return false;

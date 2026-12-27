@@ -42,29 +42,36 @@ const String safeManifest = '''
 ''';
 
 void main() {
-  test('flags backup, cleartext, debuggable, exported components and implicit export', () async {
+  test(
+      'flags backup, cleartext, debuggable, exported components and implicit export',
+      () async {
     final dir = createProject(<String, String>{
       'android/app/src/main/AndroidManifest.xml': vulnerableManifest,
     });
     addTearDown(() => dir.deleteSync(recursive: true));
     final findings = await AndroidManifestCheck().run(contextFor(dir));
     final rules = findings.map((finding) => finding.ruleId).toSet();
-    expect(rules, containsAll(<String>[
-      'SA-ANDROID-ALLOW_BACKUP',
-      'SA-ANDROID-CLEARTEXT',
-      'SA-ANDROID-DEBUGGABLE',
-      'SA-ANDROID-EXPORTED',
-      'SA-ANDROID-INTENT_FILTER',
-    ]));
+    expect(
+        rules,
+        containsAll(<String>[
+          'SA-ANDROID-ALLOW_BACKUP',
+          'SA-ANDROID-CLEARTEXT',
+          'SA-ANDROID-DEBUGGABLE',
+          'SA-ANDROID-EXPORTED',
+          'SA-ANDROID-INTENT_FILTER',
+        ]));
   });
 
-  test('does not flag a launcher activity as an unpermissioned export', () async {
+  test('does not flag a launcher activity as an unpermissioned export',
+      () async {
     final dir = createProject(<String, String>{
       'android/app/src/main/AndroidManifest.xml': vulnerableManifest,
     });
     addTearDown(() => dir.deleteSync(recursive: true));
     final findings = await AndroidManifestCheck().run(contextFor(dir));
-    final exported = findings.where((finding) => finding.ruleId == 'SA-ANDROID-EXPORTED').toList();
+    final exported = findings
+        .where((finding) => finding.ruleId == 'SA-ANDROID-EXPORTED')
+        .toList();
     expect(exported, hasLength(1));
     expect(exported.single.params['name'], '.DeepLinkActivity');
   });
@@ -99,9 +106,11 @@ void main() {
     expect(findings.single.severity, Severity.high);
   });
 
-  test('a broken manifest is reported as a skipped check, not a crash', () async {
+  test('a broken manifest is reported as a skipped check, not a crash',
+      () async {
     final dir = createProject(<String, String>{
-      'android/app/src/main/AndroidManifest.xml': '<manifest><application></manifest>',
+      'android/app/src/main/AndroidManifest.xml':
+          '<manifest><application></manifest>',
     });
     addTearDown(() => dir.deleteSync(recursive: true));
     final context = contextFor(dir);
@@ -120,7 +129,8 @@ void main() {
     });
     addTearDown(() => dir.deleteSync(recursive: true));
     final findings = await AndroidManifestCheck().run(contextFor(dir));
-    expect(findings.map((finding) => finding.ruleId), contains('SA-ANDROID-BACKUP_RULES'));
+    expect(findings.map((finding) => finding.ruleId),
+        contains('SA-ANDROID-BACKUP_RULES'));
   });
 
   test('finding line numbers point at the offending attribute', () async {
@@ -129,7 +139,8 @@ void main() {
     });
     addTearDown(() => dir.deleteSync(recursive: true));
     final findings = await AndroidManifestCheck().run(contextFor(dir));
-    final cleartext = findings.firstWhere((finding) => finding.ruleId == 'SA-ANDROID-CLEARTEXT');
+    final cleartext = findings
+        .firstWhere((finding) => finding.ruleId == 'SA-ANDROID-CLEARTEXT');
     expect(cleartext.line, 4);
   });
 }

@@ -3,10 +3,14 @@ import 'package:test/test.dart';
 
 void main() {
   test('English and Arabic define the same keys', () {
-    final missingInArabic = enStrings.keys.where((key) => !arStrings.containsKey(key)).toList();
-    final missingInEnglish = arStrings.keys.where((key) => !enStrings.containsKey(key)).toList();
-    expect(missingInArabic, isEmpty, reason: 'missing in ar.dart: $missingInArabic');
-    expect(missingInEnglish, isEmpty, reason: 'missing in en.dart: $missingInEnglish');
+    final missingInArabic =
+        enStrings.keys.where((key) => !arStrings.containsKey(key)).toList();
+    final missingInEnglish =
+        arStrings.keys.where((key) => !enStrings.containsKey(key)).toList();
+    expect(missingInArabic, isEmpty,
+        reason: 'missing in ar.dart: $missingInArabic');
+    expect(missingInEnglish, isEmpty,
+        reason: 'missing in en.dart: $missingInEnglish');
   });
 
   test('no string is empty', () {
@@ -30,11 +34,16 @@ void main() {
     for (final key in enStrings.keys) {
       if (!key.endsWith('.title')) continue;
       final base = key.substring(0, key.length - '.title'.length);
-      if (base.startsWith('ui.') || base.startsWith('check.') || base.startsWith('project.') || base.startsWith('data.class.')) {
+      if (base.startsWith('ui.') ||
+          base.startsWith('check.') ||
+          base.startsWith('project.') ||
+          base.startsWith('data.class.')) {
         continue;
       }
-      expect(enStrings.containsKey('$base.why'), isTrue, reason: 'missing $base.why');
-      expect(enStrings.containsKey('$base.fix'), isTrue, reason: 'missing $base.fix');
+      expect(enStrings.containsKey('$base.why'), isTrue,
+          reason: 'missing $base.why');
+      expect(enStrings.containsKey('$base.fix'), isTrue,
+          reason: 'missing $base.fix');
     }
   });
 

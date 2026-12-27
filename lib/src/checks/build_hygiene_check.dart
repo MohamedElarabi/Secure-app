@@ -24,8 +24,10 @@ class BuildHygieneCheck extends Check {
         ProjectType.unknown,
       };
 
-  static final RegExp _flutterBuild = RegExp(r'\bflutter\s+build\s+(apk|appbundle|ipa|ios|aar)\b');
-  static final RegExp _dartDefine = RegExp(r'--dart-define[=\s]+([A-Za-z0-9_]+)=([^\s]+)');
+  static final RegExp _flutterBuild =
+      RegExp(r'\bflutter\s+build\s+(apk|appbundle|ipa|ios|aar)\b');
+  static final RegExp _dartDefine =
+      RegExp(r'--dart-define[=\s]+([A-Za-z0-9_]+)=([^\s]+)');
   static final RegExp _secretName = RegExp(
     r'(token|secret|password|passwd|api[_-]?key|apikey|credential|auth|jwt|refresh|private)',
     caseSensitive: false,
@@ -33,19 +35,36 @@ class BuildHygieneCheck extends Check {
   static final RegExp _minifyOff = RegExp(r'minifyEnabled\s*=?\s*false');
 
   static const Set<String> _scriptExtensions = <String>{
-    'yml', 'yaml', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'mk', 'gradle', 'kts',
+    'yml',
+    'yaml',
+    'sh',
+    'bash',
+    'zsh',
+    'ps1',
+    'bat',
+    'cmd',
+    'mk',
+    'gradle',
+    'kts',
   };
 
   static const Set<String> _scriptBasenames = <String>{
-    'Makefile', 'Fastfile', 'Jenkinsfile', 'bitrise.yml', 'azure-pipelines.yml',
-    'build.sh', 'release.sh', 'codemagic.yaml',
+    'Makefile',
+    'Fastfile',
+    'Jenkinsfile',
+    'bitrise.yml',
+    'azure-pipelines.yml',
+    'build.sh',
+    'release.sh',
+    'codemagic.yaml',
   };
 
   @override
   Future<List<Finding>> run(ScanContext context) async {
     final findings = <Finding>[];
     final isFlutter = context.project.type == ProjectType.flutter ||
-        context.project.type == ProjectType.unknown && context.files.any((file) => file.basename == 'pubspec.yaml');
+        context.project.type == ProjectType.unknown &&
+            context.files.any((file) => file.basename == 'pubspec.yaml');
 
     for (final file in context.files) {
       if (!_isBuildScript(file.relativePath, file.extension)) continue;

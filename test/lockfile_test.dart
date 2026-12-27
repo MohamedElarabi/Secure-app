@@ -42,7 +42,8 @@ sdks:
       // declared name was the old behaviour; the version it resolves to is a
       // commit, not a release.
       final packages = LockfileParser.pubspecLock(lock, 'pubspec.lock');
-      expect(packages.map((package) => package.name), isNot(contains('my_git_pkg')));
+      expect(packages.map((package) => package.name),
+          isNot(contains('my_git_pkg')));
     });
 
     test('returns nothing for a file that is not a lockfile', () {
@@ -66,8 +67,11 @@ sdks:
 
     test('reads v3 packages, scoped names and nested paths', () {
       final packages = LockfileParser.packageLockJson(v3, 'package-lock.json');
-      expect(packages.map((package) => package.name), containsAll(<String>['lodash', '@babel/core', 'nested']));
-      expect(packages.firstWhere((package) => package.name == 'lodash').ecosystem, 'npm');
+      expect(packages.map((package) => package.name),
+          containsAll(<String>['lodash', '@babel/core', 'nested']));
+      expect(
+          packages.firstWhere((package) => package.name == 'lodash').ecosystem,
+          'npm');
       expect(packages.any((package) => package.name == 'demo'), isFalse);
     });
 
@@ -78,11 +82,13 @@ sdks:
 }}
 ''';
       final packages = LockfileParser.packageLockJson(v1, 'package-lock.json');
-      expect(packages.map((package) => package.name), containsAll(<String>['minimist', 'deep']));
+      expect(packages.map((package) => package.name),
+          containsAll(<String>['minimist', 'deep']));
     });
 
     test('survives invalid JSON', () {
-      expect(LockfileParser.packageLockJson('{not json', 'package-lock.json'), isEmpty);
+      expect(LockfileParser.packageLockJson('{not json', 'package-lock.json'),
+          isEmpty);
     });
   });
 
@@ -99,8 +105,10 @@ lodash@^4.17.0, lodash@^4.17.15:
   version "7.1.0"
 ''';
       final packages = LockfileParser.yarnLock(lock, 'yarn.lock');
-      expect(packages.map((package) => package.name), containsAll(<String>['lodash', '@babel/core']));
-      expect(packages.firstWhere((package) => package.name == 'lodash').version, '4.17.20');
+      expect(packages.map((package) => package.name),
+          containsAll(<String>['lodash', '@babel/core']));
+      expect(packages.firstWhere((package) => package.name == 'lodash').version,
+          '4.17.20');
     });
 
     test('reads the berry format', () {
@@ -131,7 +139,8 @@ DEPENDENCIES:
   - Firebase/Core
 ''';
       final packages = LockfileParser.podfileLock(lock, 'ios/Podfile.lock');
-      expect(packages.map((package) => package.name), <String>['AFNetworking', 'Firebase', 'GoogleUtilities']);
+      expect(packages.map((package) => package.name),
+          <String>['AFNetworking', 'Firebase', 'GoogleUtilities']);
       expect(packages.first.ecosystem, 'CocoaPods');
     });
   });

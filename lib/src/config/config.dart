@@ -45,7 +45,8 @@ class MuteRule {
   bool isExpired(DateTime now) {
     final limit = until;
     if (limit == null) return false;
-    final endOfDay = DateTime(limit.year, limit.month, limit.day).add(const Duration(days: 1));
+    final endOfDay = DateTime(limit.year, limit.month, limit.day)
+        .add(const Duration(days: 1));
     return !now.isBefore(endOfDay);
   }
 
@@ -175,16 +176,19 @@ class Config {
     try {
       document = loadYaml(source);
     } on YamlException catch (error) {
-      throw ConfigException('invalid YAML: ${error.message}', sourcePath: sourcePath);
+      throw ConfigException('invalid YAML: ${error.message}',
+          sourcePath: sourcePath);
     }
     if (document == null) return Config.defaults();
     if (document is! YamlMap) {
-      throw ConfigException('the config file must be a YAML map', sourcePath: sourcePath);
+      throw ConfigException('the config file must be a YAML map',
+          sourcePath: sourcePath);
     }
 
     final version = document['version'] ?? 1;
     if (version is! int || version != 1) {
-      throw ConfigException('unsupported config version: $version (expected 1)', sourcePath: sourcePath);
+      throw ConfigException('unsupported config version: $version (expected 1)',
+          sourcePath: sourcePath);
     }
 
     Severity? failOn = Severity.high;
@@ -212,18 +216,22 @@ class Config {
       }
       for (final entry in rawMute) {
         if (entry is! YamlMap) {
-          throw ConfigException('each mute entry must be a map with a rule key', sourcePath: sourcePath);
+          throw ConfigException('each mute entry must be a map with a rule key',
+              sourcePath: sourcePath);
         }
         final rule = entry['rule']?.toString();
         if (rule == null || rule.isEmpty) {
-          throw ConfigException('each mute entry needs a rule id', sourcePath: sourcePath);
+          throw ConfigException('each mute entry needs a rule id',
+              sourcePath: sourcePath);
         }
         DateTime? until;
         final rawUntil = entry['until'];
         if (rawUntil != null) {
           until = _parseDate(rawUntil.toString());
           if (until == null) {
-            throw ConfigException('mute until must be a date like 2026-06-30 (got "$rawUntil")', sourcePath: sourcePath);
+            throw ConfigException(
+                'mute until must be a date like 2026-06-30 (got "$rawUntil")',
+                sourcePath: sourcePath);
           }
         }
         mutes.add(MuteRule(
@@ -240,28 +248,36 @@ class Config {
     final rawDataClasses = document['data_classes'];
     if (rawDataClasses != null) {
       if (rawDataClasses is! YamlMap) {
-        throw ConfigException('data_classes must be a map with add and disable lists', sourcePath: sourcePath);
+        throw ConfigException(
+            'data_classes must be a map with add and disable lists',
+            sourcePath: sourcePath);
       }
       final add = rawDataClasses['add'];
       if (add != null) {
         if (add is! YamlList) {
-          throw ConfigException('data_classes.add must be a list', sourcePath: sourcePath);
+          throw ConfigException('data_classes.add must be a list',
+              sourcePath: sourcePath);
         }
         for (final entry in add) {
           if (entry is! YamlMap) {
-            throw ConfigException('each data_classes.add entry must be a map', sourcePath: sourcePath);
+            throw ConfigException('each data_classes.add entry must be a map',
+                sourcePath: sourcePath);
           }
           final id = entry['id']?.toString();
           final names = _stringList(entry['names']);
           if (id == null || id.isEmpty || names.isEmpty) {
-            throw ConfigException('each data_classes.add entry needs an id and a names list', sourcePath: sourcePath);
+            throw ConfigException(
+                'each data_classes.add entry needs an id and a names list',
+                sourcePath: sourcePath);
           }
           final pattern = entry['regex']?.toString();
           if (pattern != null) {
             try {
               RegExp(pattern);
             } on FormatException catch (error) {
-              throw ConfigException('data class "$id" has an invalid regex: ${error.message}', sourcePath: sourcePath);
+              throw ConfigException(
+                  'data class "$id" has an invalid regex: ${error.message}',
+                  sourcePath: sourcePath);
             }
           }
           extraDataClasses.add(DataClassSpec(
@@ -278,7 +294,8 @@ class Config {
 
     final offline = document['offline'];
     if (offline != null && offline is! bool) {
-      throw ConfigException('offline must be true or false', sourcePath: sourcePath);
+      throw ConfigException('offline must be true or false',
+          sourcePath: sourcePath);
     }
 
     var staleAfterMonths = 24;
@@ -286,7 +303,9 @@ class Config {
     if (rawStale != null) {
       final parsed = int.tryParse(rawStale.toString());
       if (parsed == null || parsed < 1) {
-        throw ConfigException('stale_after_months must be a positive number of months', sourcePath: sourcePath);
+        throw ConfigException(
+            'stale_after_months must be a positive number of months',
+            sourcePath: sourcePath);
       }
       staleAfterMonths = parsed;
     }
@@ -323,9 +342,17 @@ class Config {
         final host = key.toString().trim();
         if (host.isEmpty) return;
         if (value is YamlList || value is List) {
-          pins[host] = (value as List).map((item) => item.toString().trim()).where((item) => item.isNotEmpty).toList();
+          pins[host] = (value as List)
+              .map((item) => item.toString().trim())
+              .where((item) => item.isNotEmpty)
+              .toList();
         } else {
-          pins[host] = value.toString().split(',').map((item) => item.trim()).where((item) => item.isNotEmpty).toList();
+          pins[host] = value
+              .toString()
+              .split(',')
+              .map((item) => item.trim())
+              .where((item) => item.isNotEmpty)
+              .toList();
         }
       });
       return pins;
@@ -334,13 +361,15 @@ class Config {
       for (final item in raw as List) {
         final parsed = parsePinArgument(item.toString());
         if (parsed == null) {
-          throw ConfigException('pins entries look like host=PIN[,PIN]', sourcePath: sourcePath);
+          throw ConfigException('pins entries look like host=PIN[,PIN]',
+              sourcePath: sourcePath);
         }
         pins.putIfAbsent(parsed.$1, () => <String>[]).addAll(parsed.$2);
       }
       return pins;
     }
-    throw ConfigException('pins must be a list or a map', sourcePath: sourcePath);
+    throw ConfigException('pins must be a list or a map',
+        sourcePath: sourcePath);
   }
 
   /// Parses `host=PIN[,PIN]`, the shape `--pin` takes.

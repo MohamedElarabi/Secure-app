@@ -25,8 +25,10 @@ class HtmlReporter implements Reporter {
     buffer.writeln('<html lang="en" dir="ltr" data-lang="en">');
     buffer.writeln('<head>');
     buffer.writeln('<meta charset="utf-8">');
-    buffer.writeln('<meta name="viewport" content="width=device-width, initial-scale=1">');
-    buffer.writeln('<title>${_e(_en.t('ui.report.title'))} · secure_app</title>');
+    buffer.writeln(
+        '<meta name="viewport" content="width=device-width, initial-scale=1">');
+    buffer
+        .writeln('<title>${_e(_en.t('ui.report.title'))} · secure_app</title>');
     buffer.writeln('<style>$_css</style>');
     buffer.writeln('</head>');
     buffer.writeln('<body>');
@@ -47,9 +49,11 @@ class HtmlReporter implements Reporter {
 
   void _writeHeader(StringBuffer buffer, ScanResult result) {
     buffer.writeln('<header class="topbar">');
-    buffer.writeln('<div class="brand">secure_app <span class="version">$version</span></div>');
+    buffer.writeln(
+        '<div class="brand">secure_app <span class="version">$version</span></div>');
     buffer.writeln('<div class="switch" role="group" aria-label="Language">');
-    buffer.writeln('<button type="button" data-set-lang="en" class="active">English</button>');
+    buffer.writeln(
+        '<button type="button" data-set-lang="en" class="active">English</button>');
     buffer.writeln('<button type="button" data-set-lang="ar">العربية</button>');
     buffer.writeln('</div>');
     buffer.writeln('</header>');
@@ -57,28 +61,35 @@ class HtmlReporter implements Reporter {
     buffer.writeln('<h1>${_bi('ui.report.title')}</h1>');
     buffer.writeln('<p class="subtitle">${_bi('ui.report.subtitle')}</p>');
     buffer.writeln('<dl class="meta">');
-    buffer.writeln(_metaRow('ui.report.root', '<bdi dir="ltr">${_e(result.rootPath)}</bdi>'));
-    buffer.writeln(_metaRow('ui.report.projectType', _bi(result.projectTypeKey)));
-    buffer.writeln(_metaRow('ui.report.generated', _e(result.finishedAt.toLocal().toString().split('.').first)));
+    buffer.writeln(_metaRow(
+        'ui.report.root', '<bdi dir="ltr">${_e(result.rootPath)}</bdi>'));
+    buffer
+        .writeln(_metaRow('ui.report.projectType', _bi(result.projectTypeKey)));
+    buffer.writeln(_metaRow('ui.report.generated',
+        _e(result.finishedAt.toLocal().toString().split('.').first)));
     buffer.writeln('</dl>');
   }
 
   void _writeSummary(StringBuffer buffer, ScanResult result) {
     final counts = result.countsBySeverity;
     buffer.writeln('<section class="cards">');
-    buffer.writeln('<div class="card total"><span class="num">${result.total}</span>'
+    buffer.writeln(
+        '<div class="card total"><span class="num">${result.total}</span>'
         '<span class="label">${_bi('ui.summary.total')}</span></div>');
     for (final severity in Severity.values.reversed) {
       final count = counts[severity.id] ?? 0;
       if (count == 0) continue;
-      buffer.writeln('<div class="card sev-${severity.id}"><span class="num">$count</span>'
+      buffer.writeln(
+          '<div class="card sev-${severity.id}"><span class="num">$count</span>'
           '<span class="label">${_bi('ui.severity.${severity.id}')}</span></div>');
     }
-    buffer.writeln('<div class="card muted"><span class="num">${result.muted.length}</span>'
+    buffer.writeln(
+        '<div class="card muted"><span class="num">${result.muted.length}</span>'
         '<span class="label">${_bi('ui.summary.muted')}</span></div>');
     buffer.writeln('</section>');
 
-    final verdict = result.shouldFail ? 'ui.summary.failed' : 'ui.summary.passed';
+    final verdict =
+        result.shouldFail ? 'ui.summary.failed' : 'ui.summary.passed';
     buffer.writeln('<p class="verdict ${result.shouldFail ? 'fail' : 'pass'}">'
         '${_bi('ui.summary.result')}: ${_bi(verdict)}'
         '${result.failOn == null ? '' : ' · ${_bi('ui.summary.failOn')} ${_bi('ui.severity.${result.failOn!.id}')}'}'
@@ -96,11 +107,13 @@ class HtmlReporter implements Reporter {
     for (final finding in result.problems) {
       buffer.writeln('<article class="finding sev-${finding.severity.id}">');
       buffer.writeln('<div class="chips">');
-      buffer.writeln('<span class="chip severity">${_bi('ui.severity.${finding.severity.id}')}</span>');
+      buffer.writeln(
+          '<span class="chip severity">${_bi('ui.severity.${finding.severity.id}')}</span>');
       buffer.writeln('<span class="chip mono">${_e(finding.checkId)}</span>');
       buffer.writeln('<span class="chip mono">${_e(finding.masvs)}</span>');
       if (finding.file != null) {
-        buffer.writeln('<span class="chip mono loc" dir="ltr">${_e(finding.location)}</span>');
+        buffer.writeln(
+            '<span class="chip mono loc" dir="ltr">${_e(finding.location)}</span>');
       }
       buffer.writeln('</div>');
       buffer.writeln('<h3>${_biMessage(finding, 'title')}</h3>');
@@ -108,7 +121,8 @@ class HtmlReporter implements Reporter {
       buffer.writeln(_block('ui.report.fix', _biMessage(finding, 'fix')));
       final evidence = finding.evidence;
       if (evidence != null && evidence.isNotEmpty) {
-        buffer.writeln('<div class="block evidence"><h4>${_bi('ui.report.evidence')}</h4>'
+        buffer.writeln(
+            '<div class="block evidence"><h4>${_bi('ui.report.evidence')}</h4>'
             '<pre dir="ltr">${_e(evidence)}</pre></div>');
       }
       final reference = finding.referenceUrl;
@@ -124,7 +138,8 @@ class HtmlReporter implements Reporter {
   void _writeMuted(StringBuffer buffer, ScanResult result) {
     if (result.muted.isEmpty) return;
     buffer.writeln('<section class="muted">');
-    buffer.writeln('<h2>${_bi('ui.report.mutedTitle')} (${result.muted.length})</h2>');
+    buffer.writeln(
+        '<h2>${_bi('ui.report.mutedTitle')} (${result.muted.length})</h2>');
     buffer.writeln('<table><thead><tr>'
         '<th>${_bi('ui.report.rule')}</th>'
         '<th>${_bi('ui.report.location')}</th>'
@@ -144,7 +159,8 @@ class HtmlReporter implements Reporter {
   void _writeSkipped(StringBuffer buffer, ScanResult result) {
     if (result.skipped.isEmpty) return;
     buffer.writeln('<section class="skipped">');
-    buffer.writeln('<h2>${_bi('ui.report.skippedTitle')} (${result.skipped.length})</h2>');
+    buffer.writeln(
+        '<h2>${_bi('ui.report.skippedTitle')} (${result.skipped.length})</h2>');
     buffer.writeln('<ul>');
     for (final skipped in result.skipped) {
       final params = <String, String>{
@@ -167,7 +183,8 @@ class HtmlReporter implements Reporter {
     if (result.checksRun.isEmpty) return;
     buffer.writeln('<section class="checks">');
     buffer.writeln('<h2>${_bi('ui.report.checksList')}</h2>');
-    buffer.writeln('<p class="mono">${result.checksRun.map(_e).join(' · ')}</p>');
+    buffer
+        .writeln('<p class="mono">${result.checksRun.map(_e).join(' · ')}</p>');
     buffer.writeln('</section>');
   }
 

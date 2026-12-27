@@ -30,7 +30,8 @@ abstract class Mask {
   /// Keeps a short head and tail, the shape the scanner uses for evidence: it
   /// is enough to recognise which secret a finding is about, and never enough
   /// to use it.
-  static Mask keepEnds({int prefix = 4, int suffix = 4}) => _KeepEndsMask(prefix, suffix);
+  static Mask keepEnds({int prefix = 4, int suffix = 4}) =>
+      _KeepEndsMask(prefix, suffix);
 }
 
 class _FullMask extends Mask {
@@ -81,7 +82,8 @@ class Redactor {
     Mask? mask,
     this.maskPatterns = true,
   })  : _keys = <String>{
-          for (final key in sensitiveKeys ?? defaultSensitiveKeys) _normalizeKey(key),
+          for (final key in sensitiveKeys ?? defaultSensitiveKeys)
+            _normalizeKey(key),
         },
         mask = mask ?? Mask.full;
 
@@ -130,7 +132,9 @@ class Redactor {
     if (normalized.isEmpty) return false;
     if (_keys.contains(normalized)) return true;
     for (final known in _keys) {
-      if (normalized.endsWith(known) || normalized.startsWith(known)) return true;
+      if (normalized.endsWith(known) || normalized.startsWith(known)) {
+        return true;
+      }
     }
     return false;
   }
@@ -146,7 +150,10 @@ class Redactor {
     });
     final userInfo = uri.userInfo.isEmpty
         ? uri.userInfo
-        : uri.userInfo.split(':').map((part) => part.isEmpty ? part : mask.apply(part)).join(':');
+        : uri.userInfo
+            .split(':')
+            .map((part) => part.isEmpty ? part : mask.apply(part))
+            .join(':');
     final path = maskPatterns ? redactText(uri.path) : uri.path;
     return Uri(
       scheme: uri.scheme,
@@ -160,9 +167,12 @@ class Redactor {
   }
 
   /// Redacts the values of sensitive headers, whatever the header case.
-  Map<String, String> redactHeaders(Map<String, String> headers) => <String, String>{
+  Map<String, String> redactHeaders(Map<String, String> headers) =>
+      <String, String>{
         for (final entry in headers.entries)
-          entry.key: isSensitiveKey(entry.key) ? mask.apply(entry.value) : redactText(entry.value),
+          entry.key: isSensitiveKey(entry.key)
+              ? mask.apply(entry.value)
+              : redactText(entry.value),
       };
 
   /// Redacts a request or response body: JSON, form encoded, or plain text.
@@ -193,7 +203,8 @@ class Redactor {
       }
       final key = pair.substring(0, index);
       final value = Uri.decodeQueryComponent(pair.substring(index + 1));
-      out.add('$key=${isSensitiveKey(key) ? mask.apply(value) : redactText(value)}');
+      out.add(
+          '$key=${isSensitiveKey(key) ? mask.apply(value) : redactText(value)}');
     }
     return out.join('&');
   }
@@ -207,7 +218,8 @@ class Redactor {
     if (value is Map) {
       return <String, Object?>{
         for (final entry in value.entries)
-          entry.key.toString(): redactValue(entry.value, key: entry.key.toString()),
+          entry.key.toString():
+              redactValue(entry.value, key: entry.key.toString()),
       };
     }
     if (value is List) {
@@ -224,7 +236,9 @@ class Redactor {
     for (final pattern in _patterns) {
       out = out.replaceAllMapped(pattern.pattern, (match) {
         final value = match.group(0)!;
-        if (pattern.validator != null && !pattern.validator!(value)) return value;
+        if (pattern.validator != null && !pattern.validator!(value)) {
+          return value;
+        }
         return mask.apply(value);
       });
     }
@@ -295,7 +309,8 @@ class Redactor {
     return RegExp(r'^[^=&]+=[^&]*(&[^=&]+=[^&]*)*$').hasMatch(text);
   }
 
-  static String _normalizeKey(String key) => key.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  static String _normalizeKey(String key) =>
+      key.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 }
 
 /// One value a pattern recognised: which rule matched, and where.
@@ -329,17 +344,21 @@ class _Pattern {
 final List<_Pattern> _patterns = <_Pattern>[
   _Pattern(
     'private key',
-    RegExp(r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----'),
+    RegExp(
+        r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----'),
   ),
-  _Pattern('jwt', RegExp(r'eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}')),
+  _Pattern('jwt',
+      RegExp(r'eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}')),
   _Pattern('aws key', RegExp(r'\b(?:AKIA|ASIA)[0-9A-Z]{16}\b')),
-  _Pattern('stripe key', RegExp(r'\b(?:sk|pk|rk)_(?:live|test)_[0-9A-Za-z]{8,}\b')),
+  _Pattern(
+      'stripe key', RegExp(r'\b(?:sk|pk|rk)_(?:live|test)_[0-9A-Za-z]{8,}\b')),
   _Pattern('openai key', RegExp(r'\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b')),
   _Pattern('github token', RegExp(r'\bgh[pousr]_[0-9A-Za-z]{20,}\b')),
   _Pattern('slack token', RegExp(r'\bxox[abprs]-[0-9A-Za-z-]{10,}\b')),
   _Pattern('google api key', RegExp(r'\bAIza[0-9A-Za-z_-]{20,}\b')),
   _Pattern('gitlab token', RegExp(r'\bglpat-[0-9A-Za-z_-]{20,}\b')),
-  _Pattern('sendgrid key', RegExp(r'\bSG\.[0-9A-Za-z_-]{16,}\.[0-9A-Za-z_-]{16,}\b')),
+  _Pattern('sendgrid key',
+      RegExp(r'\bSG\.[0-9A-Za-z_-]{16,}\.[0-9A-Za-z_-]{16,}\b')),
   _Pattern('npm token', RegExp(r'\bnpm_[0-9A-Za-z]{36}\b')),
   _Pattern('shopify token', RegExp(r'\bshpat_[a-fA-F0-9]{32}\b')),
   _Pattern('bearer token', RegExp(r'(?<=Bearer )[A-Za-z0-9._~+/=-]{8,}')),
@@ -357,12 +376,15 @@ final List<_Pattern> _patterns = <_Pattern>[
     RegExp(r'\b[23][0-9]{13}\b'),
     validator: Redactor.looksEgyptianNationalId,
   ),
-  _Pattern('phone', RegExp(r'(?<![0-9])(?:\+20|0020|0)1[0125][0-9]{8}(?![0-9])')),
+  _Pattern(
+      'phone', RegExp(r'(?<![0-9])(?:\+20|0020|0)1[0125][0-9]{8}(?![0-9])')),
   // International form: a plus, then 8 to 15 digits with the separators a
   // number is usually printed with. Parentheses, dots and hyphens are allowed
   // between digits but a newline is not, so one log line cannot swallow the next.
-  _Pattern('phone', RegExp(r'(?<![0-9A-Za-z])\+(?:[ ().-]{0,2}[0-9]){8,15}(?![0-9])')),
-  _Pattern('email', RegExp(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+')),
+  _Pattern('phone',
+      RegExp(r'(?<![0-9A-Za-z])\+(?:[ ().-]{0,2}[0-9]){8,15}(?![0-9])')),
+  _Pattern(
+      'email', RegExp(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+')),
   // key=value inside free text, which is how a log line usually leaks: the
   // value is masked and the key stays readable.
   _Pattern(

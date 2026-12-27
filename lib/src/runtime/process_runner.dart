@@ -166,7 +166,8 @@ class ScriptedProcessRunner implements ProcessRunner {
   }
 
   /// Convenience for tests: a result with this stdout and exit code.
-  static ProcResult out(String stdout, {int exitCode = 0, List<int>? bytes}) => ProcResult(
+  static ProcResult out(String stdout, {int exitCode = 0, List<int>? bytes}) =>
+      ProcResult(
         executable: 'fake',
         args: const <String>[],
         exitCode: exitCode,

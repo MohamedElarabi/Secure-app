@@ -24,7 +24,8 @@ class ScanEngine {
 
     for (final check in checks) {
       if (config.isCheckDisabled(check.id)) {
-        skipped.add(SkippedCheck(checkId: check.id, reasonKey: 'skip.checkDisabled'));
+        skipped.add(
+            SkippedCheck(checkId: check.id, reasonKey: 'skip.checkDisabled'));
         continue;
       }
       if (!check.supports(context.project.type)) {
@@ -58,7 +59,8 @@ class ScanEngine {
       final mute = config.muteFor(finding.ruleId, finding.file);
       if (mute != null) {
         if (!mute.isExpired(context.now)) {
-          muted.add(MutedFinding(finding: finding, until: mute.until, reason: mute.reason));
+          muted.add(MutedFinding(
+              finding: finding, until: mute.until, reason: mute.reason));
           continue;
         }
         kept.add(Finding(
@@ -93,7 +95,8 @@ class ScanEngine {
       failOn: config.failOn,
       projectTypeKey: context.project.type.labelKey,
       projectEvidence: context.project.evidence,
-      protectionStatus: List<ProtectionStatus>.unmodifiable(context.protectionStatus),
+      protectionStatus:
+          List<ProtectionStatus>.unmodifiable(context.protectionStatus),
     );
   }
 
@@ -101,7 +104,8 @@ class ScanEngine {
     final seen = <String>{};
     final out = <Finding>[];
     for (final finding in findings) {
-      final key = '${finding.ruleId}|${finding.file ?? ''}|${finding.line ?? 0}|'
+      final key =
+          '${finding.ruleId}|${finding.file ?? ''}|${finding.line ?? 0}|'
           '${finding.params.entries.map((entry) => '${entry.key}=${entry.value}').join(',')}';
       if (seen.add(key)) out.add(finding);
     }
@@ -118,7 +122,8 @@ class ScanEngine {
     final groups = <String, List<Finding>>{};
     final order = <String>[];
     for (final finding in findings) {
-      final key = '${finding.ruleId}|${finding.file ?? ''}|${finding.evidence ?? ''}';
+      final key =
+          '${finding.ruleId}|${finding.file ?? ''}|${finding.evidence ?? ''}';
       final group = groups.putIfAbsent(key, () {
         order.add(key);
         return <Finding>[];
@@ -134,7 +139,11 @@ class ScanEngine {
         continue;
       }
       final first = group.first;
-      final lines = <int>{for (final finding in group) if (finding.line != null) finding.line!}.toList()..sort();
+      final lines = <int>{
+        for (final finding in group)
+          if (finding.line != null) finding.line!
+      }.toList()
+        ..sort();
       out.add(Finding(
         checkId: first.checkId,
         ruleId: first.ruleId,

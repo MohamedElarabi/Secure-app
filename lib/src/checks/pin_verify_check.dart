@@ -29,7 +29,8 @@ class PinVerifyCheck extends Check {
   String get id => 'SA-PIN';
 
   @override
-  List<String> get ruleIds => const <String>['SA-PIN-MISMATCH', 'SA-PIN-NOT_CHECKED'];
+  List<String> get ruleIds =>
+      const <String>['SA-PIN-MISMATCH', 'SA-PIN-NOT_CHECKED'];
 
   static const Map<String, Severity> severities = <String, Severity>{
     'SA-PIN-MISMATCH': Severity.critical,
@@ -138,7 +139,8 @@ class PinVerifyCheck extends Check {
     return findings;
   }
 
-  Future<List<Finding>> _verify(ScanContext context, TlsProbe probe, PinTarget target) async {
+  Future<List<Finding>> _verify(
+      ScanContext context, TlsProbe probe, PinTarget target) async {
     final chain = await _fetch(probe, target);
     if (!chain.ok) {
       _inconclusive(
@@ -213,7 +215,8 @@ class PinVerifyCheck extends Check {
     ];
   }
 
-  void _inconclusive(ScanContext context, String file, int? line, String reason) {
+  void _inconclusive(
+      ScanContext context, String file, int? line, String reason) {
     context.protection(ProtectionStatus(
       area: 'pinning.live',
       detected: false,
@@ -248,7 +251,12 @@ class PinVerifyCheck extends Check {
     for (final pin in target.pins) {
       if (pin.mode != PinDigestMode.unknown) modes.add(pin.mode);
     }
-    if (modes.isEmpty) return const <PinDigestMode>[PinDigestMode.spki, PinDigestMode.certificate];
+    if (modes.isEmpty) {
+      return const <PinDigestMode>[
+        PinDigestMode.spki,
+        PinDigestMode.certificate
+      ];
+    }
     return modes.toList();
   }
 
@@ -275,7 +283,8 @@ class PinVerifyCheck extends Check {
           final matched = switch (mode) {
             PinDigestMode.spki => spki.contains(pin.value),
             PinDigestMode.certificate => whole.contains(pin.value),
-            PinDigestMode.unknown => spki.contains(pin.value) || whole.contains(pin.value),
+            PinDigestMode.unknown =>
+              spki.contains(pin.value) || whole.contains(pin.value),
           };
           if (!matched) continue;
           final where = index == 0 ? 'leaf' : 'certificate $index of the chain';
@@ -295,13 +304,29 @@ class PinVerifyCheck extends Check {
     final url = RegExp(r'''https?://([A-Za-z0-9.-]+\.[A-Za-z]{2,})''');
     for (final file in context.files) {
       if (!file.isText) continue;
-      if (!const <String>['dart', 'kt', 'java', 'swift', 'js', 'ts', 'xml', 'json', 'yaml'].contains(file.extension)) {
+      if (!const <String>[
+        'dart',
+        'kt',
+        'java',
+        'swift',
+        'js',
+        'ts',
+        'xml',
+        'json',
+        'yaml'
+      ].contains(file.extension)) {
         continue;
       }
       for (final match in url.allMatches(file.text)) {
         final host = match.group(1)!.toLowerCase();
-        if (host == 'localhost' || host == '127.0.0.1' || host == '10.0.2.2') continue;
-        if (host.endsWith('.googleapis.com') || host == 'pub.dev' || host == 'github.com') continue;
+        if (host == 'localhost' || host == '127.0.0.1' || host == '10.0.2.2') {
+          continue;
+        }
+        if (host.endsWith('.googleapis.com') ||
+            host == 'pub.dev' ||
+            host == 'github.com') {
+          continue;
+        }
         if (hosts.contains(host)) continue;
         hosts.add(host);
         if (hosts.length >= 5) return hosts;

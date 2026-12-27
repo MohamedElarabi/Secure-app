@@ -44,7 +44,8 @@ class FakeOsvClient implements OsvClient {
   final List<String> queriedNames = <String>[];
 
   @override
-  Future<Map<String, List<OsvVulnerability>>> queryBatch(List<ResolvedPackage> packages) async {
+  Future<Map<String, List<OsvVulnerability>>> queryBatch(
+      List<ResolvedPackage> packages) async {
     calls++;
     queriedNames.addAll(packages.map((package) => package.name));
     final result = <String, List<OsvVulnerability>>{};
@@ -81,7 +82,8 @@ class FakeReleaseClient implements ReleaseClient {
 
 /// A check that returns whatever it was given, for engine tests.
 class FakeCheck extends Check {
-  FakeCheck(this.id, this.findings, {this.supported = const <ProjectType>{ProjectType.flutter}});
+  FakeCheck(this.id, this.findings,
+      {this.supported = const <ProjectType>{ProjectType.flutter}});
 
   @override
   final String id;
@@ -90,7 +92,8 @@ class FakeCheck extends Check {
   final Set<ProjectType> supported;
 
   @override
-  List<String> get ruleIds => findings.map((finding) => finding.ruleId).toSet().toList();
+  List<String> get ruleIds =>
+      findings.map((finding) => finding.ruleId).toSet().toList();
 
   @override
   Set<ProjectType> get supportedTypes => supported;

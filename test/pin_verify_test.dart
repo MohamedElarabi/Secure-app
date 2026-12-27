@@ -26,11 +26,17 @@ const String androidConfig = '''<?xml version="1.0" encoding="utf-8"?>
 
 /// Returns fixed chains per host, or a failure, without touching the network.
 class FakeTlsProbe implements TlsProbe {
-  FakeTlsProbe({this.chains = const <String, List<List<int>>>{}, this.error, this.complete = true});
+  FakeTlsProbe(
+      {this.chains = const <String, List<List<int>>>{},
+      this.error,
+      this.complete = true});
 
   FakeTlsProbe.withLeaf()
       : chains = <String, List<List<int>>>{
-          'api.demo.test': <List<int>>[derOf(leafDerBase64), derOf(interDerBase64)],
+          'api.demo.test': <List<int>>[
+            derOf(leafDerBase64),
+            derOf(interDerBase64)
+          ],
         },
         error = null,
         complete = true;
@@ -50,7 +56,8 @@ class FakeTlsProbe implements TlsProbe {
   Future<TlsChain> fetch(String host, int port) async {
     requested.add('$host:$port');
     if (error != null) return TlsChain.failed(error);
-    return TlsChain(certificates: chains[host] ?? const <List<int>>[], complete: complete);
+    return TlsChain(
+        certificates: chains[host] ?? const <List<int>>[], complete: complete);
   }
 }
 
@@ -70,7 +77,9 @@ Future<ScanResult> runPinCheck(
   addTearDown(() => dir.deleteSync(recursive: true));
   final config = Config.parse('offline: $offline\n').copyWith(pins: pins);
   final context = contextFor(dir, config: config);
-  return ScanEngine(config: config, checks: <Check>[PinVerifyCheck(probe: probe)]).scan(context);
+  return ScanEngine(
+      config: config,
+      checks: <Check>[PinVerifyCheck(probe: probe)]).scan(context);
 }
 
 Map<String, String> androidWith(String pin) => <String, String>{
@@ -78,7 +87,9 @@ Map<String, String> androidWith(String pin) => <String, String>{
           androidConfig.replaceFirst('LEAF_SPKI', pin),
     };
 
-String dartWith({required String host, required List<String> pins, String? hashing}) => '''
+String dartWith(
+        {required String host, required List<String> pins, String? hashing}) =>
+    '''
 const String apiBase = 'https://$host';
 
 ${hashing ?? ''}
@@ -94,18 +105,21 @@ void main() {
     test('a real certificate yields the SPKI digest openssl computes', () {
       expect(spkiSha256Base64(derOf(leafDerBase64)), leafSpkiSha256);
       expect(spkiSha256Base64(derOf(interDerBase64)), interSpkiSha256);
-      expect(certificateSha256Base64(derOf(leafDerBase64)), leafCertificateSha256);
+      expect(
+          certificateSha256Base64(derOf(leafDerBase64)), leafCertificateSha256);
       expect(leafCertificateSha256, isNot(leafSpkiSha256));
     });
 
     test('a blob that is not a certificate is rejected', () {
-      expect(() => certificateSpki(utf8.encode('not a certificate')), throwsA(isA<DerFormatException>()));
+      expect(() => certificateSpki(utf8.encode('not a certificate')),
+          throwsA(isA<DerFormatException>()));
     });
   });
 
   group('pin shapes', () {
     Future<List<PinTarget>> targetsOf(Map<String, String> files) async {
-      final dir = createProject(<String, String>{'pubspec.yaml': pubspec, ...files});
+      final dir =
+          createProject(<String, String>{'pubspec.yaml': pubspec, ...files});
       addTearDown(() => dir.deleteSync(recursive: true));
       return PinExtractor.extract(contextFor(dir).files).targets;
     }
@@ -145,10 +159,12 @@ void main() {
 
     test('Dart sha256/ literal', () async {
       final targets = await targetsOf(<String, String>{
-        'lib/pins.dart': dartWith(host: 'api.demo.test', pins: <String>['sha256/$leafSpkiSha256']),
+        'lib/pins.dart': dartWith(
+            host: 'api.demo.test', pins: <String>['sha256/$leafSpkiSha256']),
       });
       expect(targets.single.host, 'api.demo.test');
-      expect(targets.single.pins.single.value, normalizePinValue(leafSpkiSha256));
+      expect(
+          targets.single.pins.single.value, normalizePinValue(leafSpkiSha256));
     });
 
     test('bare uppercase hex', () async {
@@ -162,7 +178,8 @@ void main() {
     test('colon separated hex', () async {
       final hex = spkiSha256Hex(derOf(leafDerBase64));
       final colon = <String>[
-        for (var index = 0; index < hex.length; index += 2) hex.substring(index, index + 2),
+        for (var index = 0; index < hex.length; index += 2)
+          hex.substring(index, index + 2),
       ].join(':').toUpperCase();
       final targets = await targetsOf(<String, String>{
         'lib/pins.dart': dartWith(host: 'api.demo.test', pins: <String>[colon]),
@@ -195,7 +212,8 @@ final pins = <String, List<String>>{
 final pinner = CertificatePinner(certificatePins: pins);
 ''',
       });
-      expect(targets.map((target) => target.host).toSet(), <String>{'api.demo.test', 'cdn.demo.test'});
+      expect(targets.map((target) => target.host).toSet(),
+          <String>{'api.demo.test', 'cdn.demo.test'});
     });
 
     test('a JSON config file keyed by host', () async {
@@ -210,12 +228,14 @@ final pinner = CertificatePinner(certificatePins: pins);
 ''',
       });
       expect(targets.single.host, 'api.demo.test');
-      expect(targets.single.pins.single.value, normalizePinValue(leafSpkiSha256));
+      expect(
+          targets.single.pins.single.value, normalizePinValue(leafSpkiSha256));
     });
 
     test('an env file with a host and a pin', () async {
       final targets = await targetsOf(<String, String>{
-        'config/production.env': 'API_HOST=api.demo.test\nAPI_PIN_SHA256=$leafSpkiSha256\n',
+        'config/production.env':
+            'API_HOST=api.demo.test\nAPI_PIN_SHA256=$leafSpkiSha256\n',
       });
       expect(targets.single.host, 'api.demo.test');
       expect(targets.single.pins, hasLength(1));
@@ -259,12 +279,15 @@ final pinner = CertificatePinner(pins: AppConfig().configuredApp.fingerPrint.val
 
   group('digest modes', () {
     test('an SPKI pin matches, and the evidence names the mode', () async {
-      final result = await runPinCheck(FakeTlsProbe.withLeaf(), files: androidWith(leafSpkiSha256));
+      final result = await runPinCheck(FakeTlsProbe.withLeaf(),
+          files: androidWith(leafSpkiSha256));
       expect(result.findings, isEmpty);
-      expect(result.protectionStatus.single.evidence, contains('SubjectPublicKeyInfo'));
+      expect(result.protectionStatus.single.evidence,
+          contains('SubjectPublicKeyInfo'));
     });
 
-    test('a whole-certificate pin matches when the code hashes the DER', () async {
+    test('a whole-certificate pin matches when the code hashes the DER',
+        () async {
       final result = await runPinCheck(
         FakeTlsProbe.withLeaf(),
         files: <String, String>{
@@ -276,10 +299,12 @@ final pinner = CertificatePinner(pins: AppConfig().configuredApp.fingerPrint.val
         },
       );
       expect(result.findings, isEmpty);
-      expect(result.protectionStatus.single.evidence, contains('whole certificate'));
+      expect(result.protectionStatus.single.evidence,
+          contains('whole certificate'));
     });
 
-    test('an SPKI pin against certificate-hashing code is a real mismatch', () async {
+    test('an SPKI pin against certificate-hashing code is a real mismatch',
+        () async {
       final result = await runPinCheck(
         FakeTlsProbe.withLeaf(),
         files: <String, String>{
@@ -294,7 +319,8 @@ final pinner = CertificatePinner(pins: AppConfig().configuredApp.fingerPrint.val
       expect(result.findings.single.severity, Severity.critical);
     });
 
-    test('when the mode is unknown both are tried, and the match says which', () async {
+    test('when the mode is unknown both are tried, and the match says which',
+        () async {
       final result = await runPinCheck(
         FakeTlsProbe.withLeaf(),
         files: <String, String>{
@@ -303,11 +329,13 @@ final pinner = CertificatePinner(pins: AppConfig().configuredApp.fingerPrint.val
         },
       );
       expect(result.findings, isEmpty);
-      expect(result.protectionStatus.single.evidence, contains('whole certificate'));
+      expect(result.protectionStatus.single.evidence,
+          contains('whole certificate'));
     });
 
     test('a mismatch says which modes were compared', () async {
-      final result = await runPinCheck(FakeTlsProbe.withLeaf(), files: androidWith(otherSpkiSha256));
+      final result = await runPinCheck(FakeTlsProbe.withLeaf(),
+          files: androidWith(otherSpkiSha256));
       expect(result.findings.single.evidence, contains('SubjectPublicKeyInfo'));
     });
   });
@@ -343,15 +371,20 @@ final pinner = CertificatePinner(certificatePins: pins);
 ''',
         },
       );
-      expect(probe.requested.toSet(), <String>{'api.demo.test:443', 'cdn.demo.test:443'});
+      expect(probe.requested.toSet(),
+          <String>{'api.demo.test:443', 'cdn.demo.test:443'});
       expect(result.findings.single.evidence, contains('cdn.demo.test'));
-      expect(result.protectionStatus.where((status) => status.detected), hasLength(1));
+      expect(result.protectionStatus.where((status) => status.detected),
+          hasLength(1));
     });
 
     test('a network failure is inconclusive, never a finding', () async {
-      final result = await runPinCheck(FakeTlsProbe.failure('connection refused'), files: androidWith(leafSpkiSha256));
+      final result = await runPinCheck(
+          FakeTlsProbe.failure('connection refused'),
+          files: androidWith(leafSpkiSha256));
       expect(result.findings, isEmpty);
-      expect(result.protectionStatus.single.evidence, contains('connection refused'));
+      expect(result.protectionStatus.single.evidence,
+          contains('connection refused'));
     });
 
     test('a leaf-only chain cannot prove a mismatch', () async {
@@ -361,23 +394,28 @@ final pinner = CertificatePinner(certificatePins: pins);
         },
         complete: false,
       );
-      final result = await runPinCheck(probe, files: androidWith(interSpkiSha256));
+      final result =
+          await runPinCheck(probe, files: androidWith(interSpkiSha256));
       expect(result.findings, isEmpty);
-      expect(result.protectionStatus.single.evidence, contains('cannot be ruled out'));
+      expect(result.protectionStatus.single.evidence,
+          contains('cannot be ruled out'));
     });
 
     test('certificates that do not parse are inconclusive', () async {
       final probe = FakeTlsProbe(chains: <String, List<List<int>>>{
         'api.demo.test': <List<int>>[utf8.encode('garbage')],
       });
-      final result = await runPinCheck(probe, files: androidWith(leafSpkiSha256));
+      final result =
+          await runPinCheck(probe, files: androidWith(leafSpkiSha256));
       expect(result.findings, isEmpty);
-      expect(result.protectionStatus.single.evidence, contains('could not be parsed'));
+      expect(result.protectionStatus.single.evidence,
+          contains('could not be parsed'));
     });
 
     test('offline mode skips the check and never fails', () async {
       final probe = FakeTlsProbe.withLeaf();
-      final result = await runPinCheck(probe, files: androidWith(otherSpkiSha256), offline: true);
+      final result = await runPinCheck(probe,
+          files: androidWith(otherSpkiSha256), offline: true);
       expect(result.findings, isEmpty);
       expect(probe.requested, isEmpty);
       expect(result.skipped.single.reasonKey, 'skip.offline');
@@ -391,7 +429,8 @@ final pinner = CertificatePinner(certificatePins: pins);
     });
 
     test('pins in secure_app.yaml, map form', () {
-      final config = Config.parse('pins:\n  api.demo.test:\n    - AA\n    - BB\n');
+      final config =
+          Config.parse('pins:\n  api.demo.test:\n    - AA\n    - BB\n');
       expect(config.pins['api.demo.test'], <String>['AA', 'BB']);
     });
 
@@ -408,14 +447,18 @@ final pinner = CertificatePinner(certificatePins: pins);
   group('a banking PIN is not a certificate pin', () {
     Future<ScanResult> scanBanking() async {
       final config = Config.parse('offline: false\n');
-      final context = ScanContext.create('test/fixtures/banking_flutter_app', config: config);
-      return ScanEngine(config: config, checks: <Check>[PinVerifyCheck(probe: FakeTlsProbe.withLeaf())])
+      final context = ScanContext.create('test/fixtures/banking_flutter_app',
+          config: config);
+      return ScanEngine(
+              config: config,
+              checks: <Check>[PinVerifyCheck(probe: FakeTlsProbe.withLeaf())])
           .scan(context);
     }
 
     test('the extractor finds nothing to check', () {
       final config = Config.parse('offline: false\n');
-      final context = ScanContext.create('test/fixtures/banking_flutter_app', config: config);
+      final context = ScanContext.create('test/fixtures/banking_flutter_app',
+          config: config);
       final extraction = PinExtractor.extract(context.files);
       expect(extraction.targets, isEmpty);
       expect(extraction.unverified, isEmpty);
@@ -423,8 +466,12 @@ final pinner = CertificatePinner(certificatePins: pins);
 
     test('the check reports nothing at all', () async {
       final result = await scanBanking();
-      expect(result.findings.where((finding) => finding.checkId == 'SA-PIN'), isEmpty);
-      expect(result.protectionStatus.where((status) => status.area == 'pinning.live'), isEmpty);
+      expect(result.findings.where((finding) => finding.checkId == 'SA-PIN'),
+          isEmpty);
+      expect(
+          result.protectionStatus
+              .where((status) => status.area == 'pinning.live'),
+          isEmpty);
     });
   });
 
@@ -437,9 +484,13 @@ final pinner$index = CertificatePinner(pins: AppConfig().configuredApp.fingerPri
 ''';
       }
       final result = await runPinCheck(FakeTlsProbe.withLeaf(), files: sites);
-      final notes = result.findings.where((finding) => finding.ruleId == 'SA-PIN-NOT_CHECKED').toList();
+      final notes = result.findings
+          .where((finding) => finding.ruleId == 'SA-PIN-NOT_CHECKED')
+          .toList();
       expect(notes, hasLength(3));
-      final statuses = result.protectionStatus.map((status) => status.evidence ?? '').toList();
+      final statuses = result.protectionStatus
+          .map((status) => status.evidence ?? '')
+          .toList();
       expect(statuses.any((line) => line.contains('and 2 more')), isTrue);
     });
   });
@@ -480,7 +531,10 @@ final pinner = CertificatePinner(pins: AppConfig().configuredApp.fingerPrint.val
       expect(result.findings, isEmpty);
       expect(result.protectionStatus.any((status) => status.detected), isTrue);
       // The runtime value is still reported as not read, in the summary only.
-      expect(result.protectionStatus.any((status) => (status.evidence ?? '').contains('runtime')), isTrue);
+      expect(
+          result.protectionStatus
+              .any((status) => (status.evidence ?? '').contains('runtime')),
+          isTrue);
     });
 
     test('--pin with a wrong value reports a mismatch', () async {

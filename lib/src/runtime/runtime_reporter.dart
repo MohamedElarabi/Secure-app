@@ -5,7 +5,8 @@ import 'verdict.dart';
 
 /// Renders a runtime run for the terminal.
 class RuntimeReporter {
-  RuntimeReporter({this.useColor = true, this.version = '0.3.0', this.verbose = false});
+  RuntimeReporter(
+      {this.useColor = true, this.version = '0.3.1', this.verbose = false});
 
   final bool useColor;
   final String version;
@@ -14,7 +15,8 @@ class RuntimeReporter {
   String render(RuntimeReport report, L10n l10n) {
     final buffer = StringBuffer();
     buffer.writeln(_paint('secure_app $version', Ansi.bold));
-    buffer.writeln('${l10n.t('ui.rt.title')}: ${report.preflight.package.package}');
+    buffer.writeln(
+        '${l10n.t('ui.rt.title')}: ${report.preflight.package.package}');
 
     final preflight = report.preflight;
     if (preflight.selectedSerial != null) {
@@ -22,10 +24,12 @@ class RuntimeReporter {
           '${preflight.isEmulator ? ' (${l10n.t('ui.rt.emulator')})' : ' (${l10n.t('ui.rt.physical')})'}');
     }
     if (preflight.apk.path.isNotEmpty) {
-      buffer.writeln('${l10n.t('ui.rt.apk')}: ${preflight.apk.path} (${preflight.apk.source})');
+      buffer.writeln(
+          '${l10n.t('ui.rt.apk')}: ${preflight.apk.path} (${preflight.apk.source})');
     }
     if (preflight.package.isKnown) {
-      buffer.writeln('${l10n.t('ui.rt.component')}: ${preflight.package.launchComponent} (${preflight.package.source})');
+      buffer.writeln(
+          '${l10n.t('ui.rt.component')}: ${preflight.package.launchComponent} (${preflight.package.source})');
     }
     final environment = report.environment;
     if (environment != null) {
@@ -43,7 +47,8 @@ class RuntimeReporter {
 
     if (!preflight.ok) {
       buffer.writeln();
-      buffer.writeln(_paint(l10n.t('ui.rt.preflightFailed'), Ansi.red + Ansi.bold));
+      buffer.writeln(
+          _paint(l10n.t('ui.rt.preflightFailed'), Ansi.red + Ansi.bold));
       for (final problem in preflight.problems) {
         buffer.writeln('  - $problem');
       }
@@ -82,9 +87,11 @@ class RuntimeReporter {
     }
 
     if (report.dryRun && report.commands.isNotEmpty) {
-      buffer.writeln(_paint('${l10n.t('ui.rt.plan')} (${report.commands.length})', Ansi.bold));
+      buffer.writeln(_paint(
+          '${l10n.t('ui.rt.plan')} (${report.commands.length})', Ansi.bold));
       for (var index = 0; index < report.commands.length; index++) {
-        buffer.writeln('  ${(index + 1).toString().padLeft(2)}. ${report.commands[index]}');
+        buffer.writeln(
+            '  ${(index + 1).toString().padLeft(2)}. ${report.commands[index]}');
       }
       buffer.writeln();
     }
@@ -104,10 +111,12 @@ class RuntimeReporter {
     return buffer.toString();
   }
 
-  String _duration(Duration duration) =>
-      duration.inMilliseconds < 1000 ? '${duration.inMilliseconds}ms' : '${(duration.inMilliseconds / 1000).toStringAsFixed(1)}s';
+  String _duration(Duration duration) => duration.inMilliseconds < 1000
+      ? '${duration.inMilliseconds}ms'
+      : '${(duration.inMilliseconds / 1000).toStringAsFixed(1)}s';
 
-  String _paint(String text, String code) => Ansi.paint(text, code, enabled: useColor);
+  String _paint(String text, String code) =>
+      Ansi.paint(text, code, enabled: useColor);
 
   static String _color(Verdict verdict) => switch (verdict) {
         Verdict.reacted => Ansi.green,

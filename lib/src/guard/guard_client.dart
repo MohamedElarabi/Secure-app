@@ -8,7 +8,8 @@ library;
 
 /// One signal that fired, and where it came from.
 class IntegritySignal {
-  const IntegritySignal({required this.name, required this.source, this.detail = ''});
+  const IntegritySignal(
+      {required this.name, required this.source, this.detail = ''});
 
   /// Stable id, e.g. `su-binary`, `magisk-package`, `cydia-url-scheme`.
   final String name;
@@ -18,7 +19,8 @@ class IntegritySignal {
 
   final String detail;
 
-  Map<String, Object?> toJson() => <String, Object?>{'name': name, 'source': source, 'detail': detail};
+  Map<String, Object?> toJson() =>
+      <String, Object?>{'name': name, 'source': source, 'detail': detail};
 
   @override
   String toString() => '$name ($source)${detail.isEmpty ? '' : ': $detail'}';
@@ -84,7 +86,8 @@ class ScreenshotEvent {
 
   final String? detail;
 
-  Map<String, Object?> toJson() => <String, Object?>{'type': type, if (detail != null) 'detail': detail};
+  Map<String, Object?> toJson() =>
+      <String, Object?>{'type': type, if (detail != null) 'detail': detail};
 
   static ScreenshotEvent? fromPlatform(Object? value) {
     if (value is! Map) return null;

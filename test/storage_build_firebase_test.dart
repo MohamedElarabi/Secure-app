@@ -3,7 +3,8 @@ import 'package:test/test.dart';
 
 import 'helpers.dart';
 
-Future<List<Finding>> run(Check check, Map<String, String> files, {Config? config}) async {
+Future<List<Finding>> run(Check check, Map<String, String> files,
+    {Config? config}) async {
   final dir = createProject(files);
   addTearDown(() => dir.deleteSync(recursive: true));
   return check.run(contextFor(dir, config: config));
@@ -78,24 +79,42 @@ service cloud.firestore {
 ''',
       });
       final rules = findings.map((finding) => finding.ruleId).toSet();
-      expect(rules, containsAll(<String>['SA-FIREBASE-FIRESTORE_READ', 'SA-FIREBASE-FIRESTORE_WRITE']));
-      expect(findings.firstWhere((f) => f.ruleId == 'SA-FIREBASE-FIRESTORE_WRITE').severity, Severity.critical);
-      expect(findings.firstWhere((f) => f.ruleId == 'SA-FIREBASE-FIRESTORE_READ').params['path'], '/users/{userId}');
+      expect(
+          rules,
+          containsAll(<String>[
+            'SA-FIREBASE-FIRESTORE_READ',
+            'SA-FIREBASE-FIRESTORE_WRITE'
+          ]));
+      expect(
+          findings
+              .firstWhere((f) => f.ruleId == 'SA-FIREBASE-FIRESTORE_WRITE')
+              .severity,
+          Severity.critical);
+      expect(
+          findings
+              .firstWhere((f) => f.ruleId == 'SA-FIREBASE-FIRESTORE_READ')
+              .params['path'],
+          '/users/{userId}');
     });
 
     test('flags the older allow syntax without a condition', () async {
       final findings = await run(FirebaseRulesCheck(), <String, String>{
-        'storage.rules': 'service firebase.storage { match /b/{bucket}/o { allow read, write; } }',
+        'storage.rules':
+            'service firebase.storage { match /b/{bucket}/o { allow read, write; } }',
       });
-      expect(findings.map((finding) => finding.ruleId), contains('SA-FIREBASE-FIRESTORE_WRITE'));
+      expect(findings.map((finding) => finding.ruleId),
+          contains('SA-FIREBASE-FIRESTORE_WRITE'));
     });
 
     test('flags open Realtime Database rules', () async {
       final findings = await run(FirebaseRulesCheck(), <String, String>{
-        'database.rules.json': '{"rules": {"sessions": {".read": true, ".write": true}}}',
+        'database.rules.json':
+            '{"rules": {"sessions": {".read": true, ".write": true}}}',
       });
-      expect(findings.map((finding) => finding.ruleId),
-          containsAll(<String>['SA-FIREBASE-RTDB_READ', 'SA-FIREBASE-RTDB_WRITE']));
+      expect(
+          findings.map((finding) => finding.ruleId),
+          containsAll(
+              <String>['SA-FIREBASE-RTDB_READ', 'SA-FIREBASE-RTDB_WRITE']));
     });
 
     test('locked down rules produce nothing', () async {
@@ -117,9 +136,11 @@ service cloud.firestore {
   group('BuildHygieneCheck', () {
     test('flags a release build without obfuscation', () async {
       final findings = await run(BuildHygieneCheck(), <String, String>{
-        '.github/workflows/release.yml': 'jobs:\n  b:\n    steps:\n      - run: flutter build appbundle --release\n',
+        '.github/workflows/release.yml':
+            'jobs:\n  b:\n    steps:\n      - run: flutter build appbundle --release\n',
       });
-      expect(findings.map((finding) => finding.ruleId), contains('SA-BUILD-NO_OBFUSCATION'));
+      expect(findings.map((finding) => finding.ruleId),
+          contains('SA-BUILD-NO_OBFUSCATION'));
     });
 
     test('accepts a release build with obfuscation and symbols', () async {
@@ -132,23 +153,27 @@ service cloud.firestore {
 
     test('flags a secret passed through dart-define', () async {
       final findings = await run(BuildHygieneCheck(), <String, String>{
-        'scripts/release.sh': 'flutter build apk --obfuscate --split-debug-info=s --dart-define=API_SECRET=abc123\n',
+        'scripts/release.sh':
+            'flutter build apk --obfuscate --split-debug-info=s --dart-define=API_SECRET=abc123\n',
       });
-      final finding = findings.firstWhere((f) => f.ruleId == 'SA-BUILD-DART_DEFINE_SECRET');
+      final finding =
+          findings.firstWhere((f) => f.ruleId == 'SA-BUILD-DART_DEFINE_SECRET');
       expect(finding.params['name'], 'API_SECRET');
       expect(finding.evidence, isNot(contains('abc123')));
     });
 
     test('flags minify disabled in the release build type', () async {
       final findings = await run(BuildHygieneCheck(), <String, String>{
-        'android/app/build.gradle': 'android {\n  buildTypes {\n    release {\n      minifyEnabled false\n    }\n  }\n}\n',
+        'android/app/build.gradle':
+            'android {\n  buildTypes {\n    release {\n      minifyEnabled false\n    }\n  }\n}\n',
       });
       expect(findings.single.ruleId, 'SA-BUILD-MINIFY_DISABLED');
     });
 
     test('ignores a debug-only gradle file', () async {
       final findings = await run(BuildHygieneCheck(), <String, String>{
-        'android/app/build.gradle': 'android {\n  buildTypes {\n    release {\n      minifyEnabled true\n    }\n  }\n}\n',
+        'android/app/build.gradle':
+            'android {\n  buildTypes {\n    release {\n      minifyEnabled true\n    }\n  }\n}\n',
       });
       expect(findings, isEmpty);
     });

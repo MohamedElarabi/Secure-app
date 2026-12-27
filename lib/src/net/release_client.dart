@@ -19,7 +19,8 @@ class HttpReleaseClient implements ReleaseClient {
         pubBaseUri = pubBaseUri ?? defaultPubBaseUri,
         npmBaseUri = npmBaseUri ?? defaultNpmBaseUri;
 
-  static final Uri defaultPubBaseUri = Uri.parse('https://pub.dev/api/packages/');
+  static final Uri defaultPubBaseUri =
+      Uri.parse('https://pub.dev/api/packages/');
   static final Uri defaultNpmBaseUri = Uri.parse('https://registry.npmjs.org/');
 
   final JsonHttpClient _http;
@@ -45,7 +46,8 @@ class HttpReleaseClient implements ReleaseClient {
   }
 
   Future<DateTime?> _pubLatest(String name) async {
-    final response = await _http.get(pubBaseUri.resolve(Uri.encodeComponent(name)));
+    final response =
+        await _http.get(pubBaseUri.resolve(Uri.encodeComponent(name)));
     if (!response.isSuccess) return null;
     final decoded = jsonDecode(response.body);
     if (decoded is! Map) return null;
@@ -57,7 +59,8 @@ class HttpReleaseClient implements ReleaseClient {
   }
 
   Future<DateTime?> _npmLatest(String name) async {
-    final response = await _http.get(npmBaseUri.resolve(Uri.encodeComponent(name)));
+    final response =
+        await _http.get(npmBaseUri.resolve(Uri.encodeComponent(name)));
     if (!response.isSuccess) return null;
     final decoded = jsonDecode(response.body);
     if (decoded is! Map) return null;

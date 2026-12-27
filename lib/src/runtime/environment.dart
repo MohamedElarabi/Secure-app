@@ -25,11 +25,18 @@ class RuntimeEnvironment {
         null => 'unknown',
       };
 
-  static const List<String> tunnelPrefixes = <String>['tun', 'ppp', 'tap', 'utun', 'wg'];
+  static const List<String> tunnelPrefixes = <String>[
+    'tun',
+    'ppp',
+    'tap',
+    'utun',
+    'wg'
+  ];
 
   /// Reads the two places Android reports a VPN: the link list and the
   /// connectivity dump.
-  static RuntimeEnvironment parse({required String ipLink, required String dumpsys}) {
+  static RuntimeEnvironment parse(
+      {required String ipLink, required String dumpsys}) {
     final signals = <String>[];
     final unavailable = <String>[];
     var active = false;
@@ -53,7 +60,8 @@ class RuntimeEnvironment {
           lower.contains('transport: vpn') ||
           lower.contains('vpn=true') ||
           (lower.contains('transport') && RegExp(r'\bvpn\b').hasMatch(lower)) ||
-          (lower.contains('capabilities') && RegExp(r'\bvpn\b').hasMatch(lower));
+          (lower.contains('capabilities') &&
+              RegExp(r'\bvpn\b').hasMatch(lower));
       if (!marked) continue;
       active = true;
       signals.add('VPN transport in dumpsys connectivity');

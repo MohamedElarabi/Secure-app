@@ -8,7 +8,8 @@ import 'process_runner.dart';
 
 /// Where a downloaded frida-server ended up, or why there is none.
 class FridaFetchResult {
-  const FridaFetchResult({this.path, this.reason, this.evidence = const <String>[]});
+  const FridaFetchResult(
+      {this.path, this.reason, this.evidence = const <String>[]});
 
   final String? path;
   final String? reason;
@@ -30,7 +31,8 @@ class FridaAsset {
   final int statusCode;
   final String? error;
 
-  bool get ok => error == null && bytes != null && statusCode >= 200 && statusCode < 300;
+  bool get ok =>
+      error == null && bytes != null && statusCode >= 200 && statusCode < 300;
 }
 
 /// The real network client: one GET, a timeout, and a size cap.
@@ -43,23 +45,30 @@ class HttpFridaFetcher implements FridaFetcher {
 
   @override
   Future<FridaAsset> get(Uri uri) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 20);
     try {
       final request = await client.getUrl(uri).timeout(timeout);
       request.headers.set(HttpHeaders.userAgentHeader, 'secure_app');
       final response = await request.close().timeout(timeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         await response.drain<void>();
-        return FridaAsset(statusCode: response.statusCode, error: 'HTTP ${response.statusCode}');
+        return FridaAsset(
+            statusCode: response.statusCode,
+            error: 'HTTP ${response.statusCode}');
       }
       final builder = BytesBuilder(copy: false);
       await for (final chunk in response.timeout(timeout)) {
         builder.add(chunk);
         if (builder.length > maxBytes) {
-          return FridaAsset(statusCode: response.statusCode, error: 'the download is larger than ${maxBytes ~/ (1024 * 1024)} MB');
+          return FridaAsset(
+              statusCode: response.statusCode,
+              error:
+                  'the download is larger than ${maxBytes ~/ (1024 * 1024)} MB');
         }
       }
-      return FridaAsset(bytes: builder.takeBytes(), statusCode: response.statusCode);
+      return FridaAsset(
+          bytes: builder.takeBytes(), statusCode: response.statusCode);
     } on TimeoutException {
       return const FridaAsset(error: 'the download timed out');
     } on SocketException catch (error) {
@@ -81,16 +90,19 @@ class FridaDownloader {
     required this.runner,
     FridaFetcher? fetcher,
     String? cacheDir,
-  }) : fetcher = fetcher ?? HttpFridaFetcher(),
-       cacheDir = cacheDir ?? defaultCacheDir();
+  })  : fetcher = fetcher ?? HttpFridaFetcher(),
+        cacheDir = cacheDir ?? defaultCacheDir();
 
   final ProcessRunner runner;
   final FridaFetcher fetcher;
   final String cacheDir;
 
   static String defaultCacheDir() {
-    final home = Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
-    if (home == null || home.isEmpty) return p.join(Directory.systemTemp.path, 'secure_app', 'frida');
+    final home =
+        Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
+    if (home == null || home.isEmpty) {
+      return p.join(Directory.systemTemp.path, 'secure_app', 'frida');
+    }
     return p.join(home, '.secure_app', 'frida');
   }
 
@@ -114,7 +126,8 @@ class FridaDownloader {
       p.join(cacheDir, 'frida-server-$version-android-$abi');
 
   /// Returns the cached binary, downloading it first when it is not there.
-  Future<FridaFetchResult> ensure({required String version, required String abi}) async {
+  Future<FridaFetchResult> ensure(
+      {required String version, required String abi}) async {
     final evidence = <String>[];
     final target = cachePath(version, abi);
     final cached = File(target);
@@ -128,7 +141,8 @@ class FridaDownloader {
     final asset = await fetcher.get(uri);
     if (!asset.ok) {
       return FridaFetchResult(
-        reason: 'the frida-server download failed (${asset.error ?? 'no response'}). '
+        reason:
+            'the frida-server download failed (${asset.error ?? 'no response'}). '
             'Download $uri by hand and pass --frida-server <path>.',
         evidence: evidence,
       );
@@ -138,7 +152,8 @@ class FridaDownloader {
     final decoded = await _unpack(asset.bytes!, target, evidence);
     if (decoded == null) {
       return FridaFetchResult(
-        reason: 'the frida-server archive could not be unpacked here: install xz (or unxz) and run again, '
+        reason:
+            'the frida-server archive could not be unpacked here: install xz (or unxz) and run again, '
             'or download $uri by hand and pass --frida-server <path>.',
         evidence: evidence,
       );
@@ -148,7 +163,8 @@ class FridaDownloader {
     final file = File(target);
     file.writeAsBytesSync(decoded, flush: true);
     if (!Platform.isWindows) {
-      final chmod = await runner.run('chmod', <String>['755', target], timeout: const Duration(seconds: 10));
+      final chmod = await runner.run('chmod', <String>['755', target],
+          timeout: const Duration(seconds: 10));
       evidence.add('\$ chmod 755 $target -> ${chmod.exitCode}');
     }
     evidence.add('cached: $target');
@@ -156,7 +172,8 @@ class FridaDownloader {
   }
 
   /// xz is what frida publishes; gzip and plain binaries are handled in Dart.
-  Future<List<int>?> _unpack(List<int> bytes, String target, List<String> evidence) async {
+  Future<List<int>?> _unpack(
+      List<int> bytes, String target, List<String> evidence) async {
     if (bytes.length > 6 && bytes[0] == 0x1f && bytes[1] == 0x8b) {
       try {
         return gzip.decode(bytes);
@@ -164,13 +181,18 @@ class FridaDownloader {
         return null;
       }
     }
-    final isXz = bytes.length > 6 && bytes[0] == 0xfd && bytes[1] == 0x37 && bytes[2] == 0x7a && bytes[3] == 0x58;
+    final isXz = bytes.length > 6 &&
+        bytes[0] == 0xfd &&
+        bytes[1] == 0x37 &&
+        bytes[2] == 0x7a &&
+        bytes[3] == 0x58;
     if (!isXz) return bytes; // Already a binary.
 
     Directory(cacheDir).createSync(recursive: true);
     final archive = File('$target.xz');
     archive.writeAsBytesSync(bytes, flush: true);
-    final result = await runner.run('xz', <String>['-d', '-f', archive.path], timeout: const Duration(seconds: 60));
+    final result = await runner.run('xz', <String>['-d', '-f', archive.path],
+        timeout: const Duration(seconds: 60));
     evidence.add('\$ xz -d -f ${archive.path} -> ${result.exitCode}');
     if (!result.ok) {
       // Leave nothing half-done behind.
@@ -189,10 +211,10 @@ class FridaDownloader {
 
 /// `frida --version`, used to pick the release that matches the installed frida.
 Future<String?> installedFridaVersion(ProcessRunner runner) async {
-  final result = await runner.run('frida', <String>['--version'], timeout: const Duration(seconds: 20));
+  final result = await runner.run('frida', <String>['--version'],
+      timeout: const Duration(seconds: 20));
   if (!result.ok) return null;
   final version = result.stdout.trim().split('\n').first.trim();
   if (!RegExp(r'^\d+\.\d+\.\d+').hasMatch(version)) return null;
   return version;
 }
-

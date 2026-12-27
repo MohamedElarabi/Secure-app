@@ -129,7 +129,8 @@ class ProtectionCheck extends Check {
     RegExp(r'TRANSPORT_VPN|NetworkCapabilities\s*\.\s*TRANSPORT_VPN'),
     RegExp(r'ConnectivityManager|getNetworkCapabilities|activeNetwork'),
     RegExp(r'NEVPNManager|CFNetworkCopySystemProxySettings|__SCOPED__'),
-    RegExp(r'\b(isVpnActive|isVpnConnected|vpnActive|checkVpn|detectVpn|isVpnOn)\s*\('),
+    RegExp(
+        r'\b(isVpnActive|isVpnConnected|vpnActive|checkVpn|detectVpn|isVpnOn)\s*\('),
     RegExp(r'VpnDetector|VpnService\s*\.\s*SERVICE_INTERFACE'),
   ];
 
@@ -319,7 +320,8 @@ class ProtectionCheck extends Check {
         masvs: 'MASVS-RESILIENCE-1',
         file: anchor,
         evidence: 'no VPN detection found',
-        referenceUrl: 'https://mas.owasp.org/MASVS/controls/MASVS-RESILIENCE-1/',
+        referenceUrl:
+            'https://mas.owasp.org/MASVS/controls/MASVS-RESILIENCE-1/',
       ));
     }
 
@@ -434,7 +436,16 @@ class ProtectionCheck extends Check {
 
   SourceFile? _anchorFile(List<SourceFile> files) {
     for (final file in files) {
-      if (!const <String>['dart', 'kt', 'java', 'swift', 'js', 'ts', 'tsx', 'jsx'].contains(file.extension)) {
+      if (!const <String>[
+        'dart',
+        'kt',
+        'java',
+        'swift',
+        'js',
+        'ts',
+        'tsx',
+        'jsx'
+      ].contains(file.extension)) {
         continue;
       }
       if (_sensitiveScreen.hasMatch(file.text)) return file;

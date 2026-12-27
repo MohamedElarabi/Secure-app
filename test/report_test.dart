@@ -15,7 +15,8 @@ ScanResult buildResult({
   return ScanResult(
     rootPath: '/tmp/demo',
     languageCode: 'en',
-    findings: findings ?? <Finding>[sampleFinding(evidence: 'AKIA********3TUV')],
+    findings:
+        findings ?? <Finding>[sampleFinding(evidence: 'AKIA********3TUV')],
     muted: muted,
     skipped: skipped,
     checksRun: const <String>['SA-SECRET'],
@@ -41,15 +42,17 @@ void main() {
         );
 
     test('the headline total counts problems only', () {
-      final result = buildResult(findings: <Finding>[sampleFinding(), note(), note()]);
+      final result =
+          buildResult(findings: <Finding>[sampleFinding(), note(), note()]);
       expect(result.total, 1);
       expect(result.notes, hasLength(2));
       expect(result.problems, hasLength(1));
     });
 
     test('the console puts notes under their own heading', () {
-      final output = ConsoleReporter(useColor: false)
-          .render(buildResult(findings: <Finding>[sampleFinding(), note()]), L10n('en'));
+      final output = ConsoleReporter(useColor: false).render(
+          buildResult(findings: <Finding>[sampleFinding(), note()]),
+          L10n('en'));
       expect(output, contains('Findings: 1'));
       expect(output, contains('Notes (not problems) (1)'));
       expect(output, contains('Notes: 1'));
@@ -58,7 +61,9 @@ void main() {
 
     test('the JSON report keeps them apart', () {
       final map = jsonDecode(
-        JsonReporter().render(buildResult(findings: <Finding>[sampleFinding(), note()]), L10n('en')),
+        JsonReporter().render(
+            buildResult(findings: <Finding>[sampleFinding(), note()]),
+            L10n('en')),
       ) as Map<String, dynamic>;
       expect(map['summary']['total'], 1);
       expect(map['summary']['notes'], 1);
@@ -72,7 +77,8 @@ void main() {
       final json = JsonReporter().render(buildResult(), L10n('en'));
       final map = jsonDecode(json) as Map<String, dynamic>;
       expect(map['schemaVersion'], '1');
-      expect(map['tool'], <String, dynamic>{'name': 'secure_app', 'version': '0.1.0'});
+      expect(map['tool'],
+          <String, dynamic>{'name': 'secure_app', 'version': '0.1.0'});
       expect(map['root'], '/tmp/demo');
       expect(map['language'], 'en');
       expect(map['project']['type'], 'flutter');
@@ -92,22 +98,29 @@ void main() {
     });
 
     test('localizes the message text', () {
-      final en = jsonDecode(JsonReporter().render(buildResult(), L10n('en'))) as Map<String, dynamic>;
-      final ar = jsonDecode(JsonReporter().render(buildResult(), L10n('ar'))) as Map<String, dynamic>;
-      expect((en['findings'] as List).first['message'], isNot((ar['findings'] as List).first['message']));
+      final en = jsonDecode(JsonReporter().render(buildResult(), L10n('en')))
+          as Map<String, dynamic>;
+      final ar = jsonDecode(JsonReporter().render(buildResult(), L10n('ar')))
+          as Map<String, dynamic>;
+      expect((en['findings'] as List).first['message'],
+          isNot((ar['findings'] as List).first['message']));
       expect(ar['language'], 'ar');
     });
 
     test('includes muted findings and skipped checks', () {
       final result = buildResult(
         muted: <MutedFinding>[
-          MutedFinding(finding: sampleFinding(ruleId: 'SA-MUTED'), until: DateTime(2027, 1, 1), reason: 'later'),
+          MutedFinding(
+              finding: sampleFinding(ruleId: 'SA-MUTED'),
+              until: DateTime(2027, 1, 1),
+              reason: 'later'),
         ],
         skipped: <SkippedCheck>[
           const SkippedCheck(checkId: 'SA-DEPS', reasonKey: 'skip.offline'),
         ],
       );
-      final map = jsonDecode(JsonReporter().render(result, L10n('en'))) as Map<String, dynamic>;
+      final map = jsonDecode(JsonReporter().render(result, L10n('en')))
+          as Map<String, dynamic>;
       expect(map['summary']['muted'], 1);
       expect(map['muted'], hasLength(1));
       expect(map['muted'].first['until'], '2027-01-01');
@@ -137,7 +150,9 @@ void main() {
     test('escapes code and paths so nothing executes', () {
       final result = buildResult(
         findings: <Finding>[
-          sampleFinding(file: '<img src=x onerror=alert(1)>.dart', evidence: '<script>alert(1)</script>'),
+          sampleFinding(
+              file: '<img src=x onerror=alert(1)>.dart',
+              evidence: '<script>alert(1)</script>'),
         ],
       );
       final html = HtmlReporter().render(result, L10n('en'));
@@ -155,14 +170,17 @@ void main() {
     });
 
     test('renders a clean scan without findings', () {
-      final html = HtmlReporter().render(buildResult(findings: <Finding>[]), L10n('en'));
-      expect(html, contains('No findings at or above the configured severity.'));
+      final html =
+          HtmlReporter().render(buildResult(findings: <Finding>[]), L10n('en'));
+      expect(
+          html, contains('No findings at or above the configured severity.'));
     });
   });
 
   group('Console report', () {
     test('prints a table with the severity and the location', () {
-      final output = ConsoleReporter(useColor: false, width: 140).render(buildResult(), L10n('en'));
+      final output = ConsoleReporter(useColor: false, width: 140)
+          .render(buildResult(), L10n('en'));
       expect(output, contains('SEVERITY'));
       expect(output, contains('HIGH'));
       expect(output, contains('lib/main.dart:3'));
@@ -172,18 +190,21 @@ void main() {
     });
 
     test('prints Arabic labels when the language is Arabic', () {
-      final output = ConsoleReporter(useColor: false, width: 140).render(buildResult(), L10n('ar'));
+      final output = ConsoleReporter(useColor: false, width: 140)
+          .render(buildResult(), L10n('ar'));
       expect(output, contains('الخطورة'));
       expect(output, contains('فاشل'));
     });
 
     test('adds no ANSI escapes when color is off', () {
-      final output = ConsoleReporter(useColor: false, width: 140).render(buildResult(), L10n('en'));
+      final output = ConsoleReporter(useColor: false, width: 140)
+          .render(buildResult(), L10n('en'));
       expect(output, isNot(contains('\u001b[')));
     });
 
     test('adds ANSI escapes when color is on', () {
-      final output = ConsoleReporter(useColor: true, width: 140).render(buildResult(), L10n('en'));
+      final output = ConsoleReporter(useColor: true, width: 140)
+          .render(buildResult(), L10n('en'));
       expect(output, contains('\u001b['));
     });
 

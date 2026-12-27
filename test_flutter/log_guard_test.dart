@@ -34,7 +34,8 @@ void main() {
   group('print', () {
     test('a line printed inside the guard zone is redacted', () {
       final guard = LogGuard();
-      final lines = capturePrints(() => guard.run(() => print('card 4111111111111111 declined')));
+      final lines = capturePrints(
+          () => guard.run(() => print('card 4111111111111111 declined')));
 
       expect(lines.single, 'card ******** declined');
       expect(guard.leaks.single.source, 'print');
@@ -43,7 +44,8 @@ void main() {
 
     test('a clean line is written unchanged and is not a leak', () {
       final guard = LogGuard();
-      final lines = capturePrints(() => guard.run(() => print('GET /v1/orders 200 in 128ms')));
+      final lines = capturePrints(
+          () => guard.run(() => print('GET /v1/orders 200 in 128ms')));
 
       expect(lines.single, 'GET /v1/orders 200 in 128ms');
       expect(guard.leaks, isEmpty);
@@ -72,7 +74,8 @@ void main() {
 
     test('capturePrint: false leaves print alone', () {
       final guard = LogGuard(capturePrint: false);
-      final lines = capturePrints(() => guard.run(() => print('card 4111111111111111')));
+      final lines =
+          capturePrints(() => guard.run(() => print('card 4111111111111111')));
 
       expect(lines.single, contains('4111'));
     });
@@ -86,7 +89,8 @@ void main() {
       expect(
         () => runZoned(
           () => guard.run(() => print('card 4111111111111111')),
-          zoneSpecification: ZoneSpecification(print: (self, parent, zone, line) => lines.add(line)),
+          zoneSpecification: ZoneSpecification(
+              print: (self, parent, zone, line) => lines.add(line)),
         ),
         throwsA(isA<StrictRedactionException>()),
       );
@@ -96,7 +100,8 @@ void main() {
 
     test('a release build never throws, it redacts and records', () {
       final guard = LogGuard(strict: true, isRelease: () => true);
-      final lines = capturePrints(() => guard.run(() => print('card 4111111111111111')));
+      final lines =
+          capturePrints(() => guard.run(() => print('card 4111111111111111')));
 
       expect(lines.single, 'card ********');
       expect(guard.leaks, hasLength(1));
@@ -104,12 +109,14 @@ void main() {
 
     test('a clean line never throws, even in strict mode', () {
       final guard = LogGuard(strict: true);
-      final lines = capturePrints(() => guard.run(() => print('order ORD-9931 total 1250.75')));
+      final lines = capturePrints(
+          () => guard.run(() => print('order ORD-9931 total 1250.75')));
 
       expect(lines.single, 'order ORD-9931 total 1250.75');
     });
 
-    test('assertNoLeaks fails a test that leaked and stays quiet when clean', () {
+    test('assertNoLeaks fails a test that leaked and stays quiet when clean',
+        () {
       final guard = LogGuard();
       guard.assertNoLeaks();
 
@@ -138,10 +145,12 @@ void main() {
     test('is redacted through the installed override', () {
       final real = debugPrint;
       final written = <String>[];
-      debugPrint = (String? message, {int? wrapWidth}) => written.add(message ?? '');
+      debugPrint =
+          (String? message, {int? wrapWidth}) => written.add(message ?? '');
       final guard = LogGuard()..installDebugPrint();
       try {
-        debugPrint('Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl');
+        debugPrint(
+            'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl');
 
         expect(written.single, isNot(contains('eyJhbGci')));
         expect(written.single, contains('Authorization: Bearer ********'));
@@ -155,8 +164,10 @@ void main() {
     test('is silent in a release build', () {
       final real = debugPrint;
       final written = <String>[];
-      debugPrint = (String? message, {int? wrapWidth}) => written.add(message ?? '');
-      LogGuard(silenceDebugPrintInRelease: true, isRelease: () => true).installDebugPrint();
+      debugPrint =
+          (String? message, {int? wrapWidth}) => written.add(message ?? '');
+      LogGuard(silenceDebugPrintInRelease: true, isRelease: () => true)
+          .installDebugPrint();
       try {
         debugPrint('anything at all, secret or not');
         expect(written, isEmpty);
@@ -169,8 +180,10 @@ void main() {
     test('still writes in a debug build when silencing is on', () {
       final real = debugPrint;
       final written = <String>[];
-      debugPrint = (String? message, {int? wrapWidth}) => written.add(message ?? '');
-      LogGuard(silenceDebugPrintInRelease: true, isRelease: () => false).installDebugPrint();
+      debugPrint =
+          (String? message, {int? wrapWidth}) => written.add(message ?? '');
+      LogGuard(silenceDebugPrintInRelease: true, isRelease: () => false)
+          .installDebugPrint();
       try {
         debugPrint('plain line');
         expect(written.single, 'plain line');

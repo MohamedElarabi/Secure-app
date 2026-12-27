@@ -13,7 +13,10 @@ class MutedFinding {
 
 /// A check that did not run, or ran with reduced coverage, and why.
 class SkippedCheck {
-  const SkippedCheck({required this.checkId, required this.reasonKey, this.params = const <String, String>{}});
+  const SkippedCheck(
+      {required this.checkId,
+      required this.reasonKey,
+      this.params = const <String, String>{}});
 
   final String checkId;
 
@@ -62,7 +65,9 @@ class ScanResult {
   final List<ProtectionStatus> protectionStatus;
 
   Map<String, int> get countsBySeverity {
-    final counts = <String, int>{for (final severity in Severity.values) severity.id: 0};
+    final counts = <String, int>{
+      for (final severity in Severity.values) severity.id: 0
+    };
     for (final finding in findings) {
       counts[finding.severity.id] = (counts[finding.severity.id] ?? 0) + 1;
     }
@@ -85,7 +90,9 @@ class ScanResult {
   List<Finding> get failing {
     final threshold = failOn;
     if (threshold == null) return const <Finding>[];
-    return findings.where((finding) => finding.severity.isAtLeast(threshold)).toList();
+    return findings
+        .where((finding) => finding.severity.isAtLeast(threshold))
+        .toList();
   }
 
   bool get shouldFail => failing.isNotEmpty;

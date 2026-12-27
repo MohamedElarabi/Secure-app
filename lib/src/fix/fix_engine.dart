@@ -16,7 +16,8 @@ import 'fixers.dart';
 /// mutes and ignored paths are already applied by the engine, so `fix` can
 /// never touch something the config told the scanner to stay away from.
 class FixEngine {
-  FixEngine({required this.config, List<Fixer>? fixers}) : fixers = fixers ?? defaultFixers();
+  FixEngine({required this.config, List<Fixer>? fixers})
+      : fixers = fixers ?? defaultFixers();
 
   final Config config;
   final List<Fixer> fixers;
@@ -27,7 +28,8 @@ class FixEngine {
     String? onlyCategory,
   }) async {
     final result = await ScanEngine(config: config).scan(context);
-    return planFromResult(context, result, onlyRule: onlyRule, onlyCategory: onlyCategory);
+    return planFromResult(context, result,
+        onlyRule: onlyRule, onlyCategory: onlyCategory);
   }
 
   /// Synchronous core, so tests can hand in a fixed scan result.
@@ -40,7 +42,8 @@ class FixEngine {
     final filesByPath = <String, SourceFile>{
       for (final file in context.files) file.relativePath: file,
     };
-    final fixerContext = FixerContext(rootPath: context.rootPath, files: filesByPath);
+    final fixerContext =
+        FixerContext(rootPath: context.rootPath, files: filesByPath);
 
     final entries = <FixEntry>[];
     final skippedFiles = <SkippedFile>[];
@@ -52,7 +55,8 @@ class FixEngine {
 
       final entry = _propose(finding, fixerContext);
       if (entry.status == FixStatus.manual &&
-          (entry.reasonKey == 'fix.reason.unparsable' || entry.reasonKey == 'fix.reason.editInvalid')) {
+          (entry.reasonKey == 'fix.reason.unparsable' ||
+              entry.reasonKey == 'fix.reason.editInvalid')) {
         skippedFiles.add(SkippedFile(
           path: finding.file ?? '',
           reasonKey: entry.reasonKey,
@@ -67,7 +71,8 @@ class FixEngine {
     final patchByPath = <String, List<FixEdit>>{};
     for (final entry in entries) {
       for (final edit in entry.edits) {
-        final bucket = entry.status == FixStatus.autoFixed ? autoByPath : patchByPath;
+        final bucket =
+            entry.status == FixStatus.autoFixed ? autoByPath : patchByPath;
         bucket.putIfAbsent(edit.path, () => <FixEdit>[]).add(edit);
       }
     }
@@ -75,7 +80,8 @@ class FixEngine {
     final fileChanges = <FileChange>[];
     for (final path in <String>{...autoByPath.keys, ...patchByPath.keys}) {
       final source = filesByPath[path];
-      final absolutePath = source?.absolutePath ?? p.join(context.rootPath, path);
+      final absolutePath =
+          source?.absolutePath ?? p.join(context.rootPath, path);
       var before = source?.text ?? '';
       if (path == '.gitignore') before = _readGitignore(context.rootPath);
       var after = before;
@@ -133,11 +139,16 @@ class FixEngine {
 
 /// The reason a finding stays manual, by check and rule.
 String manualReasonFor(Finding finding) {
-  if (finding.ruleId == 'SA-ANDROID-EXPORTED' || finding.ruleId == 'SA-ANDROID-INTENT_FILTER') {
+  if (finding.ruleId == 'SA-ANDROID-EXPORTED' ||
+      finding.ruleId == 'SA-ANDROID-INTENT_FILTER') {
     return 'fix.reason.exportedComponent';
   }
-  if (finding.ruleId == 'SA-BUILD-DART_DEFINE_SECRET') return 'fix.reason.dartDefine';
-  if (finding.ruleId == 'SA-DEPS-NO_OSV_ECOSYSTEM') return 'fix.reason.dependencyUnchecked';
+  if (finding.ruleId == 'SA-BUILD-DART_DEFINE_SECRET') {
+    return 'fix.reason.dartDefine';
+  }
+  if (finding.ruleId == 'SA-DEPS-NO_OSV_ECOSYSTEM') {
+    return 'fix.reason.dependencyUnchecked';
+  }
   return switch (finding.checkId) {
     'SA-SECRET' => 'fix.reason.secret',
     'SA-DEPS' => 'fix.reason.dependency',

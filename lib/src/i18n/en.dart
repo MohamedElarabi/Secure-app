@@ -48,7 +48,8 @@ const Map<String, String> enStrings = <String, String>{
   'SECRET.SLACK_TOKEN.title': 'Hardcoded Slack token',
   'SECRET.SLACK_TOKEN.why':
       'A Slack token lets anyone read your workspace messages and post as the bot. Tokens found in mobile apps are regularly scraped from decompiled APKs.',
-  'SECRET.SLACK_TOKEN.fix': 'Revoke the token in the Slack app settings and keep bot tokens server side only.',
+  'SECRET.SLACK_TOKEN.fix':
+      'Revoke the token in the Slack app settings and keep bot tokens server side only.',
 
   'SECRET.JWT.title': 'JSON Web Token hardcoded in the project',
   'SECRET.JWT.why':
@@ -75,7 +76,8 @@ const Map<String, String> enStrings = <String, String>{
       'Check what the string is. If it is a credential, move it to the backend or a secret manager and rotate it. If it is harmless test data, add it to allowlist in secure_app.yaml.',
 
   // ------------------------------------------------------------------- storage
-  'STORAGE.SHARED_PREFS_TOKEN.title': 'Token written to SharedPreferences: {key}',
+  'STORAGE.SHARED_PREFS_TOKEN.title':
+      'Token written to SharedPreferences: {key}',
   'STORAGE.SHARED_PREFS_TOKEN.why':
       'SharedPreferences is an unencrypted XML file in the app sandbox. On a rooted or debuggable device, or through a backup, anyone can read the token and impersonate the user.',
   'STORAGE.SHARED_PREFS_TOKEN.fix':
@@ -106,13 +108,15 @@ const Map<String, String> enStrings = <String, String>{
   'ANDROID.CLEARTEXT.fix':
       'Remove the attribute or set it to false, serve everything over HTTPS, and add a network security config if a specific internal host still needs cleartext.',
 
-  'ANDROID.CLEARTEXT_CONFIG.title': 'Network security config permits cleartext traffic',
+  'ANDROID.CLEARTEXT_CONFIG.title':
+      'Network security config permits cleartext traffic',
   'ANDROID.CLEARTEXT_CONFIG.why':
       'A cleartextTrafficPermitted="true" entry re-opens plain HTTP for the listed domains, which defeats the platform default that blocks it.',
   'ANDROID.CLEARTEXT_CONFIG.fix':
       'Remove the cleartextTrafficPermitted entry, or scope it to a debug only config file under src/debug/res/xml.',
 
-  'ANDROID.EXPORTED_NO_PERMISSION.title': 'Exported {component} without a permission: {name}',
+  'ANDROID.EXPORTED_NO_PERMISSION.title':
+      'Exported {component} without a permission: {name}',
   'ANDROID.EXPORTED_NO_PERMISSION.why':
       'An exported component can be started by any app on the device. Without a permission or an explicit intent check, other apps can drive it with their own data or read what it returns.',
   'ANDROID.EXPORTED_NO_PERMISSION.fix':
@@ -137,7 +141,8 @@ const Map<String, String> enStrings = <String, String>{
       'Add android:dataExtractionRules (Android 12+) and android:fullBackupContent with exclude rules for token, cache and database paths, or disable backup.',
 
   // ----------------------------------------------------------------------- ios
-  'IOS.ATS_ARBITRARY_LOADS.title': 'App Transport Security disabled for all loads',
+  'IOS.ATS_ARBITRARY_LOADS.title':
+      'App Transport Security disabled for all loads',
   'IOS.ATS_ARBITRARY_LOADS.why':
       'NSAllowsArbitraryLoads turns off ATS, so the app will happily talk plain HTTP to any host. Traffic and credentials become readable on the network.',
   'IOS.ATS_ARBITRARY_LOADS.fix':
@@ -146,7 +151,8 @@ const Map<String, String> enStrings = <String, String>{
   'IOS.ATS_WEB_CONTENT.title': 'ATS disabled for web content',
   'IOS.ATS_WEB_CONTENT.why':
       'NSAllowsArbitraryLoadsInWebContent lets WKWebView load plain HTTP pages, so content and cookies travel unencrypted.',
-  'IOS.ATS_WEB_CONTENT.fix': 'Remove the key and serve the web content over HTTPS.',
+  'IOS.ATS_WEB_CONTENT.fix':
+      'Remove the key and serve the web content over HTTPS.',
 
   'IOS.ATS_EXCEPTION_DOMAIN.title': 'Insecure HTTP allowed for {domain}',
   'IOS.ATS_EXCEPTION_DOMAIN.why':
@@ -173,12 +179,12 @@ const Map<String, String> enStrings = <String, String>{
   'DEPS.STALE.fix':
       'Check whether the package is still maintained, look for an actively maintained alternative, and plan a replacement. If you keep it, watch its issue tracker yourself.',
 
-  'DEPS.NO_OSV_ECOSYSTEM.title': '{count} {ecosystem} packages were not checked for CVEs',
+  'DEPS.NO_OSV_ECOSYSTEM.title':
+      '{count} {ecosystem} packages were not checked for CVEs',
   'DEPS.NO_OSV_ECOSYSTEM.why':
       'OSV.dev has no {ecosystem} ecosystem, so these resolved packages could not be matched against advisories. Reporting them as clean would be wrong.',
   'DEPS.NO_OSV_ECOSYSTEM.fix':
       'Track advisories for these packages by hand, for example through GitHub security alerts on the upstream repository, until OSV covers the ecosystem.',
-
 
   // ------------------------------------------------------------------ firebase
   'FIREBASE.FIRESTORE_OPEN_READ.title': 'Firestore rule allows public reads',
@@ -196,9 +202,11 @@ const Map<String, String> enStrings = <String, String>{
   'FIREBASE.RTDB_OPEN_READ.title': 'Realtime Database rule allows public reads',
   'FIREBASE.RTDB_OPEN_READ.why':
       'A ".read": true rule exposes that node to anyone who knows the database URL, which is inside the app.',
-  'FIREBASE.RTDB_OPEN_READ.fix': 'Set ".read": "auth != null" and narrow it to the user path with auth.uid.',
+  'FIREBASE.RTDB_OPEN_READ.fix':
+      'Set ".read": "auth != null" and narrow it to the user path with auth.uid.',
 
-  'FIREBASE.RTDB_OPEN_WRITE.title': 'Realtime Database rule allows public writes',
+  'FIREBASE.RTDB_OPEN_WRITE.title':
+      'Realtime Database rule allows public writes',
   'FIREBASE.RTDB_OPEN_WRITE.why':
       'A ".write": true rule lets anyone modify or wipe that node. Open database rules are one of the most common real world mobile leaks.',
   'FIREBASE.RTDB_OPEN_WRITE.fix':
@@ -217,14 +225,16 @@ const Map<String, String> enStrings = <String, String>{
   'BUILD.DART_DEFINE_SECRET.fix':
       'Keep only public configuration in --dart-define. Move real secrets to the backend and issue short lived tokens to the app at runtime.',
 
-  'BUILD.MINIFY_DISABLED.title': 'Release build disables minify or resource shrinking',
+  'BUILD.MINIFY_DISABLED.title':
+      'Release build disables minify or resource shrinking',
   'BUILD.MINIFY_DISABLED.why':
       'With minifyEnabled false the release build keeps readable class and method names, so the decompiled APK is close to the source.',
   'BUILD.MINIFY_DISABLED.fix':
       'Set minifyEnabled true and shrinkResources true in the release build type, and keep the mapping file for crash deobfuscation.',
 
   // ------------------------------------------------------------ data exposure
-  'DATA.SENSITIVE_IN_URL.title': '{field} ({class}) in a URL query string or path',
+  'DATA.SENSITIVE_IN_URL.title':
+      '{field} ({class}) in a URL query string or path',
   'DATA.SENSITIVE_IN_URL.why':
       'Values in a URL end up in server access logs, proxy logs, analytics and crash reports, and they survive in browser and CDN caches. A {class} sent this way leaks far beyond the request.',
   'DATA.SENSITIVE_IN_URL.fix':
@@ -236,13 +246,15 @@ const Map<String, String> enStrings = <String, String>{
   'DATA.SENSITIVE_LOGGED.fix':
       'Remove the log or log only a non identifying id. If you need diagnostics, gate it behind kDebugMode or a build flag, and never log bodies, headers or tokens.',
 
-  'DATA.SENSITIVE_ANALYTICS.title': '{field} ({class}) sent to analytics or crash reporting via {call}',
+  'DATA.SENSITIVE_ANALYTICS.title':
+      '{field} ({class}) sent to analytics or crash reporting via {call}',
   'DATA.SENSITIVE_ANALYTICS.why':
       'Analytics and crash events leave the device and are stored by a third party, often for a long time. User data sent as event parameters is hard to delete later and easy to over-collect.',
   'DATA.SENSITIVE_ANALYTICS.fix':
       'Send a coarse event name and a non identifying id instead. Keep identity and financial fields out of event parameters, user properties and crash breadcrumbs.',
 
-  'DATA.CLEARTEXT_SENSITIVE.title': '{field} ({class}) sent to a plain http endpoint: {url}',
+  'DATA.CLEARTEXT_SENSITIVE.title':
+      '{field} ({class}) sent to a plain http endpoint: {url}',
   'DATA.CLEARTEXT_SENSITIVE.why':
       'An http:// URL carries its path, query and body in the clear, and the response can be modified on a hostile network. Sending a {class} there exposes it to anyone on the path.',
   'DATA.CLEARTEXT_SENSITIVE.fix':
@@ -259,7 +271,8 @@ const Map<String, String> enStrings = <String, String>{
       'A log line in {call} writes headers, a body or a whole response. Those carry auth tokens and user data into logcat or the device console, where other tooling and other apps on a rooted device can read them.',
   'DATA.LOGGING_PAYLOAD.fix':
       'Log a status code and a request id instead of the payload. If you need the body while debugging, gate it behind kDebugMode and never ship it.',
-  'DATA.SENSITIVE_LOCAL_STORAGE.title': '{field} ({class}) stored unencrypted with {store}',
+  'DATA.SENSITIVE_LOCAL_STORAGE.title':
+      '{field} ({class}) stored unencrypted with {store}',
   'DATA.SENSITIVE_LOCAL_STORAGE.why':
       '{store} writes to a file in the app sandbox that is not encrypted. On a rooted or debuggable device, or through a backup, a {class} stored there is readable by someone else.',
   'DATA.SENSITIVE_LOCAL_STORAGE.fix':
@@ -291,7 +304,8 @@ const Map<String, String> enStrings = <String, String>{
   'PROTECT.NO_PINNING.fix':
       'Pin the leaf or intermediate certificate together with a backup pin, ship the pins inside the app, and plan the rotation before the certificate expires.',
 
-  'PROTECT.PINNING_DISABLED.title': 'Certificate pinning configured but effectively disabled',
+  'PROTECT.PINNING_DISABLED.title':
+      'Certificate pinning configured but effectively disabled',
   'PROTECT.PINNING_DISABLED.why':
       'A pinning setup exists and this code path accepts every certificate ({call}). That reads as protection in review and verifies nothing: any proxy can present its own certificate and be trusted. A static scan reports the pattern it sees; confirm it by hand.',
   'PROTECT.PINNING_DISABLED.fix':
@@ -306,7 +320,8 @@ const Map<String, String> enStrings = <String, String>{
   'PROTECT.PIN_EXPIRED.title': 'Pin set expired on {date}',
   'PROTECT.PIN_EXPIRED.why':
       'The pin set carries an expiration date of {date}, which has passed. Android stops enforcing the pins after that date, so the protection is no longer active. A static scan compares the date in the file with today; it does not check which build the store shipped.',
-  'PROTECT.PIN_EXPIRED.fix': 'Ship a build with a new pin set and a new expiration date before the old one lapses.',
+  'PROTECT.PIN_EXPIRED.fix':
+      'Ship a build with a new pin set and a new expiration date before the old one lapses.',
 
   'PROTECT.NO_ROOT_DETECTION.title': 'Root or jailbreak detection not detected',
   'PROTECT.NO_ROOT_DETECTION.why':
@@ -326,7 +341,8 @@ const Map<String, String> enStrings = <String, String>{
   'PROTECT.NO_INTEGRITY.fix':
       'Request an integrity token on the sensitive calls and verify it on the server. Treat a failed or missing token as untrusted.',
 
-  'PROTECT.NO_SCREENSHOT_PROTECTION.title': 'Screenshot and app switcher protection not detected',
+  'PROTECT.NO_SCREENSHOT_PROTECTION.title':
+      'Screenshot and app switcher protection not detected',
   'PROTECT.NO_SCREENSHOT_PROTECTION.why':
       'No FLAG_SECURE, no isCaptured handling and no screenshot observer was found. Without them the OS allows screenshots and screen recording of the app, and the app switcher snapshot is written to disk and can be read later. A static scan sees only the project files: not detected is not proven absent.',
   'PROTECT.NO_SCREENSHOT_PROTECTION.fix':
@@ -344,7 +360,8 @@ const Map<String, String> enStrings = <String, String>{
   'PROTECT.NO_CLIPBOARD_PROTECTION.fix':
       'Mark copied values as sensitive (EXTRA_IS_SENSITIVE on Android, a short expirationDate on iOS) and clear the clipboard after a short delay.',
 
-  'skip.noSensitiveFlow': 'No session, identity or payment flow was found, so there is nothing to harden',
+  'skip.noSensitiveFlow':
+      'No session, identity or payment flow was found, so there is nothing to harden',
 
   // ------------------------------------------------------------------- skipped
   'skip.checkFailed': 'The check failed and was skipped: {error}',
@@ -357,7 +374,8 @@ const Map<String, String> enStrings = <String, String>{
   'MUTE.EXPIRED.title': 'Mute for {rule} expired on {until}',
   'MUTE.EXPIRED.why':
       'The mute you added for {rule} has passed its date, so the finding is reported again. That is intended, but it means the fix is still outstanding.',
-  'MUTE.EXPIRED.fix': 'Fix the finding, or extend the mute in secure_app.yaml with a new date and a reason.',
+  'MUTE.EXPIRED.fix':
+      'Fix the finding, or extend the mute in secure_app.yaml with a new date and a reason.',
 
   // ------------------------------------------------------------------------ ui
   'ui.severity.critical': 'CRITICAL',
@@ -379,9 +397,11 @@ const Map<String, String> enStrings = <String, String>{
   'ui.summary.result': 'Result',
   'ui.summary.passed': 'PASS',
   'ui.summary.failed': 'FAIL',
-  'ui.summary.clean': 'No findings. Nothing at or above the configured severity.',
+  'ui.summary.clean':
+      'No findings. Nothing at or above the configured severity.',
   'ui.report.title': 'Secure App security report',
-  'ui.report.subtitle': 'Static analysis of a mobile project, mapped to OWASP MASVS',
+  'ui.report.subtitle':
+      'Static analysis of a mobile project, mapped to OWASP MASVS',
   'ui.report.generated': 'Generated',
   'ui.report.root': 'Project',
   'ui.report.language': 'Language',
@@ -440,16 +460,19 @@ const Map<String, String> enStrings = <String, String>{
   'ui.cli.error': 'Error',
   'ui.cli.offline': 'Offline mode: no network lookups (OSV, pub.dev, npm).',
   'ui.cli.langHint': 'Report language',
-  'ui.cli.failOnHint': 'Lowest severity that makes the command exit 1 (none disables)',
+  'ui.cli.failOnHint':
+      'Lowest severity that makes the command exit 1 (none disables)',
   'ui.cli.formatHint': 'Output format',
-  'ui.cli.outputHint': 'Write the report to this path (directory for --format all)',
+  'ui.cli.outputHint':
+      'Write the report to this path (directory for --format all)',
   'ui.cli.configHint': 'Config file (default: secure_app.yaml in the project)',
   'ui.cli.offlineHint': 'Skip all network lookups',
   'ui.cli.noColorHint': 'Disable ANSI colors',
   'ui.cli.pathHint': 'Project directory (default: current directory)',
   'ui.cli.commandScan': 'Scan a project and report findings',
   'ui.cli.commandFix': 'Apply safe fixes and print guidance for the rest',
-  'ui.cli.commandRuntime': 'Drive a device through the runtime checks (Android)',
+  'ui.cli.commandRuntime':
+      'Drive a device through the runtime checks (Android)',
   'ui.cli.commandInit': 'Write a secure_app.yaml config file with defaults',
   'ui.cli.commandChecks': 'List the checks, their rules and MASVS mapping',
   'ui.checks.title': 'Checks',
@@ -461,12 +484,15 @@ const Map<String, String> enStrings = <String, String>{
   'skip.unsupportedType': 'Not applicable to a {type} project',
   'ui.report.projectType': 'Project type',
   'ui.cli.projectType': 'Detected project type',
-  'ui.cli.typeHint': 'Force the project type (flutter, react-native, kmp, android, ios)',
-  'ui.cli.typeUnknown': 'Could not detect the project type; pass --type to be explicit',
+  'ui.cli.typeHint':
+      'Force the project type (flutter, react-native, kmp, android, ios)',
+  'ui.cli.typeUnknown':
+      'Could not detect the project type; pass --type to be explicit',
 
   // ------------------------------------------------------------------ runtime
   'ui.rt.environment': 'Environment',
-  'ui.rt.environmentNote': 'Facts about the device, not verdicts about the app: nothing here counts as a finding.',
+  'ui.rt.environmentNote':
+      'Facts about the device, not verdicts about the app: nothing here counts as a finding.',
   'ui.rt.title': 'Runtime check for',
   'ui.rt.device': 'Device',
   'ui.rt.emulator': 'emulator',
@@ -475,14 +501,17 @@ const Map<String, String> enStrings = <String, String>{
   'ui.rt.component': 'Launch component',
   'ui.rt.preflightFailed': 'Preflight failed, nothing was run',
   'ui.rt.dryRun': 'Dry run: no device was touched and no command was executed.',
-  'ui.rt.dryRunNote': 'The command plan below is what a real run would issue, in order.',
-  'ui.rt.checkOnly': 'Preflight OK. Nothing was run because --check was passed.',
+  'ui.rt.dryRunNote':
+      'The command plan below is what a real run would issue, in order.',
+  'ui.rt.checkOnly':
+      'Preflight OK. Nothing was run because --check was passed.',
   'ui.rt.evidence': 'Evidence',
   'ui.rt.plan': 'Command plan',
   'ui.rt.summary': 'Verdicts',
   'ui.rt.heldBack': 'A protection did not hold',
   'ui.rt.noFinding': 'Every protection held or could not be concluded',
-  'ui.rt.honesty': 'A no-reaction verdict is not proof of a missing protection: the app may not have reached the sensitive screen.',
+  'ui.rt.honesty':
+      'A no-reaction verdict is not proof of a missing protection: the app may not have reached the sensitive screen.',
 
   'rt.check.root-reaction': 'Root reaction',
   'rt.check.debugger-reaction': 'Debugger reaction',
@@ -491,119 +520,191 @@ const Map<String, String> enStrings = <String, String>{
   'rt.check.proxy-pinning': 'Pinning under a proxy',
   'rt.check.frida-reaction': 'Frida reaction',
 
-
   'rt.verdict.reacted': 'reacted',
   'rt.verdict.no-reaction': 'no reaction',
   'rt.verdict.inconclusive': 'inconclusive',
   'rt.verdict.skipped': 'skipped',
 
-  'rt.note.detectionLogged': 'The app logged a detection signal and the process did not survive it.',
-  'rt.note.crashed': 'The app crashed after the action. A crash is a reaction, and a blunt one.',
-  'rt.note.exited': 'The app exited without logging a detection. It did not stay up, which is a reaction, but the report will not claim it detected anything.',
-  'rt.note.noReaction': 'The app kept running with no detection signal. That is not proof of a missing protection: the app may not have reached the sensitive screen that checks for {action}.',
-  'rt.note.launchFailed': 'The app could not be launched, so nothing was tested.',
-  'rt.note.rootPhysical': 'Root reaction needs a rooted device, and this tool never roots a physical phone. Use a rootable emulator image.',
-  'rt.note.notRooted': 'The device is not rooted: adb root was refused and no su binary was found. Root the AVD, or use a Google APIs image with root access.',
-  'rt.note.notRunning': 'The app is not running after launch, so the debugger could not be attached.',
-  'rt.note.notDebuggable': 'The app has no debuggable process in adb jdwp, so a debugger cannot attach. A release build is not debuggable, which makes this check inconclusive rather than passed.',
-  'rt.note.jdwpForwardFailed': 'adb forward to the JDWP port failed, so the debugger never attached.',
+  'rt.note.detectionLogged':
+      'The app logged a detection signal and the process did not survive it.',
+  'rt.note.crashed':
+      'The app crashed after the action. A crash is a reaction, and a blunt one.',
+  'rt.note.exited':
+      'The app exited without logging a detection. It did not stay up, which is a reaction, but the report will not claim it detected anything.',
+  'rt.note.noReaction':
+      'The app kept running with no detection signal. That is not proof of a missing protection: the app may not have reached the sensitive screen that checks for {action}.',
+  'rt.note.launchFailed':
+      'The app could not be launched, so nothing was tested.',
+  'rt.note.rootPhysical':
+      'Root reaction needs a rooted device, and this tool never roots a physical phone. Use a rootable emulator image.',
+  'rt.note.notRooted':
+      'The device is not rooted: adb root was refused and no su binary was found. Root the AVD, or use a Google APIs image with root access.',
+  'rt.note.notRunning':
+      'The app is not running after launch, so the debugger could not be attached.',
+  'rt.note.notDebuggable':
+      'The app has no debuggable process in adb jdwp, so a debugger cannot attach. A release build is not debuggable, which makes this check inconclusive rather than passed.',
+  'rt.note.jdwpForwardFailed':
+      'adb forward to the JDWP port failed, so the debugger never attached.',
   'rt.note.noApk': 'There is no APK to resign.',
-  'rt.note.keytoolMissing': 'keytool did not run. It ships with the JDK that comes with Android Studio.',
-  'rt.note.apksignerMissing': 'apksigner did not run. Install the Android SDK build-tools and put them on PATH.',
-  'rt.note.installFailed': 'The resigned APK could not be installed, so the app was never launched.',
-  'rt.note.screencapFailed': 'screencap returned nothing usable, so the frame could not be judged.',
-  'rt.note.imageUnreadable': 'The capture is not a PNG this tool can read, so it will not guess whether the frame was blanked.',
-  'rt.note.frameBlanked': 'The frame is blank: the app is very likely holding FLAG_SECURE or an equivalent.',
-  'rt.note.frameCaptured': 'The frame was captured with content in it ({percent}% of sampled pixels lit), so nothing is blanking the screen.',
+  'rt.note.keytoolMissing':
+      'keytool did not run. It ships with the JDK that comes with Android Studio.',
+  'rt.note.apksignerMissing':
+      'apksigner did not run. Install the Android SDK build-tools and put them on PATH.',
+  'rt.note.installFailed':
+      'The resigned APK could not be installed, so the app was never launched.',
+  'rt.note.screencapFailed':
+      'screencap returned nothing usable, so the frame could not be judged.',
+  'rt.note.imageUnreadable':
+      'The capture is not a PNG this tool can read, so it will not guess whether the frame was blanked.',
+  'rt.note.frameBlanked':
+      'The frame is blank: the app is very likely holding FLAG_SECURE or an equivalent.',
+  'rt.note.frameCaptured':
+      'The frame was captured with content in it ({percent}% of sampled pixels lit), so nothing is blanking the screen.',
   'rt.note.optIn': 'Not requested: pass {flag} to run it.',
-  'rt.note.physicalRefused': 'Refused: this check resigns and reinstalls the app, and the device is not an emulator. Pass --allow-device if you really mean it.',
-  'rt.note.fridaPhysical': 'Refused: frida needs a rooted device, and this is not an emulator. Pass --allow-device if you really mean it.',
-  'rt.note.fridaDownloadFailed': 'The frida-server download did not work: {reason}',
-  'rt.note.fridaMissing': 'No frida-server binary was found. Pass --frida-server <path>, put frida-server on PATH, or add --download to fetch the {abi} build from github.com/frida/frida/releases into {cache} (cached and reused after that). Nothing is downloaded without --download.',
-  'rt.note.fridaPushFailed': 'frida-server could not be pushed to the device, so nothing was attached.',
-  'rt.note.fridaNotListening': 'frida-server started but never listened on its port, so no session could be attached.',
-  'rt.note.fridaNoSession': 'The app kept running, but no frida session was attached (the frida CLI is not installed), so this says nothing about whether it notices instrumentation.',
-  'rt.note.fridaError': 'The frida check threw an error. Whatever it started was cleaned up; the verdict is inconclusive.',
-  'rt.note.proxyStartFailed': 'mitmdump did not start, so no traffic could be intercepted.',
-  'rt.note.proxyAccepted': 'The proxy decrypted {count} request(s) from the app to {hosts}. The app accepted the injected certificate, so pinning is not enforced on those requests.',
-  'rt.note.proxyNoTraffic': 'The app made no request the proxy saw in {seconds}s, so this proves nothing either way.',
-  'rt.note.proxyError': 'The proxy check threw an error. Everything it installed was removed; the verdict is inconclusive.',
-  'rt.note.noMitmproxy': 'mitmproxy is not on PATH, so the pinning answer stays static only. Install mitmproxy and run with --proxy-pinning to test it at runtime.',
-  'rt.note.proxyNotSet': 'The device proxy could not be set, so no traffic was intercepted.',
-  'rt.note.tlsRejected': 'The app rejected the intercepted connection, which is what pinning looks like at runtime.',
+  'rt.note.physicalRefused':
+      'Refused: this check resigns and reinstalls the app, and the device is not an emulator. Pass --allow-device if you really mean it.',
+  'rt.note.fridaPhysical':
+      'Refused: frida needs a rooted device, and this is not an emulator. Pass --allow-device if you really mean it.',
+  'rt.note.fridaDownloadFailed':
+      'The frida-server download did not work: {reason}',
+  'rt.note.fridaMissing':
+      'No frida-server binary was found. Pass --frida-server <path>, put frida-server on PATH, or add --download to fetch the {abi} build from github.com/frida/frida/releases into {cache} (cached and reused after that). Nothing is downloaded without --download.',
+  'rt.note.fridaPushFailed':
+      'frida-server could not be pushed to the device, so nothing was attached.',
+  'rt.note.fridaNotListening':
+      'frida-server started but never listened on its port, so no session could be attached.',
+  'rt.note.fridaNoSession':
+      'The app kept running, but no frida session was attached (the frida CLI is not installed), so this says nothing about whether it notices instrumentation.',
+  'rt.note.fridaError':
+      'The frida check threw an error. Whatever it started was cleaned up; the verdict is inconclusive.',
+  'rt.note.proxyStartFailed':
+      'mitmdump did not start, so no traffic could be intercepted.',
+  'rt.note.proxyAccepted':
+      'The proxy decrypted {count} request(s) from the app to {hosts}. The app accepted the injected certificate, so pinning is not enforced on those requests.',
+  'rt.note.proxyNoTraffic':
+      'The app made no request the proxy saw in {seconds}s, so this proves nothing either way.',
+  'rt.note.proxyError':
+      'The proxy check threw an error. Everything it installed was removed; the verdict is inconclusive.',
+  'rt.note.noMitmproxy':
+      'mitmproxy is not on PATH, so the pinning answer stays static only. Install mitmproxy and run with --proxy-pinning to test it at runtime.',
+  'rt.note.proxyNotSet':
+      'The device proxy could not be set, so no traffic was intercepted.',
+  'rt.note.tlsRejected':
+      'The app rejected the intercepted connection, which is what pinning looks like at runtime.',
 
   // ---------------------------------------------------------------------- fix
   'ui.fix.title': 'Fix plan for',
-  'ui.fix.modeDryRun': 'Mode: dry run. Nothing is written. Pass --apply to write these changes.',
+  'ui.fix.modeDryRun':
+      'Mode: dry run. Nothing is written. Pass --apply to write these changes.',
   'ui.fix.modeApply': 'Mode: apply. Auto-fixable changes are written to disk.',
-  'ui.fix.safetyClean': 'Safety: git working tree is clean ({root}), so every change can be reviewed with git diff.',
-  'ui.fix.safetyNotRepo': 'Safety: not a git repository, so the dirty tree check could not run. Writes are still atomic.',
-  'ui.fix.safetyNoGit': 'Safety: git is not available here, so the dirty tree check could not run. Writes are still atomic.',
-  'ui.fix.safetyDirty': 'Refusing to run: the git working tree has {count} changed path(s): {paths}',
-  'ui.fix.safetyDirtySummary': 'Safety: the git working tree has {count} changed path(s): {paths}. The run continues because --force was passed.',
-  'ui.fix.safetyDirtyHint': 'Commit or stash them, or pass --force if you really want to mix these changes with uncommitted work.',
+  'ui.fix.safetyClean':
+      'Safety: git working tree is clean ({root}), so every change can be reviewed with git diff.',
+  'ui.fix.safetyNotRepo':
+      'Safety: not a git repository, so the dirty tree check could not run. Writes are still atomic.',
+  'ui.fix.safetyNoGit':
+      'Safety: git is not available here, so the dirty tree check could not run. Writes are still atomic.',
+  'ui.fix.safetyDirty':
+      'Refusing to run: the git working tree has {count} changed path(s): {paths}',
+  'ui.fix.safetyDirtySummary':
+      'Safety: the git working tree has {count} changed path(s): {paths}. The run continues because --force was passed.',
+  'ui.fix.safetyDirtyHint':
+      'Commit or stash them, or pass --force if you really want to mix these changes with uncommitted work.',
   'ui.fix.sectionAuto': 'AUTO-FIXED',
-  'ui.fix.sectionAutoNote': 'Deterministic and low risk. Written atomically, and only to files that parse.',
+  'ui.fix.sectionAutoNote':
+      'Deterministic and low risk. Written atomically, and only to files that parse.',
   'ui.fix.sectionPatch': 'PATCH AVAILABLE, NOT APPLIED',
-  'ui.fix.sectionPatchNote': 'The exact edit is shown below, but applying it is a decision: it can break a real endpoint or a build.',
+  'ui.fix.sectionPatchNote':
+      'The exact edit is shown below, but applying it is a decision: it can break a real endpoint or a build.',
   'ui.fix.sectionManual': 'MANUAL, NOT TOUCHED',
-  'ui.fix.sectionManualNote': 'No file is changed. Each line says why this one needs a human.',
+  'ui.fix.sectionManualNote':
+      'No file is changed. Each line says why this one needs a human.',
   'ui.fix.sectionRotate': 'ROTATE THE CREDENTIAL',
-  'ui.fix.rotateNote': 'Ignoring a credential file does not undo the leak: the credential is already in git history and in every clone.',
-  'ui.fix.rotateLine': 'revoke it at the provider, issue a new one, and purge it from history if the repo was ever shared',
+  'ui.fix.rotateNote':
+      'Ignoring a credential file does not undo the leak: the credential is already in git history and in every clone.',
+  'ui.fix.rotateLine':
+      'revoke it at the provider, issue a new one, and purge it from history if the repo was ever shared',
   'ui.fix.sectionSkipped': 'FILES LEFT UNTOUCHED',
   'ui.fix.sectionDiff': 'DIFF',
   'ui.fix.sectionDiffNote': 'These changes are written by --apply.',
   'ui.fix.sectionPatchDiff': 'PATCH NOT APPLIED',
-  'ui.fix.sectionPatchDiffNote': 'Shown as a patch only. Nothing below was written, and --apply will not write it.',
+  'ui.fix.sectionPatchDiffNote':
+      'Shown as a patch only. Nothing below was written, and --apply will not write it.',
   'ui.fix.autoCount': 'Auto-fixed',
   'ui.fix.patchCount': 'Patch available',
   'ui.fix.manualCount': 'Manual',
   'ui.fix.filesChanged': 'Files changed',
   'ui.fix.wrote': 'Wrote',
   'ui.fix.nothing': 'nothing',
-  'ui.fix.dryRunNote': 'Dry run: nothing was written. Run the same command with --apply to write these changes.',
-  'ui.fix.nothingToFix': 'Nothing to fix: the scan reported no findings for this selection.',
+  'ui.fix.dryRunNote':
+      'Dry run: nothing was written. Run the same command with --apply to write these changes.',
+  'ui.fix.nothingToFix':
+      'Nothing to fix: the scan reported no findings for this selection.',
   'ui.fix.onlyRule': 'Only rule',
   'ui.fix.onlyCategory': 'Only check',
-  'ui.fix.cleanSecondRun': 'Nothing to do: the fixes from the previous run are already in place.',
-  'ui.fix.usage': 'Usage: secure_app fix [path] [--dry-run | --apply] [--only RULE] [--category CHECK] [--force]',
+  'ui.fix.cleanSecondRun':
+      'Nothing to do: the fixes from the previous run are already in place.',
+  'ui.fix.usage':
+      'Usage: secure_app fix [path] [--dry-run | --apply] [--only RULE] [--category CHECK] [--force]',
 
   'fix.edit.allowBackupOff': 'android:allowBackup "true" -> "false"',
-  'fix.edit.allowBackupAdded': 'android:allowBackup="false" added to the application tag',
+  'fix.edit.allowBackupAdded':
+      'android:allowBackup="false" added to the application tag',
   'fix.edit.cleartextOff': 'android:usesCleartextTraffic "true" -> "false"',
   'fix.edit.debuggableRemoved': 'android:debuggable removed',
-  'fix.edit.cleartextBaseConfig': 'cleartextTrafficPermitted "true" -> "false" in the base config',
-  'fix.edit.gradleReleaseOn': 'minify and shrink turned on in the release build type',
-  'fix.edit.obfuscateFlags': '--obfuscate --split-debug-info=build/symbols added to the release build command',
+  'fix.edit.cleartextBaseConfig':
+      'cleartextTrafficPermitted "true" -> "false" in the base config',
+  'fix.edit.gradleReleaseOn':
+      'minify and shrink turned on in the release build type',
+  'fix.edit.obfuscateFlags':
+      '--obfuscate --split-debug-info=build/symbols added to the release build command',
   'fix.edit.gitignoreCredential': '{file} added to .gitignore',
   'fix.edit.dependencyBump': '{package} {from} -> {to}',
   'fix.edit.cleartextEndpoint': '{from} -> {to}',
 
-  'fix.reason.secret': 'rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak',
-  'fix.reason.dependency': 'upgrading a package is a decision with breakage risk',
-  'fix.reason.dependencyUnchecked': 'this ecosystem is not covered by OSV.dev, so its advisories have to be tracked by hand',
+  'fix.reason.secret':
+      'rotate the secret and move it to config first: rewriting it in place would break the app and hide the leak',
+  'fix.reason.dependency':
+      'upgrading a package is a decision with breakage risk',
+  'fix.reason.dependencyUnchecked':
+      'this ecosystem is not covered by OSV.dev, so its advisories have to be tracked by hand',
   'fix.reason.firebase': 'the correct rule depends on your data model',
-  'fix.reason.ios': 'ATS and URL scheme changes can break real traffic and deep links',
-  'fix.reason.data': 'needs a decision about behaviour: what is logged, sent and stored',
+  'fix.reason.ios':
+      'ATS and URL scheme changes can break real traffic and deep links',
+  'fix.reason.data':
+      'needs a decision about behaviour: what is logged, sent and stored',
   'fix.reason.storage': 'moving a token to secure storage changes app code',
-  'fix.reason.androidBehaviour': 'needs a decision about who may call this component',
-  'fix.reason.exportedComponent': 'exporting a component is a decision about who may reach it; changing it changes app behaviour',
-  'fix.reason.dartDefine': 'the value is compiled into the binary and is not secret: move it to the backend, rotate it, and pass only public config',
-  'fix.reason.buildScript': 'the build command is not in a place this tool can edit safely',
-  'fix.reason.protection': 'hardening needs code: a static scan can only report what it does not see',
+  'fix.reason.androidBehaviour':
+      'needs a decision about who may call this component',
+  'fix.reason.exportedComponent':
+      'exporting a component is a decision about who may reach it; changing it changes app behaviour',
+  'fix.reason.dartDefine':
+      'the value is compiled into the binary and is not secret: move it to the backend, rotate it, and pass only public config',
+  'fix.reason.buildScript':
+      'the build command is not in a place this tool can edit safely',
+  'fix.reason.protection':
+      'hardening needs code: a static scan can only report what it does not see',
   'fix.reason.unknown': 'no automatic fix is defined for this rule',
-  'fix.reason.unparsable': 'the file did not parse, so it was left untouched: {error}',
-  'fix.reason.editInvalid': 'the edit would not parse, so the file was left untouched: {error}',
-  'fix.reason.noApplicationTag': 'no application tag was found, so the file was left untouched',
-  'fix.reason.editDidNotApply': 'the change did not apply to what is on disk; set {attribute} by hand',
-  'fix.reason.cleartextNamedDomain': 'cleartext is allowed for named domains, not all domains, and a host that only speaks http would break',
+  'fix.reason.unparsable':
+      'the file did not parse, so it was left untouched: {error}',
+  'fix.reason.editInvalid':
+      'the edit would not parse, so the file was left untouched: {error}',
+  'fix.reason.noApplicationTag':
+      'no application tag was found, so the file was left untouched',
+  'fix.reason.editDidNotApply':
+      'the change did not apply to what is on disk; set {attribute} by hand',
+  'fix.reason.cleartextNamedDomain':
+      'cleartext is allowed for named domains, not all domains, and a host that only speaks http would break',
   'fix.reason.noReleaseBlock': 'the setting is not inside a release build type',
-  'fix.reason.noBuildCommand': 'no flutter build command on that line; add --obfuscate --split-debug-info=build/symbols to: {command}',
-  'fix.reason.credentialAlreadyIgnored': '{file} is already ignored, but the credential itself still has to be rotated',
-  'fix.reason.dependencyPatch': 'patch available: {package} to {version} in {file}',
-  'fix.reason.dependencyNoFixedVersion': 'no fixed version is published for {package}',
-  'fix.reason.dependencyNoPin': '{package} is not pinned to an exact version, so there is no single line to patch',
+  'fix.reason.noBuildCommand':
+      'no flutter build command on that line; add --obfuscate --split-debug-info=build/symbols to: {command}',
+  'fix.reason.credentialAlreadyIgnored':
+      '{file} is already ignored, but the credential itself still has to be rotated',
+  'fix.reason.dependencyPatch':
+      'patch available: {package} to {version} in {file}',
+  'fix.reason.dependencyNoFixedVersion':
+      'no fixed version is published for {package}',
+  'fix.reason.dependencyNoPin':
+      '{package} is not pinned to an exact version, so there is no single line to patch',
   'fix.reason.cleartextPatch': 'patch available: {url}',
   'fix.note.nothingToFix': 'the scan reported no findings',
 };

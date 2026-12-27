@@ -30,7 +30,8 @@ packages:
 
 void main() {
   test('reports an advisory with its fix guidance', () async {
-    final dir = createProject(<String, String>{'pubspec.yaml': pubspec, 'pubspec.lock': lock});
+    final dir = createProject(
+        <String, String>{'pubspec.yaml': pubspec, 'pubspec.lock': lock});
     addTearDown(() => dir.deleteSync(recursive: true));
     final osv = FakeOsvClient(<String, List<OsvVulnerability>>{
       'Pub|http|0.13.0': <OsvVulnerability>[
@@ -44,7 +45,8 @@ void main() {
       ],
     });
     final findings = await DependencyCheck().run(contextFor(dir, osv: osv));
-    final finding = findings.firstWhere((finding) => finding.ruleId == 'SA-DEPS-VULNERABLE');
+    final finding = findings
+        .firstWhere((finding) => finding.ruleId == 'SA-DEPS-VULNERABLE');
     expect(finding.params['package'], 'http');
     expect(finding.params['vulnId'], 'GHSA-4rgh-jx4f-qfcq');
     expect(finding.params['fixed'], '0.13.3');
@@ -55,7 +57,8 @@ void main() {
   });
 
   test('reports a package with no release for 24 months or more', () async {
-    final dir = createProject(<String, String>{'pubspec.yaml': pubspec, 'pubspec.lock': lock});
+    final dir = createProject(
+        <String, String>{'pubspec.yaml': pubspec, 'pubspec.lock': lock});
     addTearDown(() => dir.deleteSync(recursive: true));
     final releases = FakeReleaseClient(<String, DateTime>{
       'pedantic': DateTime(2021, 2, 1),
@@ -64,24 +67,29 @@ void main() {
     final findings = await DependencyCheck().run(
       contextFor(dir, osv: FakeOsvClient(), releases: releases),
     );
-    final stale = findings.where((finding) => finding.ruleId == 'SA-DEPS-STALE').toList();
+    final stale =
+        findings.where((finding) => finding.ruleId == 'SA-DEPS-STALE').toList();
     expect(stale, hasLength(1));
     expect(stale.single.params['package'], 'pedantic');
     expect(int.parse(stale.single.params['months']!), greaterThanOrEqualTo(24));
   });
 
   test('a recently released package is not stale', () async {
-    final dir = createProject(<String, String>{'pubspec.yaml': pubspec, 'pubspec.lock': lock});
+    final dir = createProject(
+        <String, String>{'pubspec.yaml': pubspec, 'pubspec.lock': lock});
     addTearDown(() => dir.deleteSync(recursive: true));
-    final releases = FakeReleaseClient(<String, DateTime>{'pedantic': DateTime(2026, 6, 1)});
+    final releases =
+        FakeReleaseClient(<String, DateTime>{'pedantic': DateTime(2026, 6, 1)});
     final findings = await DependencyCheck().run(
       contextFor(dir, osv: FakeOsvClient(), releases: releases),
     );
-    expect(findings.where((finding) => finding.ruleId == 'SA-DEPS-STALE'), isEmpty);
+    expect(findings.where((finding) => finding.ruleId == 'SA-DEPS-STALE'),
+        isEmpty);
   });
 
   test('offline mode skips the lookup and says so', () async {
-    final dir = createProject(<String, String>{'pubspec.yaml': pubspec, 'pubspec.lock': lock});
+    final dir = createProject(
+        <String, String>{'pubspec.yaml': pubspec, 'pubspec.lock': lock});
     addTearDown(() => dir.deleteSync(recursive: true));
     final context = contextFor(dir);
     final findings = await DependencyCheck().run(context);
@@ -100,18 +108,22 @@ void main() {
 
   test('CocoaPods pods are reported as unverified, not clean', () async {
     final dir = createProject(<String, String>{
-      'ios/Podfile.lock': 'PODS:\n  - Firebase/Core (10.0.0)\n  - AFNetworking (4.0.1)\n',
+      'ios/Podfile.lock':
+          'PODS:\n  - Firebase/Core (10.0.0)\n  - AFNetworking (4.0.1)\n',
     });
     addTearDown(() => dir.deleteSync(recursive: true));
-    final findings = await DependencyCheck().run(contextFor(dir, osv: FakeOsvClient()));
-    final info = findings.firstWhere((finding) => finding.ruleId == 'SA-DEPS-NO_OSV_ECOSYSTEM');
+    final findings =
+        await DependencyCheck().run(contextFor(dir, osv: FakeOsvClient()));
+    final info = findings
+        .firstWhere((finding) => finding.ruleId == 'SA-DEPS-NO_OSV_ECOSYSTEM');
     expect(info.params['ecosystem'], 'CocoaPods');
     expect(info.params['count'], '2');
     expect(info.severity, Severity.info);
   });
 
   test('an OSV outage is reported as a skipped check', () async {
-    final dir = createProject(<String, String>{'pubspec.yaml': pubspec, 'pubspec.lock': lock});
+    final dir = createProject(
+        <String, String>{'pubspec.yaml': pubspec, 'pubspec.lock': lock});
     addTearDown(() => dir.deleteSync(recursive: true));
     final context = contextFor(dir, osv: _FailingOsvClient());
     final findings = await DependencyCheck().run(context);
@@ -122,7 +134,8 @@ void main() {
 
 class _FailingOsvClient implements OsvClient {
   @override
-  Future<Map<String, List<OsvVulnerability>>> queryBatch(List<ResolvedPackage> packages) async {
+  Future<Map<String, List<OsvVulnerability>>> queryBatch(
+      List<ResolvedPackage> packages) async {
     throw NetworkException('connection refused');
   }
 

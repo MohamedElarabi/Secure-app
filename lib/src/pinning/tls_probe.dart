@@ -4,7 +4,8 @@ import 'dart:io';
 
 /// What a server actually presented on a TLS connection.
 class TlsChain {
-  const TlsChain({required this.certificates, required this.complete, this.error});
+  const TlsChain(
+      {required this.certificates, required this.complete, this.error});
 
   const TlsChain.failed(this.error)
       : certificates = const <List<int>>[],
@@ -50,8 +51,10 @@ class SystemTlsProbe implements TlsProbe {
         <String>[
           's_client',
           '-showcerts',
-          '-servername', host,
-          '-connect', '$host:$port',
+          '-servername',
+          host,
+          '-connect',
+          '$host:$port',
         ],
         stdoutEncoding: utf8,
         stderrEncoding: utf8,
@@ -84,11 +87,14 @@ class SystemTlsProbe implements TlsProbe {
       if (certificate == null) {
         return const TlsChain.failed('the server presented no certificate');
       }
-      return TlsChain(certificates: <List<int>>[certificate.der], complete: false);
+      return TlsChain(
+          certificates: <List<int>>[certificate.der], complete: false);
     } on SocketException catch (error) {
-      return TlsChain.failed('cannot reach $host:$port: ${_firstLine(error.message)}');
+      return TlsChain.failed(
+          'cannot reach $host:$port: ${_firstLine(error.message)}');
     } on HandshakeException catch (error) {
-      return TlsChain.failed('the TLS handshake failed: ${_firstLine(error.message)}');
+      return TlsChain.failed(
+          'the TLS handshake failed: ${_firstLine(error.message)}');
     } on TimeoutException {
       return const TlsChain.failed('the TLS handshake timed out');
     }
@@ -104,7 +110,9 @@ class SystemTlsProbe implements TlsProbe {
       if (start < 0) break;
       final stop = output.indexOf(end, start);
       if (stop < 0) break;
-      final body = output.substring(start + begin.length, stop).replaceAll(RegExp(r'\s'), '');
+      final body = output
+          .substring(start + begin.length, stop)
+          .replaceAll(RegExp(r'\s'), '');
       cursor = stop + end.length;
       try {
         certificates.add(base64.decode(body));

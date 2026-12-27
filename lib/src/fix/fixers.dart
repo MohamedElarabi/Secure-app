@@ -90,7 +90,8 @@ class AndroidManifestFixer implements Fixer {
           text,
           span,
           attribute: 'android:allowBackup',
-          transform: (body) => _setAttribute(body, 'android:allowBackup', 'false'),
+          transform: (body) =>
+              _setAttribute(body, 'android:allowBackup', 'false'),
           labelKey: 'fix.edit.allowBackupOff',
         );
       case 'SA-ANDROID-BACKUP_RULES':
@@ -100,7 +101,8 @@ class AndroidManifestFixer implements Fixer {
           text,
           span,
           attribute: 'android:allowBackup',
-          transform: (body) => _insertAttribute(body, 'android:allowBackup', 'false'),
+          transform: (body) =>
+              _insertAttribute(body, 'android:allowBackup', 'false'),
           labelKey: 'fix.edit.allowBackupAdded',
         );
       case 'SA-ANDROID-CLEARTEXT':
@@ -110,7 +112,8 @@ class AndroidManifestFixer implements Fixer {
           text,
           span,
           attribute: 'android:usesCleartextTraffic',
-          transform: (body) => _setAttribute(body, 'android:usesCleartextTraffic', 'false'),
+          transform: (body) =>
+              _setAttribute(body, 'android:usesCleartextTraffic', 'false'),
           labelKey: 'fix.edit.cleartextOff',
         );
       case 'SA-ANDROID-DEBUGGABLE':
@@ -188,7 +191,8 @@ class AndroidManifestFixer implements Fixer {
 
 class NetworkSecurityConfigFixer implements Fixer {
   @override
-  bool handles(Finding finding) => finding.ruleId == 'SA-ANDROID-CLEARTEXT_CONFIG';
+  bool handles(Finding finding) =>
+      finding.ruleId == 'SA-ANDROID-CLEARTEXT_CONFIG';
 
   @override
   FixEntry? propose(Finding finding, FixerContext context) {
@@ -211,7 +215,8 @@ class NetworkSecurityConfigFixer implements Fixer {
     // only speak cleartext, so turning it off can break the app.
     final baseConfigs = document
         .findAllElements('base-config')
-        .where((element) => element.getAttribute('cleartextTrafficPermitted') == 'true')
+        .where((element) =>
+            element.getAttribute('cleartextTrafficPermitted') == 'true')
         .toList();
     if (baseConfigs.isEmpty) {
       return FixEntry(
@@ -270,7 +275,8 @@ class GradleFixer implements Fixer {
   @override
   bool handles(Finding finding) => finding.ruleId == 'SA-BUILD-MINIFY_DISABLED';
 
-  static final RegExp _off = RegExp(r'((?:is)?(?:minifyEnabled|shrinkResources)\s*=?\s*)false');
+  static final RegExp _off =
+      RegExp(r'((?:is)?(?:minifyEnabled|shrinkResources)\s*=?\s*)false');
 
   @override
   FixEntry? propose(Finding finding, FixerContext context) {
@@ -317,8 +323,11 @@ class GradleFixer implements Fixer {
             // Both switches are set in the same block: the check reports the
             // line it matched, and a release block that keeps one of them off
             // is still a release block that keeps one of them off.
-            for (var index = currentRange.$1; index <= currentRange.$2 && index < target.length; index++) {
-              target[index] = target[index].replaceAllMapped(_off, (match) => '${match.group(1)}true');
+            for (var index = currentRange.$1;
+                index <= currentRange.$2 && index < target.length;
+                index++) {
+              target[index] = target[index]
+                  .replaceAllMapped(_off, (match) => '${match.group(1)}true');
             }
             return target.join('\n');
           },
@@ -375,7 +384,8 @@ class BuildScriptFixer implements Fixer {
   @override
   bool handles(Finding finding) => finding.ruleId == 'SA-BUILD-NO_OBFUSCATION';
 
-  static final RegExp _flutterBuild = RegExp(r'\bflutter\s+build\s+(?:apk|appbundle|ipa|ios|aar)\b');
+  static final RegExp _flutterBuild =
+      RegExp(r'\bflutter\s+build\s+(?:apk|appbundle|ipa|ios|aar)\b');
 
   @override
   FixEntry? propose(Finding finding, FixerContext context) {
@@ -399,7 +409,9 @@ class BuildScriptFixer implements Fixer {
 
     final additions = <String>[];
     if (!current.contains('--obfuscate')) additions.add('--obfuscate');
-    if (!current.contains('--split-debug-info')) additions.add('--split-debug-info=build/symbols');
+    if (!current.contains('--split-debug-info')) {
+      additions.add('--split-debug-info=build/symbols');
+    }
     if (additions.isEmpty) {
       return FixEntry(
         finding: finding,
@@ -425,7 +437,8 @@ class BuildScriptFixer implements Fixer {
             if (found == null) return content;
             final missing = <String>[
               if (!target[line - 1].contains('--obfuscate')) '--obfuscate',
-              if (!target[line - 1].contains('--split-debug-info')) '--split-debug-info=build/symbols',
+              if (!target[line - 1].contains('--split-debug-info'))
+                '--split-debug-info=build/symbols',
             ];
             if (missing.isEmpty) return content;
             target[line - 1] = target[line - 1].replaceRange(
@@ -444,7 +457,9 @@ class BuildScriptFixer implements Fixer {
 /// True when [index] sits inside a single or double quoted run on [line].
 bool _isQuoted(String line, int index) {
   String? quote;
-  for (var position = 0; position < index && position < line.length; position++) {
+  for (var position = 0;
+      position < index && position < line.length;
+      position++) {
     final char = line[position];
     if (quote != null) {
       if (char == quote) quote = null;
@@ -461,7 +476,8 @@ bool _isQuoted(String line, int index) {
 
 class CredentialFileFixer implements Fixer {
   @override
-  bool handles(Finding finding) => finding.checkId == 'SA-SECRET' && isCredentialShaped(finding.file);
+  bool handles(Finding finding) =>
+      finding.checkId == 'SA-SECRET' && isCredentialShaped(finding.file);
 
   static const List<String> _nameFragments = <String>[
     'service-account',
@@ -479,7 +495,14 @@ class CredentialFileFixer implements Fixer {
   ];
 
   static const Set<String> _extensions = <String>{
-    'keystore', 'jks', 'p12', 'pfx', 'pem', 'key', 'mobileprovision', 'p8',
+    'keystore',
+    'jks',
+    'p12',
+    'pfx',
+    'pem',
+    'key',
+    'mobileprovision',
+    'p8',
   };
 
   /// True for the file shapes that hold a credential by design.
@@ -489,7 +512,10 @@ class CredentialFileFixer implements Fixer {
     final dot = name.lastIndexOf('.');
     final extension = dot <= 0 ? '' : name.substring(dot + 1);
     if (_extensions.contains(extension)) return true;
-    if (extension == 'json' || extension == 'pem' || extension == 'txt' || extension == 'env') {
+    if (extension == 'json' ||
+        extension == 'pem' ||
+        extension == 'txt' ||
+        extension == 'env') {
       return _nameFragments.any(name.contains);
     }
     return false;
@@ -528,7 +554,9 @@ class CredentialFileFixer implements Fixer {
             final lines = content.split('\n');
             if (lines.any((line) => _covers(line.trim(), path))) return content;
             final buffer = StringBuffer(content);
-            if (content.isNotEmpty && !content.endsWith('\n')) buffer.write('\n');
+            if (content.isNotEmpty && !content.endsWith('\n')) {
+              buffer.write('\n');
+            }
             if (!content.contains('# Added by secure_app fix')) {
               buffer.writeln('# Added by secure_app fix');
             }
@@ -565,7 +593,9 @@ class CredentialFileFixer implements Fixer {
       normalized = normalized.substring(2);
     }
     if (normalized.startsWith('/')) normalized = normalized.substring(1);
-    if (normalized.endsWith('/')) normalized = '${normalized.substring(0, normalized.length - 1)}/**';
+    if (normalized.endsWith('/')) {
+      normalized = '${normalized.substring(0, normalized.length - 1)}/**';
+    }
     if (!normalized.contains('*')) {
       if (path == normalized) return true;
       if (path.startsWith('$normalized/')) return true;
@@ -576,7 +606,8 @@ class CredentialFileFixer implements Fixer {
     while (index < normalized.length) {
       final char = normalized[index];
       if (char == '*') {
-        final isDouble = index + 1 < normalized.length && normalized[index + 1] == '*';
+        final isDouble =
+            index + 1 < normalized.length && normalized[index + 1] == '*';
         if (isDouble) {
           regex.write('.*');
           index += 2;
@@ -635,7 +666,11 @@ class DependencyPatchFixer implements Fixer {
           finding: finding,
           status: FixStatus.patchAvailable,
           reasonKey: 'fix.reason.dependencyPatch',
-          params: <String, String>{'package': package, 'version': target, 'file': path},
+          params: <String, String>{
+            'package': package,
+            'version': target,
+            'file': path
+          },
           edits: <FixEdit>[edit],
         );
       }
@@ -651,7 +686,8 @@ class DependencyPatchFixer implements Fixer {
   static FixEdit? _editFor(SourceFile file, String package, String target) {
     final lines = file.lines;
     if (file.basename == 'pubspec.yaml') {
-      final pattern = RegExp('^(\\s*)${RegExp.escape(package)}:\\s*[\'"]?([0-9][^\'"\\s]*)');
+      final pattern = RegExp(
+          '^(\\s*)${RegExp.escape(package)}:\\s*[\'"]?([0-9][^\'"\\s]*)');
       for (var index = 0; index < lines.length; index++) {
         final match = pattern.firstMatch(lines[index]);
         if (match == null) continue;
@@ -662,7 +698,11 @@ class DependencyPatchFixer implements Fixer {
         return FixEdit(
           path: file.relativePath,
           labelKey: 'fix.edit.dependencyBump',
-          params: <String, String>{'package': package, 'from': current, 'to': target},
+          params: <String, String>{
+            'package': package,
+            'from': current,
+            'to': target
+          },
           transform: (content) {
             final target_ = content.split('\n');
             if (lineIndex >= target_.length) return content;
@@ -684,7 +724,11 @@ class DependencyPatchFixer implements Fixer {
       return FixEdit(
         path: file.relativePath,
         labelKey: 'fix.edit.dependencyBump',
-        params: <String, String>{'package': package, 'from': current, 'to': target},
+        params: <String, String>{
+          'package': package,
+          'from': current,
+          'to': target
+        },
         transform: (content) {
           final target_ = content.split('\n');
           if (lineIndex >= target_.length) return content;
@@ -703,7 +747,8 @@ class DependencyPatchFixer implements Fixer {
 class CleartextEndpointPatchFixer implements Fixer {
   @override
   bool handles(Finding finding) =>
-      finding.ruleId == 'SA-DATA-CLEARTEXT-ENDPOINT' || finding.ruleId == 'SA-DATA-CLEARTEXT';
+      finding.ruleId == 'SA-DATA-CLEARTEXT-ENDPOINT' ||
+      finding.ruleId == 'SA-DATA-CLEARTEXT';
 
   static final RegExp _http = RegExp('http://[^\\s\'"`)]+');
 
@@ -801,7 +846,10 @@ String _insertAttribute(String body, String name, String value) {
   final lineStart = head.lastIndexOf('\n');
   final indent = lineStart < 0
       ? ''
-      : RegExp(r'^[ \t]*').firstMatch(head.substring(lineStart + 1))?.group(0) ?? '';
+      : RegExp(r'^[ \t]*')
+              .firstMatch(head.substring(lineStart + 1))
+              ?.group(0) ??
+          '';
   if (lastChar == ' ' || lastChar == '\n' || lastChar == '\t') {
     return '$head$name="$value"$tail';
   }
@@ -810,7 +858,8 @@ String _insertAttribute(String body, String name, String value) {
 }
 
 String _removeAttribute(String body, String name) {
-  final pattern = RegExp('\\s*${RegExp.escape(name)}\\s*=\\s*(["\'])[^"\']*\\1');
+  final pattern =
+      RegExp('\\s*${RegExp.escape(name)}\\s*=\\s*(["\'])[^"\']*\\1');
   final match = pattern.firstMatch(body);
   if (match == null) return body;
   var start = match.start;

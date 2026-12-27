@@ -34,9 +34,12 @@ class GitStatus {
   const GitStatus._();
 
   static GitState read(String directory) {
-    final rootResult = _run(<String>['rev-parse', '--show-toplevel'], directory);
+    final rootResult =
+        _run(<String>['rev-parse', '--show-toplevel'], directory);
     if (rootResult == null) {
-      return const GitState(isRepository: false, error: 'git is not installed or could not be run');
+      return const GitState(
+          isRepository: false,
+          error: 'git is not installed or could not be run');
     }
     if (rootResult.exitCode != 0) {
       return const GitState(isRepository: false);
@@ -44,7 +47,9 @@ class GitStatus {
     final root = rootResult.stdout.toString().trim();
     if (root.isEmpty) return const GitState(isRepository: false);
 
-    final statusResult = _run(<String>['status', '--porcelain', '--untracked-files=normal'], directory);
+    final statusResult = _run(
+        <String>['status', '--porcelain', '--untracked-files=normal'],
+        directory);
     if (statusResult == null || statusResult.exitCode != 0) {
       return GitState(
         isRepository: true,
@@ -77,7 +82,8 @@ class GitStatus {
 
   static ProcessResult? _run(List<String> arguments, String directory) {
     try {
-      return Process.runSync('git', arguments, workingDirectory: directory, runInShell: false);
+      return Process.runSync('git', arguments,
+          workingDirectory: directory, runInShell: false);
     } on ProcessException {
       return null;
     }

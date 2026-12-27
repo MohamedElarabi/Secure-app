@@ -4,7 +4,11 @@ import 'dart:typed_data';
 /// What a screenshot looks like, in the only terms this tool needs: is the
 /// frame effectively black?
 class PngStats {
-  const PngStats({required this.width, required this.height, required this.nonBlackFraction, required this.sampled});
+  const PngStats(
+      {required this.width,
+      required this.height,
+      required this.nonBlackFraction,
+      required this.sampled});
 
   final int width;
   final int height;
@@ -93,13 +97,17 @@ class PngProbe {
       final filter = raw[position++];
       final line = raw.sublist(position, position + stride);
       position += stride;
-      final previous = row == 0 ? null : pixels.sublist((row - 1) * stride, row * stride);
+      final previous =
+          row == 0 ? null : pixels.sublist((row - 1) * stride, row * stride);
       final target = Uint8List(stride);
       for (var index = 0; index < stride; index++) {
         final left = index >= channels ? target[index - channels] : 0;
         final up = previous == null ? 0 : previous[index];
-        final upLeft = previous == null || index < channels ? 0 : previous[index - channels];
-        target[index] = (line[index] + _predict(filter, left, up, upLeft)) & 0xFF;
+        final upLeft = previous == null || index < channels
+            ? 0
+            : previous[index - channels];
+        target[index] =
+            (line[index] + _predict(filter, left, up, upLeft)) & 0xFF;
       }
       pixels.setRange(row * stride, (row + 1) * stride, target);
     }
@@ -133,7 +141,8 @@ class PngProbe {
     );
   }
 
-  static int _predict(int filter, int left, int up, int upLeft) => switch (filter) {
+  static int _predict(int filter, int left, int up, int upLeft) =>
+      switch (filter) {
         0 => 0,
         1 => left,
         2 => up,

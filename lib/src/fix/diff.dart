@@ -27,7 +27,11 @@ class DiffHunk {
 
 /// A whole file diff, ready to print or to hand to `patch`.
 class UnifiedDiff {
-  const UnifiedDiff({required this.path, required this.hunks, required this.added, required this.removed});
+  const UnifiedDiff(
+      {required this.path,
+      required this.hunks,
+      required this.added,
+      required this.removed});
 
   final String path;
   final List<DiffHunk> hunks;
@@ -52,9 +56,11 @@ class UnifiedDiff {
 
 /// Longest common subsequence based diff. Linear space is not needed here:
 /// files the fixer touches are configuration files, not generated output.
-UnifiedDiff unifiedDiff(String path, String before, String after, {int context = 3}) {
+UnifiedDiff unifiedDiff(String path, String before, String after,
+    {int context = 3}) {
   if (before == after) {
-    return UnifiedDiff(path: path, hunks: const <DiffHunk>[], added: 0, removed: 0);
+    return UnifiedDiff(
+        path: path, hunks: const <DiffHunk>[], added: 0, removed: 0);
   }
   final oldLines = _splitLines(before);
   final newLines = _splitLines(after);
@@ -138,7 +144,8 @@ List<String> _splitLines(String text) {
   return lines;
 }
 
-UnifiedDiff _replaceEverything(String path, List<String> oldLines, List<String> newLines) {
+UnifiedDiff _replaceEverything(
+    String path, List<String> oldLines, List<String> newLines) {
   final body = <String>[
     for (final line in oldLines) '-$line',
     for (final line in newLines) '+$line',
@@ -169,13 +176,16 @@ class _Op {
 List<_Op> _lcsOps(List<String> oldLines, List<String> newLines) {
   final n = oldLines.length;
   final m = newLines.length;
-  final table = List<List<int>>.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
+  final table =
+      List<List<int>>.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
   for (var i = n - 1; i >= 0; i--) {
     for (var j = m - 1; j >= 0; j--) {
       if (oldLines[i] == newLines[j]) {
         table[i][j] = table[i + 1][j + 1] + 1;
       } else {
-        table[i][j] = table[i + 1][j] >= table[i][j + 1] ? table[i + 1][j] : table[i][j + 1];
+        table[i][j] = table[i + 1][j] >= table[i][j + 1]
+            ? table[i + 1][j]
+            : table[i][j + 1];
       }
     }
   }

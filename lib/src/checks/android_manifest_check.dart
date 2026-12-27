@@ -43,7 +43,8 @@ class AndroidManifestCheck extends Check {
     for (final file in context.basenameIs('AndroidManifest.xml')) {
       findings.addAll(_checkManifest(context, file));
     }
-    for (final file in context.basenameMatches(RegExp(r'^network_security_config.*\.xml$'))) {
+    for (final file in context
+        .basenameMatches(RegExp(r'^network_security_config.*\.xml$'))) {
       findings.addAll(_checkNetworkSecurityConfig(file));
     }
     return findings;
@@ -67,8 +68,9 @@ class AndroidManifestCheck extends Check {
     final lines = file.lines;
 
     final allowBackup = application.getAttribute('android:allowBackup');
-    final hasBackupRules = application.getAttribute('android:dataExtractionRules') != null ||
-        application.getAttribute('android:fullBackupContent') != null;
+    final hasBackupRules =
+        application.getAttribute('android:dataExtractionRules') != null ||
+            application.getAttribute('android:fullBackupContent') != null;
     if (allowBackup == 'true') {
       findings.add(Finding(
         checkId: id,
@@ -80,7 +82,8 @@ class AndroidManifestCheck extends Check {
         line: _lineOf(lines, 'android:allowBackup'),
         params: <String, String>{'value': 'true'},
         evidence: 'android:allowBackup="true"',
-        referenceUrl: 'https://developer.android.com/guide/topics/manifest/application-element#allowbackup',
+        referenceUrl:
+            'https://developer.android.com/guide/topics/manifest/application-element#allowbackup',
       ));
     } else if (allowBackup == null && !hasBackupRules) {
       findings.add(Finding(
@@ -92,7 +95,8 @@ class AndroidManifestCheck extends Check {
         file: file.relativePath,
         line: _lineOf(lines, '<application'),
         evidence: 'no android:allowBackup, no android:dataExtractionRules',
-        referenceUrl: 'https://developer.android.com/guide/topics/data/autobackup',
+        referenceUrl:
+            'https://developer.android.com/guide/topics/data/autobackup',
       ));
     }
 
@@ -106,7 +110,8 @@ class AndroidManifestCheck extends Check {
         file: file.relativePath,
         line: _lineOf(lines, 'android:usesCleartextTraffic'),
         evidence: 'android:usesCleartextTraffic="true"',
-        referenceUrl: 'https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic',
+        referenceUrl:
+            'https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic',
       ));
     }
 
@@ -120,7 +125,8 @@ class AndroidManifestCheck extends Check {
         file: file.relativePath,
         line: _lineOf(lines, 'android:debuggable'),
         evidence: 'android:debuggable="true"',
-        referenceUrl: 'https://developer.android.com/guide/topics/manifest/application-element#debug',
+        referenceUrl:
+            'https://developer.android.com/guide/topics/manifest/application-element#debug',
       ));
     }
 
@@ -129,12 +135,15 @@ class AndroidManifestCheck extends Check {
         final name = element.getAttribute('android:name') ?? '(unnamed)';
         final exported = element.getAttribute('android:exported');
         final permission = element.getAttribute('android:permission');
-        final hasIntentFilter = element.findElements('intent-filter').isNotEmpty;
+        final hasIntentFilter =
+            element.findElements('intent-filter').isNotEmpty;
         final isLauncher = element.findElements('intent-filter').any((filter) {
-          final actions = filter.findElements('action')
+          final actions = filter
+              .findElements('action')
               .map((action) => action.getAttribute('android:name'))
               .whereType<String>();
-          final categories = filter.findElements('category')
+          final categories = filter
+              .findElements('category')
               .map((category) => category.getAttribute('android:name'))
               .whereType<String>();
           return actions.contains('android.intent.action.MAIN') &&
@@ -154,7 +163,8 @@ class AndroidManifestCheck extends Check {
             line: line,
             params: <String, String>{'component': tag, 'name': name},
             evidence: '<$tag android:name="$name" android:exported="true">',
-            referenceUrl: 'https://developer.android.com/guide/topics/manifest/activity-element#exported',
+            referenceUrl:
+                'https://developer.android.com/guide/topics/manifest/activity-element#exported',
           ));
           continue;
         }
@@ -169,8 +179,10 @@ class AndroidManifestCheck extends Check {
             file: file.relativePath,
             line: line,
             params: <String, String>{'component': tag, 'name': name},
-            evidence: '<$tag android:name="$name"> with an intent-filter and no android:exported',
-            referenceUrl: 'https://developer.android.com/about/versions/12/behavior-changes-12#exported',
+            evidence:
+                '<$tag android:name="$name"> with an intent-filter and no android:exported',
+            referenceUrl:
+                'https://developer.android.com/about/versions/12/behavior-changes-12#exported',
           ));
         }
       }
@@ -194,7 +206,8 @@ class AndroidManifestCheck extends Check {
         file: file.relativePath,
         line: index + 1,
         evidence: line.trim(),
-        referenceUrl: 'https://developer.android.com/privacy-and-security/security-config',
+        referenceUrl:
+            'https://developer.android.com/privacy-and-security/security-config',
       ));
     }
     return findings;

@@ -25,13 +25,15 @@ class OsvVulnerability {
 
   String get aliasLabel => aliases.isEmpty ? '' : ' (${aliases.join(', ')})';
 
-  String get fixedLabel => fixedVersions.isEmpty ? '' : fixedVersions.join(', ');
+  String get fixedLabel =>
+      fixedVersions.isEmpty ? '' : fixedVersions.join(', ');
 }
 
 /// Client for the OSV.dev API, documented at https://google.github.io/osv.dev/api/.
 abstract class OsvClient {
   /// Queries every package and returns advisories keyed by [ResolvedPackage.key].
-  Future<Map<String, List<OsvVulnerability>>> queryBatch(List<ResolvedPackage> packages);
+  Future<Map<String, List<OsvVulnerability>>> queryBatch(
+      List<ResolvedPackage> packages);
 
   void close();
 }
@@ -53,33 +55,53 @@ class HttpOsvClient implements OsvClient {
   /// OSV ecosystems the scanner can query. CocoaPods is absent from
   /// https://osv-vulnerabilities.storage.googleapis.com/ecosystems.txt and the
   /// API rejects it with "invalid ecosystem".
-  static const Set<String> supportedEcosystems = <String>{'Pub', 'npm', 'Maven'};
+  static const Set<String> supportedEcosystems = <String>{
+    'Pub',
+    'npm',
+    'Maven'
+  };
 
   @override
-  Future<Map<String, List<OsvVulnerability>>> queryBatch(List<ResolvedPackage> packages) async {
-    final queryable = packages.where((package) => supportedEcosystems.contains(package.ecosystem)).toList();
+  Future<Map<String, List<OsvVulnerability>>> queryBatch(
+      List<ResolvedPackage> packages) async {
+    final queryable = packages
+        .where((package) => supportedEcosystems.contains(package.ecosystem))
+        .toList();
     final result = <String, List<OsvVulnerability>>{};
     if (queryable.isEmpty) return result;
 
     const chunkSize = 100;
     for (var start = 0; start < queryable.length; start += chunkSize) {
-      final chunk = queryable.sublist(start, start + chunkSize > queryable.length ? queryable.length : start + chunkSize);
+      final chunk = queryable.sublist(
+          start,
+          start + chunkSize > queryable.length
+              ? queryable.length
+              : start + chunkSize);
       final payload = <String, Object>{
         'queries': chunk
             .map((package) => <String, Object>{
-                  'package': <String, String>{'name': package.name, 'ecosystem': package.ecosystem},
+                  'package': <String, String>{
+                    'name': package.name,
+                    'ecosystem': package.ecosystem
+                  },
                   'version': package.version,
                 })
             .toList(),
       };
-      final response = await _http.post(baseUri.resolve('/v1/querybatch'), payload);
+      final response =
+          await _http.post(baseUri.resolve('/v1/querybatch'), payload);
       if (!response.isSuccess) {
-        throw NetworkException('OSV querybatch returned HTTP ${response.statusCode}');
+        throw NetworkException(
+            'OSV querybatch returned HTTP ${response.statusCode}');
       }
       final decoded = jsonDecode(response.body);
-      if (decoded is! Map) throw NetworkException('OSV querybatch returned an unexpected body');
+      if (decoded is! Map) {
+        throw NetworkException('OSV querybatch returned an unexpected body');
+      }
       final results = decoded['results'];
-      if (results is! List) throw NetworkException('OSV querybatch returned no results list');
+      if (results is! List) {
+        throw NetworkException('OSV querybatch returned no results list');
+      }
 
       final idsByPackage = <String, List<String>>{};
       for (var index = 0; index < chunk.length; index++) {
@@ -95,7 +117,11 @@ class HttpOsvClient implements OsvClient {
         if (ids.isNotEmpty) idsByPackage[chunk[index].key] = ids;
       }
 
-      final missing = idsByPackage.values.expand((ids) => ids).toSet().where((id) => !_details.containsKey(id)).toList();
+      final missing = idsByPackage.values
+          .expand((ids) => ids)
+          .toSet()
+          .where((id) => !_details.containsKey(id))
+          .toList();
       await _fetchDetails(missing);
 
       idsByPackage.forEach((key, ids) {
@@ -111,10 +137,12 @@ class HttpOsvClient implements OsvClient {
   Future<void> _fetchDetails(List<String> ids) async {
     const concurrency = 8;
     for (var start = 0; start < ids.length; start += concurrency) {
-      final chunk = ids.sublist(start, start + concurrency > ids.length ? ids.length : start + concurrency);
+      final chunk = ids.sublist(start,
+          start + concurrency > ids.length ? ids.length : start + concurrency);
       await Future.wait(chunk.map((id) async {
         try {
-          final response = await _http.get(baseUri.resolve('/v1/vulns/${Uri.encodeComponent(id)}'));
+          final response = await _http
+              .get(baseUri.resolve('/v1/vulns/${Uri.encodeComponent(id)}'));
           if (!response.isSuccess) return;
           final decoded = jsonDecode(response.body);
           if (decoded is Map) _details[id] = _parseVulnerability(decoded);
@@ -146,7 +174,9 @@ class HttpOsvClient implements OsvClient {
           final events = range['events'];
           if (events is! List) continue;
           for (final event in events) {
-            if (event is Map && event['fixed'] != null) fixed.add(event['fixed'].toString());
+            if (event is Map && event['fixed'] != null) {
+              fixed.add(event['fixed'].toString());
+            }
           }
         }
       }

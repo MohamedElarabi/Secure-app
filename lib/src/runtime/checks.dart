@@ -65,7 +65,8 @@ class RuntimeContext {
   /// Overrides the cache directory (`~/.secure_app/frida`).
   final String? fridaCacheDir;
 
-  Future<ProcResult> tool(String executable, List<String> args, {Duration timeout = const Duration(seconds: 60)}) =>
+  Future<ProcResult> tool(String executable, List<String> args,
+          {Duration timeout = const Duration(seconds: 60)}) =>
       runner.run(executable, args, timeout: timeout);
 }
 
@@ -93,7 +94,11 @@ abstract class RuntimeCheck {
 
 /// What watching the app after an action produced.
 class WatchOutcome {
-  const WatchOutcome({required this.verdict, required this.evidence, this.noteKey, this.params = const <String, String>{}});
+  const WatchOutcome(
+      {required this.verdict,
+      required this.evidence,
+      this.noteKey,
+      this.params = const <String, String>{}});
 
   final Verdict verdict;
   final List<String> evidence;
@@ -124,13 +129,19 @@ class RuntimeSignals {
   );
 
   /// Lines worth keeping as evidence: never the whole log.
-  static List<String> interesting(String logcat, {int limit = 6, RegExp? extra}) {
+  static List<String> interesting(String logcat,
+      {int limit = 6, RegExp? extra}) {
     final lines = <String>[];
     for (final line in logcat.split('\n')) {
       final trimmed = line.trim();
       if (trimmed.isEmpty) continue;
-      if (!(detection.hasMatch(trimmed) || crash.hasMatch(trimmed) || (extra?.hasMatch(trimmed) ?? false))) continue;
-      lines.add(trimmed.length > 200 ? '${trimmed.substring(0, 199)}…' : trimmed);
+      if (!(detection.hasMatch(trimmed) ||
+          crash.hasMatch(trimmed) ||
+          (extra?.hasMatch(trimmed) ?? false))) {
+        continue;
+      }
+      lines.add(
+          trimmed.length > 200 ? '${trimmed.substring(0, 199)}…' : trimmed);
       if (lines.length >= limit) break;
     }
     return lines;
@@ -148,10 +159,13 @@ Future<WatchOutcome> watchAfterLaunch(
 }) async {
   final adb = context.adb;
   final evidence = <String>[];
-  final launch = await adb.launch(context.package.package, context.package.activity);
+  final launch =
+      await adb.launch(context.package.package, context.package.activity);
   evidence.add('\$ ${launch.command} -> ${launch.exitCode}');
   if (!launch.ok && launch.stdout.trim().isEmpty) {
-    evidence.add(launch.stderr.trim().isEmpty ? 'no output from am start' : launch.stderr.trim());
+    evidence.add(launch.stderr.trim().isEmpty
+        ? 'no output from am start'
+        : launch.stderr.trim());
     return WatchOutcome(
       verdict: Verdict.inconclusive,
       evidence: evidence,
@@ -161,7 +175,8 @@ Future<WatchOutcome> watchAfterLaunch(
   }
   final started = launch.stdout.trim();
   if (started.isNotEmpty) evidence.add(started.split('\n').first);
-  final watched = await watchRunning(context, action: action, extraSignal: extraSignal);
+  final watched =
+      await watchRunning(context, action: action, extraSignal: extraSignal);
   return WatchOutcome(
     verdict: watched.verdict,
     evidence: <String>[...evidence, ...watched.evidence],
@@ -192,21 +207,34 @@ Future<WatchOutcome> watchRunning(
     }
     await Future<void>.delayed(const Duration(milliseconds: 250));
   }
-  evidence.add('pidof after $polls poll(s): ${alive ? 'running' : 'not running'}');
+  evidence
+      .add('pidof after $polls poll(s): ${alive ? 'running' : 'not running'}');
 
   final logcat = await adb.logcat();
-  final interesting = RuntimeSignals.interesting(logcat.stdout, extra: extraSignal);
+  final interesting =
+      RuntimeSignals.interesting(logcat.stdout, extra: extraSignal);
   evidence.addAll(interesting);
-  if (interesting.isNotEmpty && RuntimeSignals.detection.hasMatch(interesting.join('\n'))) {
-    return WatchOutcome(verdict: Verdict.reacted, evidence: evidence, noteKey: 'rt.note.detectionLogged');
+  if (interesting.isNotEmpty &&
+      RuntimeSignals.detection.hasMatch(interesting.join('\n'))) {
+    return WatchOutcome(
+        verdict: Verdict.reacted,
+        evidence: evidence,
+        noteKey: 'rt.note.detectionLogged');
   }
-  if (interesting.isNotEmpty && RuntimeSignals.crash.hasMatch(interesting.join('\n'))) {
-    return WatchOutcome(verdict: Verdict.reacted, evidence: evidence, noteKey: 'rt.note.crashed');
+  if (interesting.isNotEmpty &&
+      RuntimeSignals.crash.hasMatch(interesting.join('\n'))) {
+    return WatchOutcome(
+        verdict: Verdict.reacted,
+        evidence: evidence,
+        noteKey: 'rt.note.crashed');
   }
   if (!alive) {
     // Exited without a crash line: still a reaction, and the report says the
     // app did not stay up rather than claiming a clean detection.
-    return WatchOutcome(verdict: Verdict.reacted, evidence: evidence, noteKey: 'rt.note.exited');
+    return WatchOutcome(
+        verdict: Verdict.reacted,
+        evidence: evidence,
+        noteKey: 'rt.note.exited');
   }
   return WatchOutcome(
     verdict: Verdict.noReaction,
@@ -236,7 +264,9 @@ class RootReactionCheck extends RuntimeCheck {
       return CheckResult(
         id: id,
         verdict: Verdict.inconclusive,
-        evidence: const <String>['root reaction needs a rooted device, and this tool never roots a physical phone'],
+        evidence: const <String>[
+          'root reaction needs a rooted device, and this tool never roots a physical phone'
+        ],
         noteKey: 'rt.note.rootPhysical',
         duration: DateTime.now().difference(started),
       );
@@ -298,7 +328,8 @@ class DebuggerReactionCheck extends RuntimeCheck {
 
     await adb.clearLogcat();
     await adb.forceStop(context.package.package);
-    final launch = await adb.launch(context.package.package, context.package.activity);
+    final launch =
+        await adb.launch(context.package.package, context.package.activity);
     evidence.add('\$ ${launch.command} -> ${launch.exitCode}');
 
     final pid = await adb.pidOf(context.package.package);
@@ -315,8 +346,12 @@ class DebuggerReactionCheck extends RuntimeCheck {
     }
 
     final jdwp = await adb.jdwp();
-    final pids = jdwp.stdout.split(RegExp(r'\s+')).where((value) => value.trim().isNotEmpty).toSet();
-    evidence.add('\$ ${jdwp.command} -> ${jdwp.exitCode}${pids.isEmpty ? '' : ': ${pids.join(' ')}'}');
+    final pids = jdwp.stdout
+        .split(RegExp(r'\s+'))
+        .where((value) => value.trim().isNotEmpty)
+        .toSet();
+    evidence.add(
+        '\$ ${jdwp.command} -> ${jdwp.exitCode}${pids.isEmpty ? '' : ': ${pids.join(' ')}'}');
     if (!pids.contains(pidText)) {
       return CheckResult(
         id: id,
@@ -370,7 +405,9 @@ class SignatureChangeCheck extends RuntimeCheck {
       return CheckResult(
         id: id,
         verdict: Verdict.inconclusive,
-        evidence: const <String>['no APK to resign: pass --apk or build the app first'],
+        evidence: const <String>[
+          'no APK to resign: pass --apk or build the app first'
+        ],
         noteKey: 'rt.note.noApk',
         duration: DateTime.now().difference(started),
       );
@@ -381,12 +418,28 @@ class SignatureChangeCheck extends RuntimeCheck {
     final resigned = '$workdir/resigned.apk';
 
     final keytool = await context.tool('keytool', <String>[
-      '-genkeypair', '-keystore', keystore, '-storepass', 'android', '-alias', 'androiddebugkey',
-      '-keypass', 'android', '-dname', 'CN=secure_app', '-keyalg', 'RSA', '-validity', '10000', '-noprompt',
+      '-genkeypair',
+      '-keystore',
+      keystore,
+      '-storepass',
+      'android',
+      '-alias',
+      'androiddebugkey',
+      '-keypass',
+      'android',
+      '-dname',
+      'CN=secure_app',
+      '-keyalg',
+      'RSA',
+      '-validity',
+      '10000',
+      '-noprompt',
     ]);
     evidence.add('\$ ${keytool.command} -> ${keytool.exitCode}');
     if (!keytool.ok) {
-      evidence.add(keytool.stderr.trim().isEmpty ? 'keytool did not run' : keytool.stderr.trim());
+      evidence.add(keytool.stderr.trim().isEmpty
+          ? 'keytool did not run'
+          : keytool.stderr.trim());
       return CheckResult(
         id: id,
         verdict: Verdict.inconclusive,
@@ -397,12 +450,22 @@ class SignatureChangeCheck extends RuntimeCheck {
     }
 
     final sign = await context.tool('apksigner', <String>[
-      'sign', '--ks', keystore, '--ks-pass', 'pass:android', '--key-pass', 'pass:android',
-      '--out', resigned, context.apk.path,
+      'sign',
+      '--ks',
+      keystore,
+      '--ks-pass',
+      'pass:android',
+      '--key-pass',
+      'pass:android',
+      '--out',
+      resigned,
+      context.apk.path,
     ]);
     evidence.add('\$ ${sign.command} -> ${sign.exitCode}');
     if (!sign.ok) {
-      evidence.add(sign.stderr.trim().isEmpty ? 'apksigner did not run' : sign.stderr.trim());
+      evidence.add(sign.stderr.trim().isEmpty
+          ? 'apksigner did not run'
+          : sign.stderr.trim());
       return CheckResult(
         id: id,
         verdict: Verdict.inconclusive,
@@ -418,7 +481,9 @@ class SignatureChangeCheck extends RuntimeCheck {
     final install = await context.adb.install(resigned);
     evidence.add('\$ ${install.command} -> ${install.exitCode}');
     if (!install.ok) {
-      evidence.add(install.stderr.trim().isEmpty ? install.stdout.trim() : install.stderr.trim());
+      evidence.add(install.stderr.trim().isEmpty
+          ? install.stdout.trim()
+          : install.stderr.trim());
       return CheckResult(
         id: id,
         verdict: Verdict.inconclusive,
@@ -454,10 +519,13 @@ class ScreenshotCheck extends RuntimeCheck {
     final evidence = <String>[];
     final adb = context.adb;
 
-    final launch = await adb.launch(context.package.package, context.package.activity);
+    final launch =
+        await adb.launch(context.package.package, context.package.activity);
     evidence.add('\$ ${launch.command} -> ${launch.exitCode}');
     if (!launch.ok) {
-      evidence.add(launch.stderr.trim().isEmpty ? 'no output from am start' : launch.stderr.trim());
+      evidence.add(launch.stderr.trim().isEmpty
+          ? 'no output from am start'
+          : launch.stderr.trim());
       return CheckResult(
         id: id,
         verdict: Verdict.inconclusive,
@@ -468,10 +536,13 @@ class ScreenshotCheck extends RuntimeCheck {
       );
     }
     final label = context.screenLabel;
-    if (label != null) evidence.add('screen label: $label (the tool does not drive the UI)');
+    if (label != null) {
+      evidence.add('screen label: $label (the tool does not drive the UI)');
+    }
 
     final capture = await adb.screencap();
-    evidence.add('\$ ${capture.command} -> ${capture.exitCode}, ${capture.stdoutBytes.length} bytes');
+    evidence.add(
+        '\$ ${capture.command} -> ${capture.exitCode}, ${capture.stdoutBytes.length} bytes');
     if (!capture.ok || capture.stdoutBytes.isEmpty) {
       evidence.add(capture.stderr.trim());
       return CheckResult(
@@ -485,7 +556,8 @@ class ScreenshotCheck extends RuntimeCheck {
 
     final stats = PngProbe.analyze(capture.stdoutBytes);
     if (stats == null) {
-      evidence.add('the capture is not an 8 bit non interlaced PNG, so this tool will not guess');
+      evidence.add(
+          'the capture is not an 8 bit non interlaced PNG, so this tool will not guess');
       return CheckResult(
         id: id,
         verdict: Verdict.inconclusive,
@@ -494,7 +566,8 @@ class ScreenshotCheck extends RuntimeCheck {
         duration: DateTime.now().difference(started),
       );
     }
-    evidence.add('frame ${stats.width}x${stats.height}, non-black ${(stats.nonBlackFraction * 100).toStringAsFixed(2)}% of ${stats.sampled} sampled pixels');
+    evidence.add(
+        'frame ${stats.width}x${stats.height}, non-black ${(stats.nonBlackFraction * 100).toStringAsFixed(2)}% of ${stats.sampled} sampled pixels');
 
     if (stats.isBlank) {
       return CheckResult(
@@ -510,7 +583,9 @@ class ScreenshotCheck extends RuntimeCheck {
       verdict: Verdict.noReaction,
       evidence: evidence,
       noteKey: 'rt.note.frameCaptured',
-      params: <String, String>{'percent': (stats.nonBlackFraction * 100).toStringAsFixed(2)},
+      params: <String, String>{
+        'percent': (stats.nonBlackFraction * 100).toStringAsFixed(2)
+      },
       duration: DateTime.now().difference(started),
     );
   }
@@ -565,7 +640,8 @@ class ProxyPinningCheck extends RuntimeCheck {
     CheckResult? outcome;
     try {
       startedProxy = await server.start(context.proxyPort);
-      evidence.add('mitmdump on port ${context.proxyPort}: ${startedProxy ? 'started' : 'did not start'}');
+      evidence.add(
+          'mitmdump on port ${context.proxyPort}: ${startedProxy ? 'started' : 'did not start'}');
       if (!startedProxy) {
         return CheckResult(
           id: id,
@@ -581,7 +657,8 @@ class ProxyPinningCheck extends RuntimeCheck {
 
       await adb.clearLogcat();
       await adb.forceStop(context.package.package);
-      final watched = await watchAfterLaunch(context, action: 'proxy', extraSignal: RuntimeSignals.tlsFailure);
+      final watched = await watchAfterLaunch(context,
+          action: 'proxy', extraSignal: RuntimeSignals.tlsFailure);
       evidence.addAll(watched.evidence);
 
       final requests = await server.requests();
@@ -592,7 +669,8 @@ class ProxyPinningCheck extends RuntimeCheck {
         if (host.isNotEmpty && !hosts.contains(host)) hosts.add(host);
       }
       if (requests.isNotEmpty) {
-        evidence.add('mitmproxy decrypted ${requests.length} request(s) from the app: ${requests.take(3).join('; ')}');
+        evidence.add(
+            'mitmproxy decrypted ${requests.length} request(s) from the app: ${requests.take(3).join('; ')}');
         outcome = CheckResult(
           id: id,
           verdict: Verdict.noReaction,
@@ -604,7 +682,8 @@ class ProxyPinningCheck extends RuntimeCheck {
           },
           duration: Duration.zero,
         );
-      } else if (RuntimeSignals.tlsFailure.hasMatch(watched.evidence.join('\n'))) {
+      } else if (RuntimeSignals.tlsFailure
+          .hasMatch(watched.evidence.join('\n'))) {
         outcome = CheckResult(
           id: id,
           verdict: Verdict.reacted,
@@ -627,7 +706,9 @@ class ProxyPinningCheck extends RuntimeCheck {
           verdict: Verdict.inconclusive,
           evidence: const <String>[],
           noteKey: 'rt.note.proxyNoTraffic',
-          params: <String, String>{'seconds': '${context.launchTimeout.inSeconds}'},
+          params: <String, String>{
+            'seconds': '${context.launchTimeout.inSeconds}'
+          },
           duration: Duration.zero,
         );
       }
@@ -642,7 +723,8 @@ class ProxyPinningCheck extends RuntimeCheck {
       );
     } finally {
       // The device goes back exactly as it was found.
-      evidence.addAll(await _cleanup(context, server, startedProxy: startedProxy, systemCa: systemCa));
+      evidence.addAll(await _cleanup(context, server,
+          startedProxy: startedProxy, systemCa: systemCa));
     }
 
     return CheckResult(
@@ -650,32 +732,42 @@ class ProxyPinningCheck extends RuntimeCheck {
       verdict: outcome.verdict,
       evidence: <String>[...evidence, ...outcome.evidence, ...notes],
       noteKey: outcome.noteKey,
-      params: <String, String>{...outcome.params, 'proxy': '${context.proxyHost}:${context.proxyPort}'},
+      params: <String, String>{
+        ...outcome.params,
+        'proxy': '${context.proxyHost}:${context.proxyPort}'
+      },
       duration: DateTime.now().difference(started),
     );
   }
 
   /// The CA goes on twice: as a user certificate, and as a system CA when the
   /// emulator lets us remount. A failed remount is a note, not a failure.
-  Future<bool> _installCertificates(RuntimeContext context, List<String> evidence, List<String> notes) async {
+  Future<bool> _installCertificates(
+      RuntimeContext context, List<String> evidence, List<String> notes) async {
     final adb = context.adb;
     final pem = certificatePem ?? MitmCertificate.defaultPemPath();
     if (!File(pem).existsSync()) {
-      notes.add('the mitmproxy CA was not found at $pem, so the app may reject the connection for the wrong reason');
+      notes.add(
+          'the mitmproxy CA was not found at $pem, so the app may reject the connection for the wrong reason');
       return false;
     }
-    final hashResult = await context.tool('openssl', <String>['x509', '-subject_hash_old', '-in', pem, '-noout']);
-    final hash = hashResult.ok ? hashResult.stdout.trim().split('\n').first.trim() : '';
-    evidence.add('\$ openssl x509 -subject_hash_old -> ${hash.isEmpty ? 'failed' : hash}');
+    final hashResult = await context.tool(
+        'openssl', <String>['x509', '-subject_hash_old', '-in', pem, '-noout']);
+    final hash =
+        hashResult.ok ? hashResult.stdout.trim().split('\n').first.trim() : '';
+    evidence.add(
+        '\$ openssl x509 -subject_hash_old -> ${hash.isEmpty ? 'failed' : hash}');
 
     final push = await adb.push(pem, remotePem);
     evidence.add('\$ ${push.command} -> ${push.exitCode}');
 
     // User certificate: enough for apps that trust user CAs.
     if (hash.isNotEmpty) {
-      final userDir = await adb.shell('mkdir -p /data/misc/user/0/cacerts-added');
+      final userDir =
+          await adb.shell('mkdir -p /data/misc/user/0/cacerts-added');
       evidence.add('\$ ${userDir.command} -> ${userDir.exitCode}');
-      final userCa = await adb.shell('cp $remotePem /data/misc/user/0/cacerts-added/$hash.0');
+      final userCa = await adb
+          .shell('cp $remotePem /data/misc/user/0/cacerts-added/$hash.0');
       evidence.add('\$ ${userCa.command} -> ${userCa.exitCode}');
     }
 
@@ -684,23 +776,29 @@ class ProxyPinningCheck extends RuntimeCheck {
     final remount = await adb.remount();
     evidence.add('\$ ${remount.command} -> ${remount.exitCode}');
     if (!remount.ok || hash.isEmpty) {
-      notes.add('the system CA could not be installed (remount failed or the CA hash was unavailable), '
+      notes.add(
+          'the system CA could not be installed (remount failed or the CA hash was unavailable), '
           'so only the user certificate is in place; an app that trusts only system CAs will still reject the proxy');
       return false;
     }
-    final systemCa = await adb.shell('cp $remotePem /system/etc/security/cacerts/$hash.0');
+    final systemCa =
+        await adb.shell('cp $remotePem /system/etc/security/cacerts/$hash.0');
     evidence.add('\$ ${systemCa.command} -> ${systemCa.exitCode}');
     if (!systemCa.ok) {
-      notes.add('copying the CA into /system/etc/security/cacerts failed, so only the user certificate is in place');
+      notes.add(
+          'copying the CA into /system/etc/security/cacerts failed, so only the user certificate is in place');
       return false;
     }
     return true;
   }
 
-  Future<void> _setProxy(RuntimeContext context, List<String> evidence, {required bool on}) async {
+  Future<void> _setProxy(RuntimeContext context, List<String> evidence,
+      {required bool on}) async {
     final value = on ? '${context.proxyHost}:${context.proxyPort}' : ':0';
-    final result = await context.adb.shell('settings put global http_proxy $value');
-    evidence.add('\$ settings put global http_proxy $value -> ${result.exitCode}');
+    final result =
+        await context.adb.shell('settings put global http_proxy $value');
+    evidence
+        .add('\$ settings put global http_proxy $value -> ${result.exitCode}');
   }
 
   Future<List<String>> _cleanup(
@@ -715,10 +813,12 @@ class ProxyPinningCheck extends RuntimeCheck {
     notes.add('cleanup: clear the proxy -> ${clear.exitCode}');
     final hash = await _androidCaName(context);
     if (hash != null) {
-      final userRemove = await adb.shell('rm -f /data/misc/user/0/cacerts-added/$hash.0');
+      final userRemove =
+          await adb.shell('rm -f /data/misc/user/0/cacerts-added/$hash.0');
       notes.add('cleanup: remove the user CA -> ${userRemove.exitCode}');
       if (systemCa) {
-        final systemRemove = await adb.shell('rm -f /system/etc/security/cacerts/$hash.0');
+        final systemRemove =
+            await adb.shell('rm -f /system/etc/security/cacerts/$hash.0');
         notes.add('cleanup: remove the system CA -> ${systemRemove.exitCode}');
       }
     }
@@ -729,14 +829,16 @@ class ProxyPinningCheck extends RuntimeCheck {
       notes.add('cleanup: mitmdump stopped');
     }
     final stop = await adb.forceStop(context.package.package);
-    notes.add('cleanup: am force-stop ${context.package.package} -> ${stop.exitCode}');
+    notes.add(
+        'cleanup: am force-stop ${context.package.package} -> ${stop.exitCode}');
     return notes;
   }
 
   Future<String?> _androidCaName(RuntimeContext context) async {
     final pem = certificatePem ?? MitmCertificate.defaultPemPath();
     if (!File(pem).existsSync()) return null;
-    final result = await context.tool('openssl', <String>['x509', '-subject_hash_old', '-in', pem, '-noout']);
+    final result = await context.tool(
+        'openssl', <String>['x509', '-subject_hash_old', '-in', pem, '-noout']);
     final hash = result.stdout.trim().split('\n').first.trim();
     return hash.isEmpty ? null : hash;
   }
@@ -817,12 +919,14 @@ class FridaReactionCheck extends RuntimeCheck {
     );
   }
 
-  Future<CheckResult> _inspect(RuntimeContext context, List<String> evidence) async {
+  Future<CheckResult> _inspect(
+      RuntimeContext context, List<String> evidence) async {
     final adb = context.adb;
 
     final abi = await adb.prop('ro.product.cpu.abi');
     final abiName = abi.stdout.trim();
-    evidence.add('\$ ${abi.command} -> ${abiName.isEmpty ? 'unknown' : abiName}');
+    evidence
+        .add('\$ ${abi.command} -> ${abiName.isEmpty ? 'unknown' : abiName}');
 
     var server = await _resolveServer(context, evidence);
     if (server == null && context.fridaDownload) {
@@ -834,7 +938,9 @@ class FridaReactionCheck extends RuntimeCheck {
           verdict: Verdict.skipped,
           evidence: const <String>[],
           noteKey: 'rt.note.fridaDownloadFailed',
-          params: <String, String>{'reason': downloaded.reason ?? 'the download failed'},
+          params: <String, String>{
+            'reason': downloaded.reason ?? 'the download failed'
+          },
           duration: Duration.zero,
         );
       }
@@ -925,17 +1031,21 @@ class FridaReactionCheck extends RuntimeCheck {
 
   /// `--download`: fetch the release matching the installed frida, cache it,
   /// and reuse the cache on later runs.
-  Future<FridaFetchResult> _download(RuntimeContext context, String abiName, List<String> evidence) async {
+  Future<FridaFetchResult> _download(
+      RuntimeContext context, String abiName, List<String> evidence) async {
     final version = await installedFridaVersion(context.runner);
     evidence.add('\$ frida --version -> ${version ?? 'not installed'}');
     if (version == null) {
       return const FridaFetchResult(
-        reason: 'cannot tell which frida version to download: the frida CLI is not on PATH. '
+        reason:
+            'cannot tell which frida version to download: the frida CLI is not on PATH. '
             'Install it with "pip install frida-tools", or pass --frida-server <path>.',
       );
     }
     if (abiName.isEmpty) {
-      return const FridaFetchResult(reason: 'the device did not report an ABI, so no build can be chosen.');
+      return const FridaFetchResult(
+          reason:
+              'the device did not report an ABI, so no build can be chosen.');
     }
     final abi = FridaDownloader.fridaAbi(abiName);
     evidence.add('frida $version, abi $abiName -> $abi');
@@ -950,7 +1060,8 @@ class FridaReactionCheck extends RuntimeCheck {
   }
 
   /// `--frida-server`, the cache, then PATH.
-  Future<String?> _resolveServer(RuntimeContext context, List<String> evidence) async {
+  Future<String?> _resolveServer(
+      RuntimeContext context, List<String> evidence) async {
     final explicit = context.fridaServerPath;
     if (explicit != null) {
       evidence.add('--frida-server $explicit');
@@ -970,28 +1081,33 @@ class FridaReactionCheck extends RuntimeCheck {
 
   /// Confirms the server is up: a live pid and the port either listening in
   /// /proc/net/tcp or reachable through an adb forward.
-  Future<bool> _waitForPort(RuntimeContext context, List<String> evidence) async {
+  Future<bool> _waitForPort(
+      RuntimeContext context, List<String> evidence) async {
     final adb = context.adb;
     final hexPort = port.toRadixString(16).toUpperCase();
     for (var attempt = 0; attempt < 10; attempt++) {
       final pid = await adb.shell('pidof frida-server');
       final running = pid.stdout.trim().isNotEmpty;
       if (running) {
-        final table = await adb.shell('cat /proc/net/tcp /proc/net/tcp6 2>/dev/null');
+        final table =
+            await adb.shell('cat /proc/net/tcp /proc/net/tcp6 2>/dev/null');
         if (table.stdout.toUpperCase().contains(hexPort)) {
-          evidence.add('frida-server pid ${pid.stdout.trim()}, port $port listening');
+          evidence.add(
+              'frida-server pid ${pid.stdout.trim()}, port $port listening');
           return true;
         }
         final forward = await adb.forward(port);
         evidence.add('\$ ${forward.command} -> ${forward.exitCode}');
         if (forward.ok) {
-          evidence.add('frida-server pid ${pid.stdout.trim()}, port $port reachable through adb forward');
+          evidence.add(
+              'frida-server pid ${pid.stdout.trim()}, port $port reachable through adb forward');
           return true;
         }
       }
       await Future<void>.delayed(const Duration(milliseconds: 300));
     }
-    evidence.add('frida-server did not start listening on port $port within 3s');
+    evidence
+        .add('frida-server did not start listening on port $port within 3s');
     return false;
   }
 
@@ -1003,7 +1119,8 @@ class FridaReactionCheck extends RuntimeCheck {
     evidence.add('\$ which frida -> ${which.exitCode}');
     if (!which.ok || which.stdout.trim().isEmpty) {
       evidence.add('frida CLI not on PATH: no session will be attached');
-      await context.adb.launch(context.package.package, context.package.activity);
+      await context.adb
+          .launch(context.package.package, context.package.activity);
       return false;
     }
     final attach = await context.tool(
@@ -1019,7 +1136,8 @@ class FridaReactionCheck extends RuntimeCheck {
       ],
       timeout: const Duration(seconds: 25),
     );
-    evidence.add('\$ frida -U -f ${context.package.package} --no-pause -q -e … -> ${attach.exitCode}');
+    evidence.add(
+        '\$ frida -U -f ${context.package.package} --no-pause -q -e … -> ${attach.exitCode}');
     if (attach.stderr.trim().isNotEmpty) {
       final line = attach.stderr.trim().split('\n').first;
       evidence.add(line.length > 160 ? '${line.substring(0, 159)}…' : line);
@@ -1035,7 +1153,8 @@ class FridaReactionCheck extends RuntimeCheck {
     final remove = await adb.shell('rm -f $remotePath');
     notes.add('cleanup: rm -f $remotePath -> ${remove.exitCode}');
     final stop = await adb.forceStop(context.package.package);
-    notes.add('cleanup: am force-stop ${context.package.package} -> ${stop.exitCode}');
+    notes.add(
+        'cleanup: am force-stop ${context.package.package} -> ${stop.exitCode}');
     return notes;
   }
 }

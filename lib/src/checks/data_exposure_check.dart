@@ -11,7 +11,8 @@ enum DataSink { url, log, analytics, cleartext, localStorage }
 
 /// One data class hit inside a window of source text.
 class _DataHit {
-  const _DataHit({required this.spec, required this.field, required this.byName});
+  const _DataHit(
+      {required this.spec, required this.field, required this.byName});
 
   final DataClassSpec spec;
 
@@ -48,7 +49,16 @@ class DataExposureCheck extends Check {
       };
 
   static const Set<String> codeExtensions = <String>{
-    'dart', 'js', 'jsx', 'ts', 'tsx', 'kt', 'java', 'swift', 'm', 'mm',
+    'dart',
+    'js',
+    'jsx',
+    'ts',
+    'tsx',
+    'kt',
+    'java',
+    'swift',
+    'm',
+    'mm',
   };
 
   static final RegExp _urlCall = RegExp(
@@ -67,7 +77,8 @@ class DataExposureCheck extends Check {
     r'''\b(setString|setStringList|putString|putStringSet|AsyncStorage\s*\.\s*setItem|multiSet|setObject|writeAsString|writeAsStringSync)\s*[\(:]''',
   );
 
-  static final RegExp _plainHttp = RegExp(r'''http://[A-Za-z0-9][A-Za-z0-9.\-]*(?::[0-9]+)?[^\s'"`)]{0,200}''');
+  static final RegExp _plainHttp = RegExp(
+      r'''http://[A-Za-z0-9][A-Za-z0-9.\-]*(?::[0-9]+)?[^\s'"`)]{0,200}''');
 
   /// Words that mean a log line is writing a whole payload.
   static final RegExp _payloadWord = RegExp(
@@ -76,7 +87,8 @@ class DataExposureCheck extends Check {
   );
 
   /// Only flag payload logging in files that actually do HTTP.
-  static final RegExp _httpContext = RegExp(r'(https?://|Uri\.|http\.|fetch\(|axios)');
+  static final RegExp _httpContext =
+      RegExp(r'(https?://|Uri\.|http\.|fetch\(|axios)');
 
   static final RegExp _token = RegExp(r'[A-Za-z_][A-Za-z0-9_]{1,40}');
 
@@ -93,7 +105,8 @@ class DataExposureCheck extends Check {
         if (line.trim().isEmpty) continue;
         final end = _windowEnd(lines, index);
         final window = lines.sublist(index, end).join(' ');
-        findings.addAll(_checkLine(file, line, window, index + 1, classes, hasHttp));
+        findings.addAll(
+            _checkLine(file, line, window, index + 1, classes, hasHttp));
         index = end - 1;
       }
     }
@@ -150,7 +163,8 @@ class DataExposureCheck extends Check {
       final candidates = _urlCandidates(window);
       for (final hit in _hits(window, classes)) {
         final qualifies = hit.byName
-            ? candidates.any((candidate) => hit.spec.matchesCandidate(candidate))
+            ? candidates
+                .any((candidate) => hit.spec.matchesCandidate(candidate))
             : hit.spec.valuePattern != null;
         if (!qualifies) continue;
         findings.add(_finding(
@@ -185,7 +199,8 @@ class DataExposureCheck extends Check {
         findings.add(_finding(
           ruleId: 'SA-DATA-LOG',
           messageKey: 'DATA.SENSITIVE_LOGGED',
-          severity: hit.spec.category == 'identity' ? Severity.medium : Severity.high,
+          severity:
+              hit.spec.category == 'identity' ? Severity.medium : Severity.high,
           masvs: 'MASVS-STORAGE-2',
           file: file,
           lineNumber: lineNumber,
@@ -205,7 +220,8 @@ class DataExposureCheck extends Check {
         findings.add(_finding(
           ruleId: 'SA-DATA-ANALYTICS',
           messageKey: 'DATA.SENSITIVE_ANALYTICS',
-          severity: hit.spec.category == 'identity' ? Severity.medium : Severity.high,
+          severity:
+              hit.spec.category == 'identity' ? Severity.medium : Severity.high,
           masvs: 'MASVS-PRIVACY-1',
           file: file,
           lineNumber: lineNumber,
@@ -282,7 +298,8 @@ class DataExposureCheck extends Check {
 
   /// Identifier and value matches for every configured data class.
   static List<_DataHit> _hits(String text, List<DataClassSpec> classes) {
-    final tokens = _token.allMatches(text).map((match) => match.group(0)!).toSet();
+    final tokens =
+        _token.allMatches(text).map((match) => match.group(0)!).toSet();
     final hits = <_DataHit>[];
     final matchedIds = <String>{};
     for (final spec in classes) {
@@ -294,8 +311,11 @@ class DataExposureCheck extends Check {
       }
     }
     final ordered = <DataClassSpec>[
-      for (final id in _valuePriority) ...classes.where((candidate) => candidate.id == id),
-      ...classes.where((candidate) => !_valuePriority.contains(candidate.id) && candidate.valuePattern != null),
+      for (final id in _valuePriority)
+        ...classes.where((candidate) => candidate.id == id),
+      ...classes.where((candidate) =>
+          !_valuePriority.contains(candidate.id) &&
+          candidate.valuePattern != null),
     ];
     for (final spec in ordered) {
       final id = spec.id;
@@ -315,21 +335,25 @@ class DataExposureCheck extends Check {
   /// and interpolated variables.
   static Set<String> _urlCandidates(String window) {
     final out = <String>{};
-    for (final match in RegExp(r'[?&]([A-Za-z0-9_\-]{2,40})=').allMatches(window)) {
+    for (final match
+        in RegExp(r'[?&]([A-Za-z0-9_\-]{2,40})=').allMatches(window)) {
       out.add(match.group(1)!);
     }
     final looksLikeQueryMap = window.contains('queryParameters') ||
         window.contains('Uri.https(') ||
         window.contains('Uri.http(');
     if (looksLikeQueryMap) {
-      for (final match in RegExp(r'''['"]([A-Za-z0-9_\-]{2,40})['"]\s*:''').allMatches(window)) {
+      for (final match in RegExp(r'''['"]([A-Za-z0-9_\-]{2,40})['"]\s*:''')
+          .allMatches(window)) {
         out.add(match.group(1)!);
       }
     }
-    for (final match in RegExp(r'\$\{?([A-Za-z_][A-Za-z0-9_]*)').allMatches(window)) {
+    for (final match
+        in RegExp(r'\$\{?([A-Za-z_][A-Za-z0-9_]*)').allMatches(window)) {
       out.add(match.group(1)!);
     }
-    for (final literal in RegExp(r'''['"]([^'"\n]{1,200})['"]''').allMatches(window)) {
+    for (final literal
+        in RegExp(r'''['"]([^'"\n]{1,200})['"]''').allMatches(window)) {
       final value = literal.group(1)!;
       if (!value.contains('/')) continue;
       for (final segment in value.split('/')) {
@@ -343,7 +367,9 @@ class DataExposureCheck extends Check {
 
   static String _storeName(String window) {
     if (window.contains('SharedPreferences')) return 'SharedPreferences';
-    if (window.contains('NSUserDefaults') || window.contains('UserDefaults')) return 'NSUserDefaults';
+    if (window.contains('NSUserDefaults') || window.contains('UserDefaults')) {
+      return 'NSUserDefaults';
+    }
     if (window.contains('AsyncStorage')) return 'AsyncStorage';
     return 'a plain file';
   }

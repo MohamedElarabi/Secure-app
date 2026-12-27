@@ -50,7 +50,7 @@ class SecureAppCli {
     StringSink? output,
     StringSink? errorOutput,
     bool? colorEnabled,
-    this.version = '0.3.0',
+    this.version = '0.3.1',
   })  : _out = output ?? stdout,
         _err = errorOutput ?? stderr,
         _colorEnabled = colorEnabled ?? _detectColor();
@@ -60,7 +60,13 @@ class SecureAppCli {
   final bool _colorEnabled;
   final String version;
 
-  static const List<String> commands = <String>['scan', 'fix', 'runtime', 'init', 'checks'];
+  static const List<String> commands = <String>[
+    'scan',
+    'fix',
+    'runtime',
+    'init',
+    'checks'
+  ];
 
   Future<int> run(List<String> arguments) async {
     final args = _normalize(arguments);
@@ -116,7 +122,9 @@ class SecureAppCli {
     if (arguments.isEmpty) return <String>['scan'];
     final first = arguments.first;
     if (commands.contains(first)) return arguments;
-    if (first == '--help' || first == '-h' || first == '--version') return arguments;
+    if (first == '--help' || first == '-h' || first == '--version') {
+      return arguments;
+    }
     return <String>['scan', ...arguments];
   }
 
@@ -127,61 +135,103 @@ class SecureAppCli {
 
     final scan = parser.addCommand('scan');
     scan
-      ..addOption('lang', abbr: 'l', allowed: <String>['en', 'ar'], help: 'Report language')
-      ..addOption('format', abbr: 'f', allowed: <String>['console', 'json', 'html', 'all'], defaultsTo: 'console')
-      ..addOption('output', abbr: 'o', help: 'Write the report to this path (a directory for --format all)')
-      ..addOption('fail-on', help: 'Lowest severity that exits 1 (none disables)')
-      ..addOption('config', abbr: 'c', help: 'Config file (default: secure_app.yaml in the project)')
-      ..addOption('type', help: 'Force the project type (flutter, react-native)')
+      ..addOption('lang',
+          abbr: 'l', allowed: <String>['en', 'ar'], help: 'Report language')
+      ..addOption('format',
+          abbr: 'f',
+          allowed: <String>['console', 'json', 'html', 'all'],
+          defaultsTo: 'console')
+      ..addOption('output',
+          abbr: 'o',
+          help: 'Write the report to this path (a directory for --format all)')
+      ..addOption('fail-on',
+          help: 'Lowest severity that exits 1 (none disables)')
+      ..addOption('config',
+          abbr: 'c',
+          help: 'Config file (default: secure_app.yaml in the project)')
+      ..addOption('type',
+          help: 'Force the project type (flutter, react-native)')
       ..addFlag('offline', negatable: false, help: 'Skip every network lookup')
       ..addMultiOption('pin',
-          help: 'Pin to check against the live server, host=PIN[,PIN]; repeat for more hosts')
+          help:
+              'Pin to check against the live server, host=PIN[,PIN]; repeat for more hosts')
       ..addFlag('no-color', negatable: false, help: 'Disable ANSI colors')
-      ..addFlag('quiet', abbr: 'q', negatable: false, help: 'Only print the exit verdict')
+      ..addFlag('quiet',
+          abbr: 'q', negatable: false, help: 'Only print the exit verdict')
       ..addFlag('help', abbr: 'h', negatable: false);
 
     final fix = parser.addCommand('fix');
     fix
-      ..addOption('lang', abbr: 'l', allowed: <String>['en', 'ar'], help: 'Output language')
-      ..addFlag('dry-run', negatable: false, help: 'Print the diff and write nothing (default)')
-      ..addFlag('apply', negatable: false, help: 'Write the auto-fixable changes')
-      ..addOption('only', help: 'Only this rule id, e.g. SA-ANDROID-ALLOW_BACKUP')
+      ..addOption('lang',
+          abbr: 'l', allowed: <String>['en', 'ar'], help: 'Output language')
+      ..addFlag('dry-run',
+          negatable: false, help: 'Print the diff and write nothing (default)')
+      ..addFlag('apply',
+          negatable: false, help: 'Write the auto-fixable changes')
+      ..addOption('only',
+          help: 'Only this rule id, e.g. SA-ANDROID-ALLOW_BACKUP')
       ..addOption('category', help: 'Only this check id, e.g. SA-ANDROID')
-      ..addFlag('force', negatable: false, help: 'Run even when the git working tree is dirty')
-      ..addOption('config', abbr: 'c', help: 'Config file (default: secure_app.yaml in the project)')
-      ..addOption('type', help: 'Force the project type (flutter, react-native)')
+      ..addFlag('force',
+          negatable: false, help: 'Run even when the git working tree is dirty')
+      ..addOption('config',
+          abbr: 'c',
+          help: 'Config file (default: secure_app.yaml in the project)')
+      ..addOption('type',
+          help: 'Force the project type (flutter, react-native)')
       ..addFlag('offline', negatable: false, help: 'Skip every network lookup')
       ..addMultiOption('pin',
-          help: 'Pin to check against the live server, host=PIN[,PIN]; repeat for more hosts')
+          help:
+              'Pin to check against the live server, host=PIN[,PIN]; repeat for more hosts')
       ..addFlag('no-color', negatable: false, help: 'Disable ANSI colors')
       ..addFlag('help', abbr: 'h', negatable: false);
 
     final runtime = parser.addCommand('runtime');
     runtime
       ..addOption('lang', abbr: 'l', allowed: <String>['en', 'ar'])
-      ..addOption('device', help: 'adb serial to use (required when more than one is attached)')
+      ..addOption('device',
+          help: 'adb serial to use (required when more than one is attached)')
       ..addOption('avd', help: 'Boot this AVD and use it')
       ..addOption('apk', help: 'APK to test (default: the newest build output)')
       ..addFlag('check', negatable: false, help: 'Run the preflight and stop')
-      ..addFlag('dry-run', negatable: false, help: 'Print the command plan and touch no device')
-      ..addFlag('allow-device', negatable: false, help: 'Allow the resigning check on a physical device')
-      ..addFlag('proxy-pinning', negatable: false, help: 'Test pinning through mitmproxy, when it is installed')
-      ..addOption('screen', help: 'Label the screen the screenshot check captures')
-      ..addOption('proxy-host', help: 'Proxy host the emulator should use (default: 10.0.2.2)')
+      ..addFlag('dry-run',
+          negatable: false, help: 'Print the command plan and touch no device')
+      ..addFlag('allow-device',
+          negatable: false,
+          help: 'Allow the resigning check on a physical device')
+      ..addFlag('proxy-pinning',
+          negatable: false,
+          help: 'Test pinning through mitmproxy, when it is installed')
+      ..addOption('screen',
+          help: 'Label the screen the screenshot check captures')
+      ..addOption('proxy-host',
+          help: 'Proxy host the emulator should use (default: 10.0.2.2)')
       ..addOption('proxy-port', help: 'Proxy port (default: 8080)')
-      ..addFlag('frida', negatable: false, help: 'Run the frida reaction check (needs a rooted emulator and a frida-server binary)')
-      ..addOption('frida-server', help: 'Path to the frida-server binary for the device ABI (default: frida-server on PATH)')
-      ..addFlag('download', negatable: false, help: 'With --frida: download the matching frida-server from GitHub and cache it in ~/.secure_app/frida')
-      ..addOption('timeout', help: 'Seconds to watch the app after each action (default: 12)')
-      ..addFlag('verbose', negatable: false, help: 'Print every command the run issues')
+      ..addFlag('frida',
+          negatable: false,
+          help:
+              'Run the frida reaction check (needs a rooted emulator and a frida-server binary)')
+      ..addOption('frida-server',
+          help:
+              'Path to the frida-server binary for the device ABI (default: frida-server on PATH)')
+      ..addFlag('download',
+          negatable: false,
+          help:
+              'With --frida: download the matching frida-server from GitHub and cache it in ~/.secure_app/frida')
+      ..addOption('timeout',
+          help: 'Seconds to watch the app after each action (default: 12)')
+      ..addFlag('verbose',
+          negatable: false, help: 'Print every command the run issues')
       ..addFlag('no-color', negatable: false, help: 'Disable ANSI colors')
       ..addFlag('help', abbr: 'h', negatable: false);
 
     final init = parser.addCommand('init');
     init
-      ..addFlag('force', abbr: 'f', negatable: false, help: 'Overwrite an existing file')
+      ..addFlag('force',
+          abbr: 'f', negatable: false, help: 'Overwrite an existing file')
       ..addFlag('help', abbr: 'h', negatable: false);
-    init.addOption('path', abbr: 'p', help: 'Directory to write into (default: current directory)');
+    init.addOption('path',
+        abbr: 'p',
+        help: 'Directory to write into (default: current directory)');
 
     final checks = parser.addCommand('checks');
     checks
@@ -199,7 +249,8 @@ class SecureAppCli {
       return ExitCodes.usage;
     }
 
-    final l10n = L10n.tryCreate(command['lang'] as String?) ?? L10n.fromEnvironment();
+    final l10n =
+        L10n.tryCreate(command['lang'] as String?) ?? L10n.fromEnvironment();
 
     final ProjectType? forcedType;
     final rawType = command['type'] as String?;
@@ -237,10 +288,13 @@ class SecureAppCli {
       final text = rawFailOn.trim().toLowerCase();
       final severity = Severity.tryParse(text);
       if (severity == null && text != 'none') {
-        _err.writeln('Unknown --fail-on "$rawFailOn". Use critical, high, medium, low, info or none.');
+        _err.writeln(
+            'Unknown --fail-on "$rawFailOn". Use critical, high, medium, low, info or none.');
         return ExitCodes.usage;
       }
-      config = severity == null ? config.copyWith(clearFailOn: true) : config.copyWith(failOn: severity);
+      config = severity == null
+          ? config.copyWith(clearFailOn: true)
+          : config.copyWith(failOn: severity);
     }
 
     final offline = (command['offline'] as bool? ?? false) || config.offline;
@@ -283,7 +337,8 @@ class SecureAppCli {
       if (offline && !quiet) _err.writeln(l10n.t('ui.cli.offline'));
       if (!quiet && format != 'console') {
         // Keep stdout clean for --format json so it can be piped.
-        _err.writeln('${l10n.t('ui.cli.projectType')}: ${l10n.t(result.projectTypeKey)} '
+        _err.writeln(
+            '${l10n.t('ui.cli.projectType')}: ${l10n.t(result.projectTypeKey)} '
             '(${result.projectEvidence})');
       }
 
@@ -305,16 +360,19 @@ class SecureAppCli {
         case 'html':
           final html = HtmlReporter(version: version).render(result, l10n);
           final file = _writeFile(
-            outputPath ?? p.join(rootPath, config.reportDir, 'secure_app_report.html'),
+            outputPath ??
+                p.join(rootPath, config.reportDir, 'secure_app_report.html'),
             html,
           );
           _out.writeln('${l10n.t('ui.cli.wrote')}: ${file.path}');
         case 'all':
           final directory = outputPath ?? p.join(rootPath, config.reportDir);
           Directory(directory).createSync(recursive: true);
-          final htmlFile = _writeFile(p.join(directory, 'secure_app_report.html'),
+          final htmlFile = _writeFile(
+              p.join(directory, 'secure_app_report.html'),
               HtmlReporter(version: version).render(result, l10n));
-          final jsonFile = _writeFile(p.join(directory, 'secure_app_report.json'),
+          final jsonFile = _writeFile(
+              p.join(directory, 'secure_app_report.json'),
               JsonReporter(version: version).render(result, l10n));
           _out.write(ConsoleReporter(
             useColor: _colorEnabled && !(command['no-color'] as bool? ?? false),
@@ -332,9 +390,9 @@ class SecureAppCli {
     }
   }
 
-
   Future<int> _fix(ArgResults command) async {
-    final l10n = L10n.tryCreate(command['lang'] as String?) ?? L10n.fromEnvironment();
+    final l10n =
+        L10n.tryCreate(command['lang'] as String?) ?? L10n.fromEnvironment();
     final path = command.rest.isEmpty ? '.' : command.rest.first;
     final rootPath = p.normalize(p.absolute(path));
     if (!Directory(rootPath).existsSync()) {
@@ -345,7 +403,8 @@ class SecureAppCli {
     final apply = command['apply'] as bool? ?? false;
     final dryRunFlag = command['dry-run'] as bool? ?? false;
     if (apply && dryRunFlag) {
-      _err.writeln('${l10n.t('ui.cli.error')}: --dry-run and --apply cannot be used together');
+      _err.writeln(
+          '${l10n.t('ui.cli.error')}: --dry-run and --apply cannot be used together');
       return ExitCodes.usage;
     }
     final force = command['force'] as bool? ?? false;
@@ -391,7 +450,8 @@ class SecureAppCli {
           ? l10n.t('ui.fix.safetyNotRepo')
           : l10n.t('ui.fix.safetyNoGit');
     } else if (git.isClean) {
-      gitSummary = l10n.t('ui.fix.safetyClean', <String, String>{'root': git.root ?? rootPath});
+      gitSummary = l10n.t(
+          'ui.fix.safetyClean', <String, String>{'root': git.root ?? rootPath});
     } else {
       final shown = git.dirtyPaths.take(5).join(', ');
       gitSummary = l10n.t('ui.fix.safetyDirtySummary', <String, String>{
@@ -413,7 +473,8 @@ class SecureAppCli {
       if (rawType != null) {
         final parsed = ProjectType.tryParse(rawType);
         if (parsed == null || parsed == ProjectType.unknown) {
-          _err.writeln('Unknown --type "$rawType". Use flutter or react-native.');
+          _err.writeln(
+              'Unknown --type "$rawType". Use flutter or react-native.');
           return ExitCodes.usage;
         }
         forcedType = parsed;
@@ -439,7 +500,8 @@ class SecureAppCli {
           final written = FixApplier.apply(plan);
           plan = plan.appliedWith(written);
         } on FileSystemException catch (error) {
-          _err.writeln('${l10n.t('ui.cli.error')}: ${error.message} (${error.path})');
+          _err.writeln(
+              '${l10n.t('ui.cli.error')}: ${error.message} (${error.path})');
           return ExitCodes.writeFailed;
         }
       }
@@ -456,16 +518,18 @@ class SecureAppCli {
 
       // 1 means work is left for a human, the same way scan exits 1 when a
       // finding is at or above the threshold.
-      return plan.manualCount == 0 && plan.patchCount == 0 ? ExitCodes.ok : ExitCodes.findings;
+      return plan.manualCount == 0 && plan.patchCount == 0
+          ? ExitCodes.ok
+          : ExitCodes.findings;
     } finally {
       osv?.close();
       releases?.close();
     }
   }
 
-
   Future<int> _runtime(ArgResults command) async {
-    final l10n = L10n.tryCreate(command['lang'] as String?) ?? L10n.fromEnvironment();
+    final l10n =
+        L10n.tryCreate(command['lang'] as String?) ?? L10n.fromEnvironment();
     final path = command.rest.isEmpty ? '.' : command.rest.first;
     final rootPath = p.normalize(p.absolute(path));
     if (!Directory(rootPath).existsSync()) {
@@ -476,7 +540,8 @@ class SecureAppCli {
     final dryRun = command['dry-run'] as bool? ?? false;
     final checkOnly = command['check'] as bool? ?? false;
     if (dryRun && checkOnly) {
-      _err.writeln('${l10n.t('ui.cli.error')}: --check needs a device and --dry-run touches none');
+      _err.writeln(
+          '${l10n.t('ui.cli.error')}: --check needs a device and --dry-run touches none');
       return ExitCodes.usage;
     }
 
@@ -485,12 +550,14 @@ class SecureAppCli {
     if (rawTimeout != null) {
       final seconds = int.tryParse(rawTimeout);
       if (seconds == null || seconds < 1 || seconds > 600) {
-        _err.writeln('${l10n.t('ui.cli.error')}: --timeout must be between 1 and 600 seconds');
+        _err.writeln(
+            '${l10n.t('ui.cli.error')}: --timeout must be between 1 and 600 seconds');
         return ExitCodes.usage;
       }
       launchTimeout = Duration(seconds: seconds);
     }
-    final proxyPort = int.tryParse(command['proxy-port'] as String? ?? '') ?? 8080;
+    final proxyPort =
+        int.tryParse(command['proxy-port'] as String? ?? '') ?? 8080;
 
     final verbose = command['verbose'] as bool? ?? false;
     final ProcessRunner runner = dryRun
@@ -549,14 +616,17 @@ class SecureAppCli {
   }
 
   int _checks(ArgResults command) {
-    final l10n = L10n.tryCreate(command['lang'] as String?) ?? L10n.fromEnvironment();
+    final l10n =
+        L10n.tryCreate(command['lang'] as String?) ?? L10n.fromEnvironment();
     _out.writeln(l10n.t('ui.checks.title'));
     for (final check in defaultChecks()) {
-      final types = check.supportedTypes.map((type) => l10n.t(type.labelKey)).join(', ');
+      final types =
+          check.supportedTypes.map((type) => l10n.t(type.labelKey)).join(', ');
       _out.writeln();
       _out.writeln('  ${check.id}  ${l10n.t(check.titleKey)}');
       _out.writeln('    $types');
-      _out.writeln('    ${l10n.t('ui.checks.rules')}: ${check.ruleIds.join(', ')}');
+      _out.writeln(
+          '    ${l10n.t('ui.checks.rules')}: ${check.ruleIds.join(', ')}');
     }
     return ExitCodes.ok;
   }
@@ -564,7 +634,8 @@ class SecureAppCli {
   void _printUsage(ArgParser parser) {
     final l10n = L10n.fromEnvironment();
     _out.writeln('secure_app $version');
-    _out.writeln('Static security scanner for Flutter and React Native projects.');
+    _out.writeln(
+        'Static security scanner for Flutter and React Native projects.');
     _out.writeln();
     _out.writeln('Usage: secure_app <command> [options]');
     _out.writeln('       secure_app [path] [options]   (same as scan)');

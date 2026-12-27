@@ -50,20 +50,28 @@ const String safePlist = '''
 
 void main() {
   test('flags ATS off, exception domains and custom URL schemes', () async {
-    final dir = createProject(<String, String>{'ios/Runner/Info.plist': vulnerablePlist});
+    final dir = createProject(
+        <String, String>{'ios/Runner/Info.plist': vulnerablePlist});
     addTearDown(() => dir.deleteSync(recursive: true));
     final findings = await IosPlistCheck().run(contextFor(dir));
     final rules = findings.map((finding) => finding.ruleId).toSet();
-    expect(rules, containsAll(<String>[
-      'SA-IOS-ATS_ARBITRARY_LOADS',
-      'SA-IOS-ATS_EXCEPTION',
-      'SA-IOS-URL_SCHEME',
-    ]));
-    expect(findings.firstWhere((finding) => finding.ruleId == 'SA-IOS-URL_SCHEME').params['scheme'], 'demoapp');
+    expect(
+        rules,
+        containsAll(<String>[
+          'SA-IOS-ATS_ARBITRARY_LOADS',
+          'SA-IOS-ATS_EXCEPTION',
+          'SA-IOS-URL_SCHEME',
+        ]));
+    expect(
+        findings
+            .firstWhere((finding) => finding.ruleId == 'SA-IOS-URL_SCHEME')
+            .params['scheme'],
+        'demoapp');
   });
 
   test('a safe plist produces no findings', () async {
-    final dir = createProject(<String, String>{'ios/Runner/Info.plist': safePlist});
+    final dir =
+        createProject(<String, String>{'ios/Runner/Info.plist': safePlist});
     addTearDown(() => dir.deleteSync(recursive: true));
     expect(await IosPlistCheck().run(contextFor(dir)), isEmpty);
   });
@@ -81,7 +89,8 @@ void main() {
   });
 
   test('a binary plist is ignored rather than misparsed', () async {
-    final dir = createProject(<String, String>{'ios/Runner/Info.plist': 'bplist00 binary data'});
+    final dir = createProject(
+        <String, String>{'ios/Runner/Info.plist': 'bplist00 binary data'});
     addTearDown(() => dir.deleteSync(recursive: true));
     final context = contextFor(dir);
     expect(await IosPlistCheck().run(context), isEmpty);

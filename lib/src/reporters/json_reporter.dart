@@ -15,7 +15,8 @@ class JsonReporter implements Reporter {
 
   @override
   String render(ScanResult result, L10n l10n) {
-    final encoder = pretty ? const JsonEncoder.withIndent('  ') : const JsonEncoder();
+    final encoder =
+        pretty ? const JsonEncoder.withIndent('  ') : const JsonEncoder();
     return encoder.convert(toMap(result, l10n));
   }
 
@@ -38,7 +39,8 @@ class JsonReporter implements Reporter {
         'bySeverity': counts,
         'muted': result.muted.length,
         if (result.protectionStatus.isNotEmpty)
-          'protection': result.protectionStatus.map((status) => status.toJson()).toList(),
+          'protection':
+              result.protectionStatus.map((status) => status.toJson()).toList(),
         'skipped': result.skipped.length,
         'checksRun': result.checksRun.length,
         'failOn': result.failOn?.id,
@@ -46,7 +48,8 @@ class JsonReporter implements Reporter {
         'exitCode': result.exitCode,
         'durationMs': result.duration.inMilliseconds,
       },
-      'findings': result.problems.map((finding) => _finding(finding, l10n)).toList(),
+      'findings':
+          result.problems.map((finding) => _finding(finding, l10n)).toList(),
       'notes': result.notes.map((finding) => _finding(finding, l10n)).toList(),
       'muted': result.muted
           .map((muted) => <String, dynamic>{
@@ -81,4 +84,5 @@ class JsonReporter implements Reporter {
 }
 
 /// Severity ids in report order, most serious first.
-List<String> severityOrder() => Severity.values.reversed.map((severity) => severity.id).toList();
+List<String> severityOrder() =>
+    Severity.values.reversed.map((severity) => severity.id).toList();

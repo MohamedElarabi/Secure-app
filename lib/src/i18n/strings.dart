@@ -18,7 +18,8 @@ class L10n {
 
   static const List<String> supportedLanguages = <String>['en', 'ar'];
 
-  static const Map<String, Map<String, String>> catalogs = <String, Map<String, String>>{
+  static const Map<String, Map<String, String>> catalogs =
+      <String, Map<String, String>>{
     'en': enStrings,
     'ar': arStrings,
   };

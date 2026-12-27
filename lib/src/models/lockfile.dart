@@ -96,7 +96,8 @@ class LockfileParser {
         ecosystem: 'Pub',
         manager: 'pub',
         sourceFile: file,
-        line: _lineOf(lines, RegExp('^  ${RegExp.escape(entry.key.toString())}:\\s*\$')),
+        line: _lineOf(
+            lines, RegExp('^  ${RegExp.escape(entry.key.toString())}:\\s*\$')),
       ));
     }
     return dedupe(out);
@@ -124,7 +125,9 @@ class LockfileParser {
         // A linked or file dependency is not an npm package with releases.
         if (value['link'] == true) continue;
         if (version.startsWith('file:')) continue;
-        final name = value['name'] is String ? value['name'] as String : _nameFromNodeModulesPath(path);
+        final name = value['name'] is String
+            ? value['name'] as String
+            : _nameFromNodeModulesPath(path);
         if (name == null) continue;
         out.add(ResolvedPackage(
           name: name,
@@ -165,7 +168,8 @@ class LockfileParser {
           ecosystem: 'npm',
           manager: 'npm',
           sourceFile: file,
-          line: _lineOf(lines, RegExp('"${RegExp.escape(entry.key.toString())}"\\s*:')),
+          line: _lineOf(
+              lines, RegExp('"${RegExp.escape(entry.key.toString())}"\\s*:')),
         ));
       }
       final nested = value['dependencies'];
@@ -200,7 +204,9 @@ class LockfileParser {
       if (!inPods) continue;
       if (line.trim().isEmpty) continue;
       if (!line.startsWith(' ')) break;
-      final match = RegExp(r'^  - "?([A-Za-z0-9_+\-./]+) \(([^)]+)\)"?\s*:?\s*$').firstMatch(line);
+      final match =
+          RegExp(r'^  - "?([A-Za-z0-9_+\-./]+) \(([^)]+)\)"?\s*:?\s*$')
+              .firstMatch(line);
       if (match == null) continue;
       var name = match.group(1)!;
       if (name.contains('/')) name = name.split('/').first;
@@ -234,7 +240,8 @@ class LockfileParser {
         continue;
       }
       if (header == null) continue;
-      final match = RegExp(r'^\s+version:?\s+"?([^"\s]+)"?\s*$').firstMatch(line);
+      final match =
+          RegExp(r'^\s+version:?\s+"?([^"\s]+)"?\s*$').firstMatch(line);
       if (match == null) continue;
       for (final spec in header.split(',')) {
         final name = _yarnName(spec.trim());

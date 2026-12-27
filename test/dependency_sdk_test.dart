@@ -50,7 +50,8 @@ sdks:
 void main() {
   group('Lockfile parser', () {
     test('keeps hosted packages and drops sdk, path and git entries', () {
-      final packages = LockfileParser.pubspecLock(lockWithSdkAndPath, 'pubspec.lock');
+      final packages =
+          LockfileParser.pubspecLock(lockWithSdkAndPath, 'pubspec.lock');
       expect(packages.map((package) => package.name), <String>['http']);
     });
 
@@ -85,7 +86,8 @@ packages:
       final releases = FakeReleaseClient(<String, DateTime>{
         'http': DateTime(2026, 11, 1),
       });
-      final context = contextFor(dir, osv: osv, releases: releases, type: ProjectType.flutter);
+      final context = contextFor(dir,
+          osv: osv, releases: releases, type: ProjectType.flutter);
       final findings = await DependencyCheck().run(context);
 
       expect(findings, isEmpty);
@@ -102,15 +104,27 @@ packages:
 
       final osv = FakeOsvClient(<String, List<OsvVulnerability>>{
         'Pub|http|1.5.0': <OsvVulnerability>[
-          const OsvVulnerability(id: 'GHSA-test', summary: 'test', severity: Severity.high, fixedVersions: <String>['1.5.1']),
+          const OsvVulnerability(
+              id: 'GHSA-test',
+              summary: 'test',
+              severity: Severity.high,
+              fixedVersions: <String>['1.5.1']),
         ],
       });
-      final context = contextFor(dir, osv: osv, releases: FakeReleaseClient(<String, DateTime>{'http': DateTime(2026, 11, 1)}));
+      final context = contextFor(dir,
+          osv: osv,
+          releases: FakeReleaseClient(
+              <String, DateTime>{'http': DateTime(2026, 11, 1)}));
       final findings = await DependencyCheck().run(context);
 
-      expect(findings.map((finding) => finding.ruleId), contains('SA-DEPS-VULNERABLE'));
-      expect(findings.any((finding) => finding.params['package'] == 'flutter'), isFalse);
-      expect(findings.any((finding) => finding.params['package'] == 'my_local_package'), isFalse);
+      expect(findings.map((finding) => finding.ruleId),
+          contains('SA-DEPS-VULNERABLE'));
+      expect(findings.any((finding) => finding.params['package'] == 'flutter'),
+          isFalse);
+      expect(
+          findings.any(
+              (finding) => finding.params['package'] == 'my_local_package'),
+          isFalse);
     });
 
     test('a linked npm dependency is not treated as a package', () async {
@@ -126,7 +140,8 @@ packages:
   }
 }
 ''';
-      final packages = LockfileParser.packageLockJson(lock, 'package-lock.json');
+      final packages =
+          LockfileParser.packageLockJson(lock, 'package-lock.json');
       expect(packages.map((package) => package.name), <String>['react-native']);
     });
   });

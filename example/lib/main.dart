@@ -7,7 +7,8 @@ import 'package:secure_app/guard.dart';
 void main() {
   // One logger for the app, writing to dart:developer by default. Swap the
   // sink for your own backend when you have one.
-  SecureLogger.instance = SecureLogger(tag: 'demo', sink: const DeveloperSink());
+  SecureLogger.instance =
+      SecureLogger(tag: 'demo', sink: const DeveloperSink());
   // The guard covers the output you did not write yourself: print is redacted
   // inside this zone, debugPrint is redacted everywhere in debug and silent in
   // a release build.
@@ -40,7 +41,8 @@ class GuardDemoPage extends StatefulWidget {
 
 class _GuardDemoPageState extends State<GuardDemoPage> {
   final SecureLogger logger = SecureLogger(tag: 'demo');
-  late final DeviceIntegrity integrity = DeviceIntegrity(client: defaultGuardClient());
+  late final DeviceIntegrity integrity =
+      DeviceIntegrity(client: defaultGuardClient());
   late final ScreenGuard screen = ScreenGuard(client: defaultGuardClient());
 
   DeviceIntegrityResult? result;
@@ -57,7 +59,8 @@ class _GuardDemoPageState extends State<GuardDemoPage> {
     screen.enable();
     _screenshots = screen.onScreenshot.listen((event) {
       logger.warn('screenshot taken');
-      setState(() => screenshots.add('${DateTime.now().toIso8601String()} ${event.type}'));
+      setState(() =>
+          screenshots.add('${DateTime.now().toIso8601String()} ${event.type}'));
     });
   }
 
@@ -86,15 +89,18 @@ class _GuardDemoPageState extends State<GuardDemoPage> {
   /// debugPrint inside a widget. Both are redacted before they are written.
   Future<void> logTheSloppyWay() async {
     // ignore: avoid_print, this is the leak the demo is about
-    print('checkout failed for card 4111111111111111, mail mohamed@example.test');
-    debugPrint('retrying with Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl');
+    print(
+        'checkout failed for card 4111111111111111, mail mohamed@example.test');
+    debugPrint(
+        'retrying with Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl');
     setState(() {});
   }
 
   Future<void> logSomethingSensitive() async {
     // None of this reaches the sink unredacted.
     logger.logHeaders(<String, String>{
-      'Authorization': 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl',
+      'Authorization':
+          'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl',
       'content-type': 'application/json',
     });
     logger.logBody('{"card":"4111111111111111","order":"ORD-9931"}');
@@ -123,30 +129,42 @@ class _GuardDemoPageState extends State<GuardDemoPage> {
           const SizedBox(height: 8),
           FilledButton(
             onPressed: toggleScreenProtection,
-            child: Text(screen.isEnabled ? 'Disable screen protection' : 'Enable screen protection'),
+            child: Text(screen.isEnabled
+                ? 'Disable screen protection'
+                : 'Enable screen protection'),
           ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: checkDevice, child: const Text('Check this device')),
+          FilledButton(
+              onPressed: checkDevice, child: const Text('Check this device')),
           if (check != null) ...<Widget>[
             const SizedBox(height: 8),
             Text(check.compromised ? 'Compromised' : 'No signal'),
-            for (final signal in check.signals) Text('  ${signal.name} (${signal.source}) ${signal.detail}'),
+            for (final signal in check.signals)
+              Text('  ${signal.name} (${signal.source}) ${signal.detail}'),
             for (final gap in check.unavailable) Text('  not checked: $gap'),
           ],
           const SizedBox(height: 16),
-          FilledButton(onPressed: checkVpn, child: const Text('Is a VPN active?')),
+          FilledButton(
+              onPressed: checkVpn, child: const Text('Is a VPN active?')),
           if (vpn != null) ...<Widget>[
             const SizedBox(height: 8),
             Text(vpn!.compromised
                 ? 'VPN active'
-                : (vpn!.unavailable.isEmpty ? 'No VPN detected' : 'VPN unknown: not every source answered')),
-            for (final signal in vpn!.signals) Text('  ${signal.name} (${signal.source}) ${signal.detail}'),
+                : (vpn!.unavailable.isEmpty
+                    ? 'No VPN detected'
+                    : 'VPN unknown: not every source answered')),
+            for (final signal in vpn!.signals)
+              Text('  ${signal.name} (${signal.source}) ${signal.detail}'),
             for (final gap in vpn!.unavailable) Text('  not checked: $gap'),
           ],
           const SizedBox(height: 16),
-          FilledButton(onPressed: logSomethingSensitive, child: const Text('Log something sensitive')),
+          FilledButton(
+              onPressed: logSomethingSensitive,
+              child: const Text('Log something sensitive')),
           const SizedBox(height: 8),
-          FilledButton(onPressed: logTheSloppyWay, child: const Text('print and debugPrint a secret')),
+          FilledButton(
+              onPressed: logTheSloppyWay,
+              child: const Text('print and debugPrint a secret')),
           Text('Lines the guard had to mask: ${widget.logs.leaks.length}'),
           for (final leak in widget.logs.leaks) Text('  ${leak.summary}'),
           const SizedBox(height: 16),
@@ -157,7 +175,9 @@ class _GuardDemoPageState extends State<GuardDemoPage> {
             },
             child: const Text('Is the screen being recorded?'),
           ),
-          Text(captured ? 'Screen is being captured' : 'Not captured, or the platform cannot say'),
+          Text(captured
+              ? 'Screen is being captured'
+              : 'Not captured, or the platform cannot say'),
           const SizedBox(height: 16),
           Text('Screenshots seen: ${screenshots.length}'),
           for (final line in screenshots) Text('  $line'),
