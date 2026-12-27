@@ -1,3 +1,30 @@
+## 0.3.0
+
+Log redaction that covers the lines you did not write. `SecureLogger` already
+redacted what went through it; this release adds the two channels that leak in
+practice, a strict mode that fails a test instead of quietly cleaning up, and
+the patterns the redactor was missing.
+
+- `LogGuard` captures stray output. `LogGuard().run(() => runApp(...))` runs the
+  app in a zone whose `print` is redacted, and `installDebugPrint()` replaces
+  `debugPrint`: redacted in development, silent in a release build.
+- `LogGuard(strict: true)` throws `StrictRedactionException` the first time a
+  line has to be masked, so a leaked secret fails a test or stops a debug
+  session instead of being silently rewritten. A release build never throws.
+- `LogGuard.leaks` records every line that was masked and `assertNoLeaks()`
+  turns that into one line in a test's tear-down. A leak keeps the redacted
+  line, never the original, so a failure message cannot leak it again.
+- New patterns: PEM private key blocks (RSA, EC, OpenSSH), international phone
+  numbers in the `+` form, and the OpenAI, GitLab, SendGrid, npm, Shopify and
+  Stripe publishable and restricted key prefixes. `Redactor.scan()` reports
+  which rule matched without returning the value, and `containsSensitive()`
+  answers the same question for one line.
+- The README states the limits: this covers the app's own logging, not logs
+  written inside third-party packages, native code, or isolates and zones the
+  app did not start through the guard.
+- No API changed and no existing test changed: `Redactor`, `SecureLogger`, the
+  scanner and its checks behave as they did in 0.2.0.
+
 ## 0.2.0
 
 The guard library can decide, not only detect. A `ThreatPolicy` states, per

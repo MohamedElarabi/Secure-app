@@ -16,21 +16,19 @@ result on the screen. No console needed.
 8. Per-screen protection  FLAG_SECURE on one screen, on and off as it opens and closes
 ```
 
-## Where this sits
+## What is in the zip
 
 ```
-secure_app/          the package: pubspec.yaml, lib, bin, example, test, doc
-secure_app/demo/     this app
+secure_app_demo/     this app
+secure_app/          the package it depends on, vendored so it runs as unpacked
 ```
 
-The demo lives inside the package repository, and its `pubspec.yaml` points at
-the package with `path: ..`. Keep the two folders together and nothing else
-needs downloading except the pub packages. The published package archive leaves
-`demo/` out (it is in `.pubignore`), so it never inflates what pub.dev receives.
+`pubspec.yaml` points at it with `path: ../secure_app`, so unpack the zip and the
+paths already line up. Nothing else to download except the pub packages.
 
 ## Run it, in this order
 
-The bundle ships **without** `android/` and `ios/`, on purpose. Those folders are
+The zip ships **without** `android/` and `ios/`, on purpose. Those folders are
 generated code that belongs to your Flutter version: a template written by an
 older SDK is the usual reason a project fails to build on a newer one. So the
 first command regenerates them with *your* SDK, and it leaves `lib/`, `test/`

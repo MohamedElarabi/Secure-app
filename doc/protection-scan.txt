@@ -9,7 +9,7 @@ has every protection and must report none of them.
 ----------------------------------------------------------------------
 
 Offline mode: no network lookups (OSV, pub.dev, npm).
-secure_app 0.2.0
+secure_app 0.3.0
 Detected project type: Flutter  (Project: /workspace/work/secure_app/test/fixtures/unprotected_flutter_app)
 
 SEVERITY  CHECK       MASVS             LOCATION            FINDING
@@ -41,7 +41,7 @@ Result: FAIL  (Fail on HIGH)
 ----------------------------------------------------------------------
 
 Offline mode: no network lookups (OSV, pub.dev, npm).
-secure_app 0.2.0
+secure_app 0.3.0
 Detected project type: Flutter  (Project: /workspace/work/secure_app/test/fixtures/safe_flutter_app)
 
 No findings. Nothing at or above the configured severity.

@@ -12,6 +12,13 @@
 /// logger.info('charge started', data: {'card': '4111111111111111'});
 /// // 2026-12-26T15:00:00.000 INFO [checkout] charge started {card: ********}
 ///
+/// // Cover the output you did not write yourself: stray print and debugPrint.
+/// void main() {
+///   final guard = LogGuard(strict: !kReleaseMode);
+///   guard.installDebugPrint();
+///   guard.run(() => runApp(const App()));
+/// }
+///
 /// final integrity = DeviceIntegrity(client: FlutterGuardClient());
 /// final result = await integrity.isCompromised();
 /// if (result.compromised) logger.warn(result.summary);
@@ -34,6 +41,7 @@ export 'redact.dart';
 export 'src/guard/flutter_guard_client.dart';
 export 'src/guard/guard_client.dart';
 export 'src/guard/integrity.dart';
+export 'src/guard/log_guard.dart';
 export 'src/guard/screen_guard.dart';
 export 'src/guard/screen_protection.dart';
 export 'src/guard/secure_logger.dart';

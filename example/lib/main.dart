@@ -8,23 +8,31 @@ void main() {
   // One logger for the app, writing to dart:developer by default. Swap the
   // sink for your own backend when you have one.
   SecureLogger.instance = SecureLogger(tag: 'demo', sink: const DeveloperSink());
-  runApp(const GuardDemoApp());
+  // The guard covers the output you did not write yourself: print is redacted
+  // inside this zone, debugPrint is redacted everywhere in debug and silent in
+  // a release build.
+  final logs = LogGuard()..installDebugPrint();
+  logs.run(() => runApp(GuardDemoApp(logs: logs)));
 }
 
 class GuardDemoApp extends StatelessWidget {
-  const GuardDemoApp({super.key});
+  const GuardDemoApp({super.key, required this.logs});
+
+  final LogGuard logs;
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       title: 'secure_app guard demo',
-      home: GuardDemoPage(),
+      home: GuardDemoPage(logs: logs),
     );
   }
 }
 
 class GuardDemoPage extends StatefulWidget {
-  const GuardDemoPage({super.key});
+  const GuardDemoPage({super.key, required this.logs});
+
+  final LogGuard logs;
 
   @override
   State<GuardDemoPage> createState() => _GuardDemoPageState();
@@ -72,6 +80,15 @@ class _GuardDemoPageState extends State<GuardDemoPage> {
     final answer = await integrity.isVpnActive();
     logger.info('vpn: ${answer.summary}');
     setState(() => vpn = answer);
+  }
+
+  /// The other way a secret gets out: a print nobody thought about, and a
+  /// debugPrint inside a widget. Both are redacted before they are written.
+  Future<void> logTheSloppyWay() async {
+    // ignore: avoid_print, this is the leak the demo is about
+    print('checkout failed for card 4111111111111111, mail mohamed@example.test');
+    debugPrint('retrying with Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl');
+    setState(() {});
   }
 
   Future<void> logSomethingSensitive() async {
@@ -128,6 +145,10 @@ class _GuardDemoPageState extends State<GuardDemoPage> {
           ],
           const SizedBox(height: 16),
           FilledButton(onPressed: logSomethingSensitive, child: const Text('Log something sensitive')),
+          const SizedBox(height: 8),
+          FilledButton(onPressed: logTheSloppyWay, child: const Text('print and debugPrint a secret')),
+          Text('Lines the guard had to mask: ${widget.logs.leaks.length}'),
+          for (final leak in widget.logs.leaks) Text('  ${leak.summary}'),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () async {

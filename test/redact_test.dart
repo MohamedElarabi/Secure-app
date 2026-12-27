@@ -195,4 +195,94 @@ void main() {
       expect(Redact.code('token 01029124239'), contains('********'));
     });
   });
+
+  group('Credential shapes added in 0.3.0', () {
+    test('a PEM private key block is masked whole, header and footer included', () {
+      const pem = '-----BEGIN RSA PRIVATE KEY-----\n'
+          'MIIEowIBAAKCAQEAw7Vt9x2mQk1sLp4rTb8nYc3fHd6jZg0aVe5uXi7oPq2Rs9tUv\n'
+          'Wx1yZ3aB4cD5eF6gH7iJ8kL9mN0oP1qR2sT3uV4wX5yZ6aB7cD8eF9gH0iJ1kL\n'
+          '-----END RSA PRIVATE KEY-----';
+      final out = redactor.redactText('key loaded:\n$pem\nready');
+      expect(out, isNot(contains('MIIEowIBAAKCAQEA')));
+      expect(out, isNot(contains('BEGIN RSA PRIVATE KEY')));
+      expect(out, contains('key loaded:'));
+      expect(out, contains('ready'));
+    });
+
+    test('an OpenSSH private key is masked too', () {
+      const pem = '-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----';
+      expect(redactor.redactText(pem), isNot(contains('b3BlbnNzaC1rZXktdjE')));
+    });
+
+    test('international numbers with spaces, dots, dashes and parentheses', () {
+      for (final number in <String>[
+        '+1 (555) 010-9999',
+        '+44 20 7946 0958',
+        '+49.30.1234567',
+        '+201029124239',
+      ]) {
+        expect(redactor.redactText('call $number now'), isNot(contains(number)), reason: number);
+      }
+    });
+
+    test('the Egyptian local form still matches after the international rule', () {
+      expect(redactor.redactText('01029124239'), '********');
+      expect(redactor.redactText('00201029124239'), '********');
+    });
+
+    test('vendor tokens added in 0.3.0', () {
+      final samples = <String, String>{
+        'openai': 'sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz012345',
+        'openai short': 'sk-AbCdEfGhIjKlMnOpQrStUvWxYz012345',
+        'gitlab': 'glpat-AbCdEfGhIjKlMnOpQrSt',
+        'sendgrid': 'SG.AbCdEfGhIjKlMnOp.QrStUvWxYz012345',
+        'npm': 'npm_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789',
+        'shopify': 'shpat_0123456789abcdef0123456789abcdef',
+        'stripe publishable': 'pk_live_AbCdEfGhIjKlMnOpQrSt',
+        'stripe restricted': 'rk_live_AbCdEfGhIjKlMnOpQrSt',
+      };
+      samples.forEach((label, token) {
+        final out = redactor.redactText('value $token end');
+        expect(out, isNot(contains(token)), reason: label);
+        expect(out, contains('********'), reason: label);
+      });
+    });
+
+    test('ordinary log lines are left alone', () {
+      for (final line in <String>[
+        '2026-12-27T20:03:00.114Z INFO [api] GET /v1/orders 200 in 128ms',
+        'order ORD-9931 total 1250.75 EGP',
+        'commit 3f2a9c1b7d4e6f8a0b2c4d6e8f0a1b3c5d7e9f01',
+        'version 0.3.0 built for android arm64',
+        'screen 1080x2400 density 3.0',
+        'id 550e8400-e29b-41d4-a716-446655440000',
+        'from 2026-12-01 to 2026-12-27',
+      ]) {
+        expect(redactor.redactText(line), line, reason: line);
+        expect(redactor.containsSensitive(line), isFalse, reason: line);
+      }
+    });
+  });
+
+  group('scan names what it found', () {
+    test('labels a card and an email on one line', () {
+      final matches = redactor.scan('pay 4111111111111111 for mohamed@example.test');
+      expect(matches.map((match) => match.label), containsAll(<String>['card number', 'email']));
+      expect(matches.every((match) => match.end > match.start), isTrue);
+    });
+
+    test('a clean line has no matches', () {
+      expect(redactor.scan('GET /v1/orders 200'), isEmpty);
+      expect(redactor.containsSensitive('GET /v1/orders 200'), isFalse);
+    });
+
+    test('a number that fails Luhn is not a card number', () {
+      expect(redactor.containsSensitive('4111111111111112'), isFalse);
+    });
+
+    test('scan does not repeat the value it found', () {
+      final matches = redactor.scan('token 4111111111111111');
+      expect(matches.single.toString(), 'card number [6, 22)');
+    });
+  });
 }

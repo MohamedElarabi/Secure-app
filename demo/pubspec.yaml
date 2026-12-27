@@ -11,7 +11,7 @@ dependencies:
     sdk: flutter
   dio: ^5.7.0
   secure_app:
-    path: ..
+    path: ../secure_app
 
 dev_dependencies:
   flutter_test:

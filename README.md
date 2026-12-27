@@ -7,9 +7,10 @@ One package, two halves, for **Flutter** and **React Native**:
   [OWASP MASVS](https://mas.owasp.org/MASVS/), safe auto-fixes with a diff, a
   device driven runtime pass, and English or Arabic reports.
 - **The in-app guard library**: `package:secure_app/guard.dart`, with a
-  redacting logger, device integrity checks, screen protection (whole app or one
-  screen at a time), and a threat response policy that decides what the app does
-  about what it found.
+  redacting logger, a log guard that also covers stray `print` and `debugPrint`
+  output, device integrity checks, screen protection (whole app or one screen at
+  a time), and a threat response policy that decides what the app does about what
+  it found.
 
 ```console
 $ flutter pub add --dev secure_app
@@ -60,7 +61,7 @@ design, and it is a one-time step per project.
 
 ```yaml
 dependencies:
-  secure_app: ^0.2.0
+  secure_app: ^0.3.0
 ```
 
 Then `import 'package:secure_app/guard.dart';`. The plugin registers itself on
@@ -637,6 +638,8 @@ redactor.redactBody('{"user":{"email":"a@b.test"},"otp":483920,"order":"ORD-9931
 | `redactForm(String)` | form bodies on their own |
 | `redactValue(Object?)` | an already decoded JSON value |
 | `redactText(String)` | free text: pattern masking only |
+| `scan(String)` | the matches in free text, by rule name, without the values |
+| `containsSensitive(String)` | true when `redactText` would change the text |
 
 Default sensitive keys: `authorization`, `token`, `access_token`,
 `refresh_token`, `cookie`, `session`, `api_key`, `secret`, `password`, `otp`,
@@ -644,10 +647,20 @@ Default sensitive keys: `authorization`, `token`, `access_token`,
 `national_id`, `email`. Pass `sensitiveKeys:` to replace the list.
 
 Patterns, masked whatever the key says: card numbers that pass Luhn, IBANs,
-Egyptian mobile numbers, 14 digit Egyptian national ids, emails, bearer and
-basic tokens, and the common vendor prefixes (AWS, Stripe, GitHub, Slack,
-Google, JWT). Values that only look numeric stay untouched: timestamps, order
-ids, UUIDs, amounts and dates are covered by tests as non-matches.
+Egyptian mobile numbers and international numbers in the `+` form, 14 digit
+Egyptian national ids, emails, bearer and basic tokens, PEM private key blocks
+(RSA, EC, OpenSSH), and the common vendor prefixes (AWS, Stripe, GitHub, Slack,
+Google, GitLab, OpenAI, SendGrid, npm, Shopify, JWT). Values that only look
+numeric stay untouched: timestamps, order ids, UUIDs, amounts, commit hashes
+and dates are covered by tests as non-matches.
+
+`scan(text)` reports what a pattern recognised without returning the value, so
+a log or a test can say "a card number leaked" and never repeat it:
+
+```dart
+redactor.scan('pay 4111111111111111 for a@b.test').map((m) => m.label);
+// (card number, email)
+```
 
 The mask is a full mask by default: it hides the value and its length. When the
 tail is what makes a support ticket actionable, ask for it:
@@ -739,6 +752,63 @@ const DeveloperSink();                             // the default: dart:develope
 
 `SecureLogger.instance` is the app-wide default. Nothing sensitive reaches a
 sink unredacted, and that is a test, not a promise.
+
+### Capturing stray output
+
+`SecureLogger` only covers what you send through it. The lines that actually
+leak are the other ones: a `print` left in a hurry, a `debugPrint` inside a
+widget, a helper that logs a whole response. `LogGuard` covers those two
+channels.
+
+```dart
+import 'package:flutter/foundation.dart';
+import 'package:secure_app/guard.dart';
+
+void main() {
+  final logs = LogGuard(strict: !kReleaseMode);
+  logs.installDebugPrint();            // debugPrint: redacted in debug, silent in release
+  logs.run(() => runApp(const App())); // print: redacted inside this zone
+}
+```
+
+`print` is captured with a zone, so it has to wrap the code that prints.
+`debugPrint` is replaced outright, so it applies to the whole isolate.
+
+In development, strict mode turns a leak into a failure instead of a quiet fix:
+
+```dart
+final logs = LogGuard(strict: true);
+print('card 4111111111111111');
+// StrictRedactionException: print carried card number and was written as: card ********
+```
+
+The exception carries a `RedactionLeak`: which channel, which rule matched, and
+the line as it would have been written. It never carries the original value, so
+a failure message or a crash report cannot leak it a second time. In a test, one
+line in the tear-down is enough:
+
+```dart
+addTearDown(logs.assertNoLeaks);
+```
+
+A release build never throws from a log call: the assert that makes strict mode
+work is compiled out, and `debugPrint` is silenced. `handle(source, line)` runs
+the same redaction for a channel of your own, such as a sink that writes to a
+file.
+
+#### What it covers, and what it does not
+
+It covers the app's own output through `print` and `debugPrint`. It does not
+cover:
+
+- logs written inside third-party packages that use `dart:developer`, `stdout`
+  or their own logger instead of `print`;
+- native code: `Log.d` on Android, `NSLog` on iOS;
+- isolates and zones the app did not start through the guard;
+- anything written before the guard was installed.
+
+Keep `SecureLogger` for your own code and the guard for everything else. Both
+use the same `Redactor`, so a value one hides the other hides too.
 
 ### DeviceIntegrity
 

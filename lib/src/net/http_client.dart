@@ -29,7 +29,7 @@ class JsonHttpClient {
   final Duration timeout;
   final HttpClient _client;
 
-  static const String userAgent = 'secure_app/0.2.0 (+https://pub.dev/packages/secure_app)';
+  static const String userAgent = 'secure_app/0.3.0 (+https://pub.dev/packages/secure_app)';
 
   Future<HttpResult> get(Uri uri) => _send('GET', uri);
 

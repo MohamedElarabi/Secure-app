@@ -14,7 +14,7 @@ exit code: 3
 Nothing was written. The same command with --force, on a copy that still
 has every fix pending:
 
-secure_app 0.2.0
+secure_app 0.3.0
 Fix plan for: /tmp/secure_app_fix_force/app
 Mode: apply. Auto-fixable changes are written to disk.
 Safety: the git working tree has 1 changed path(s): lib/config.dart. The run continues because --force was passed.
