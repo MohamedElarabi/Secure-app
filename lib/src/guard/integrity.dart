@@ -203,8 +203,11 @@ class DeviceIntegrity {
       signals.removeWhere((signal) => offPlatform.contains(signal));
     }
 
+    final compromising = signals.where((signal) =>
+        !DeviceIntegrityResult.informationalSignals.contains(signal.name));
+
     return DeviceIntegrityResult(
-      compromised: signals.isNotEmpty,
+      compromised: compromising.isNotEmpty,
       signals: List<IntegritySignal>.unmodifiable(signals),
       sources: List<String>.unmodifiable(sources),
       unavailable: List<String>.unmodifiable(unavailable),

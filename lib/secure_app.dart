@@ -76,4 +76,4 @@ export 'src/util/redact.dart';
 export 'redact.dart';
 
 /// Version of this package, kept in step with pubspec.yaml.
-const String secureAppVersion = '0.4.0';
+const String secureAppVersion = '0.4.1';

@@ -28,6 +28,9 @@ const Map<String, Threat> defaultSignalThreats = <String, Threat>{
   // emulator
   'emulator-fingerprint': Threat.emulator,
   'emulator-property': Threat.emulator,
+  // developer options: a finding, not a compromise
+  'usb-debugging': Threat.developer,
+  'developer-options': Threat.developer,
   // hooking
   'frida-module': Threat.hooking,
   'frida-port': Threat.hooking,

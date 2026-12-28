@@ -144,7 +144,10 @@ public class SecureAppPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   }
 
   @objc private func applicationWillResignActive() {
-    UIView.animate(withDuration: 0.1) { self.coverView?.alpha = 1 }
+    // Instant, not animated: the app switcher takes its snapshot as soon as the
+    // app stops being active, and a cover that is still fading in is a snapshot
+    // of the content with a tint over it.
+    self.coverView?.alpha = 1
   }
 
   @objc private func applicationDidBecomeActive() {

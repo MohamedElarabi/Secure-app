@@ -66,7 +66,8 @@ class AppSecurity {
   /// clipboard entry is not indexed.
   static Future<void> copySensitive(String value) async {
     const channel = MethodChannel('safe_app/security');
-    await channel.invokeMethod<void>('copySensitive', <String, String>{'value': value});
+    await channel
+        .invokeMethod<void>('copySensitive', <String, String>{'value': value});
     await Clipboard.setData(ClipboardData(text: value));
   }
 }
@@ -77,7 +78,9 @@ Future<bool> vpnActive() async {
   final interfaces = await NetworkInterface.list();
   for (final interface in interfaces) {
     final name = interface.name.toLowerCase();
-    if (name.startsWith('tun') || name.startsWith('ppp') || name.startsWith('tap')) {
+    if (name.startsWith('tun') ||
+        name.startsWith('ppp') ||
+        name.startsWith('tap')) {
       return true;
     }
   }

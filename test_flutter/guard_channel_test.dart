@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:secure_app/guard.dart';
@@ -8,6 +10,7 @@ void main() {
 
   const methodChannel = MethodChannel('secure_app/guard');
   const eventChannel = EventChannel('secure_app/guard/screenshots');
+  const obscuredChannel = EventChannel('secure_app/guard/obscured');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -18,6 +21,7 @@ void main() {
   tearDown(() {
     messenger.setMockMethodCallHandler(methodChannel, null);
     messenger.setMockStreamHandler(eventChannel, null);
+    messenger.setMockStreamHandler(obscuredChannel, null);
   });
 
   test('integrity signals are parsed into result objects', () async {
@@ -123,6 +127,124 @@ void main() {
   test('isScreenCaptured passes true through when iOS answers', () async {
     mockMethods((call) async => true);
     expect(await FlutterGuardClient().isScreenCaptured(), isTrue);
+  });
+
+  test(
+      'developer options and USB debugging arrive as signals, not a '
+      'compromise', () async {
+    mockMethods((call) async {
+      if (call.method == 'isAvailable') return true;
+      if (call.method == 'integritySignals') {
+        return <Map<String, String>>[
+          <String, String>{
+            'name': 'usb-debugging',
+            'source': 'android',
+            'detail': 'Settings.Global.ADB_ENABLED is 1: USB debugging is on'
+          },
+          <String, String>{
+            'name': 'developer-options',
+            'source': 'android',
+            'detail': 'Settings.Global.DEVELOPMENT_SETTINGS_ENABLED is 1'
+          },
+        ];
+      }
+      return null;
+    });
+
+    final result = await DeviceIntegrity(
+      client: FlutterGuardClient(),
+      probe: const DartIntegrityProbe(pathExists: _never),
+    ).isCompromised();
+
+    expect(result.signals.map((signal) => signal.name),
+        <String>['usb-debugging', 'developer-options']);
+    expect(result.usbDebugging, isTrue);
+    expect(result.developerOptions, isTrue);
+    expect(result.compromised, isFalse);
+  });
+
+  test('the policy sees the developer signal without any new wiring', () async {
+    mockMethods((call) async {
+      if (call.method == 'isAvailable') return true;
+      if (call.method == 'integritySignals') {
+        return <Map<String, String>>[
+          <String, String>{
+            'name': 'usb-debugging',
+            'source': 'android',
+            'detail': 'Settings.Global.ADB_ENABLED is 1'
+          },
+        ];
+      }
+      return null;
+    });
+
+    final decision = await ThreatGuard(
+      policy: ThreatPolicy.production(),
+      client: FlutterGuardClient(),
+    ).evaluate();
+
+    expect(decision.verdictFor(Threat.developer).detected, isTrue);
+    expect(decision.blocked, isFalse);
+  });
+
+  test('overlay events come through the obscured channel', () async {
+    final events = StreamController<Object?>();
+    addTearDown(events.close);
+    messenger.setMockStreamHandler(
+      obscuredChannel,
+      MockStreamHandler.inline(
+        onListen: (arguments, sink) {
+          events.stream.listen(
+            (event) => sink.success(event),
+            onError: (Object error) =>
+                sink.error(code: 'error', message: error.toString()),
+          );
+        },
+      ),
+    );
+
+    final seen = <bool>[];
+    final subscription = FlutterGuardClient().obscured.listen(seen.add);
+    addTearDown(subscription.cancel);
+
+    events.add(true);
+    await Future<void>.delayed(Duration.zero);
+    events.add(false);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(seen, <bool>[true, false]);
+  });
+
+  test('a non-bool overlay event is read as not obscured', () async {
+    messenger.setMockStreamHandler(
+      obscuredChannel,
+      MockStreamHandler.inline(
+          onListen: (arguments, sink) => sink.success('?')),
+    );
+    expect(
+      await FlutterGuardClient()
+          .obscured
+          .first
+          .timeout(const Duration(seconds: 5)),
+      isFalse,
+    );
+  });
+
+  test('an overlay channel error reads as not obscured', () async {
+    messenger.setMockStreamHandler(
+      obscuredChannel,
+      MockStreamHandler.inline(
+        onListen: (arguments, sink) =>
+            sink.error(code: 'unavailable', message: 'no view'),
+      ),
+    );
+    expect(
+      await FlutterGuardClient()
+          .obscured
+          .first
+          .timeout(const Duration(seconds: 5)),
+      isFalse,
+    );
   });
 }
 

@@ -6,7 +6,8 @@ import 'package:http/http.dart' as http;
 
 /// Talks to the backend in a way that leaks credentials.
 class ApiClient {
-  static const String accessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6Ik1vaGFtZWQifQ.4mZ8kQ2pLr7TvW1nBc5FgH8jK3NsXe6Yd9Aa24mZ8kQ';
+  static const String accessToken =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6Ik1vaGFtZWQifQ.4mZ8kQ2pLr7TvW1nBc5FgH8jK3NsXe6Yd9Aa24mZ8kQ';
 
   Future<void> loadOrders() async {
     // Token in a query string, over plain HTTP.

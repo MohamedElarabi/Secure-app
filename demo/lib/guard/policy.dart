@@ -81,7 +81,8 @@ class DemoSecurityPolicies {
 
   /// Development: everything allowed, so a rooted device, a debugger and an
   /// emulator are expected rather than in the way.
-  static ThreatPolicy development() => ThreatPolicy.development(features: features);
+  static ThreatPolicy development() =>
+      ThreatPolicy.development(features: features);
 
   /// A guard for one policy, on the client the demo was given.
   ///

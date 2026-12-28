@@ -1,20 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import 'guard_client.dart';
 
 /// The only place the guard API touches Flutter.
-class FlutterGuardClient implements GuardClient {
+class FlutterGuardClient implements GuardClient, ObscuredAware {
   FlutterGuardClient({
     MethodChannel? methodChannel,
     EventChannel? eventChannel,
+    EventChannel? obscuredChannel,
   })  : _methods = methodChannel ?? const MethodChannel(methodChannelName),
-        _events = eventChannel ?? const EventChannel(eventChannelName);
+        _events = eventChannel ?? const EventChannel(eventChannelName),
+        _obscured = obscuredChannel ?? const EventChannel(obscuredChannelName);
 
   static const String methodChannelName = 'secure_app/guard';
   static const String eventChannelName = 'secure_app/guard/screenshots';
+  static const String obscuredChannelName = 'secure_app/guard/obscured';
 
   final MethodChannel _methods;
   final EventChannel _events;
+  final EventChannel _obscured;
 
   @override
   Future<bool> get available async {
@@ -85,6 +91,19 @@ class FlutterGuardClient implements GuardClient {
       return null;
     }
   }
+
+  /// True while another app's window is over ours. Android only: on iOS the
+  /// channel is not registered, the stream reports nothing, and the guard has
+  /// no obscured state to act on.
+  @override
+  Stream<bool> get obscured => _obscured.receiveBroadcastStream().transform(
+        StreamTransformer<Object?, bool>.fromHandlers(
+          handleData: (Object? event, EventSink<bool> sink) =>
+              sink.add(event is bool ? event : false),
+          handleError: (Object error, StackTrace stack, EventSink<bool> sink) =>
+              sink.add(false),
+        ),
+      );
 
   @override
   Stream<ScreenshotEvent> get screenshots => _events

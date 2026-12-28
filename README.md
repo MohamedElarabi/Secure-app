@@ -61,7 +61,7 @@ design, and it is a one-time step per project.
 
 ```yaml
 dependencies:
-  secure_app: ^0.4.0
+  secure_app: ^0.4.1
 ```
 
 Then `import 'package:secure_app/guard.dart';`. The plugin registers itself on
@@ -118,7 +118,7 @@ exact resolved version, and explains each answer in the language you asked for.
 
 ```console
 $ dart run secure_app deps . --lang ar
-secure_app 0.4.0 · deps
+secure_app 0.4.1 · deps
 
 2 مشاكل في 1 باكدج
 
@@ -914,9 +914,53 @@ registered lands in `unavailable`, so "no signal" is never confused with "clean"
 
 | Source | Signals |
 | --- | --- |
-| Android native | `su` binaries in the usual paths, Magisk and root manager packages, `test-keys` in `Build.TAGS`, `generic`/`emulator` fingerprints |
+| Android native | `su` binaries in the usual paths, Magisk and root manager packages, `test-keys` in `Build.TAGS`, `generic`/`emulator` fingerprints, developer options and USB debugging |
 | iOS native | Cydia and Sileo URL schemes, jailbreak paths (`/Applications/Cydia.app`, `/private/var/lib/cydia`, ...), a sandbox escape write probe |
 | Dart, both | the same known paths, checked with `dart:io`, and the `PATH` environment |
+
+### Developer options and USB debugging
+
+Android has two exact settings for this, and the plugin reads both:
+`Settings.Global.ADB_ENABLED` (USB debugging) and
+`Settings.Global.DEVELOPMENT_SETTINGS_ENABLED` (the developer options switch).
+They arrive as signals in the same result as everything else, and they are told
+apart, because USB debugging is the meaningful one: it is what lets a cable or
+an already-installed tool talk to the running app.
+
+```dart
+final result = await integrity.isCompromised();
+result.usbDebugging;        // Settings.Global.ADB_ENABLED is 1
+result.developerOptions;    // Settings.Global.DEVELOPMENT_SETTINGS_ENABLED is 1
+```
+
+Neither one sets `result.compromised`, and that is deliberate: a development
+phone is not a compromised phone, and an app that refused to run on one would be
+uninstalled. They are a finding for the policy, which already knows the threat:
+
+| Signal | Threat | Production default |
+| --- | --- | --- |
+| `usb-debugging` | `Threat.developer` | `log` |
+| `developer-options` | `Threat.developer` | `log` |
+
+So a production build reports them in the decision and does nothing else, and an
+app that wants more says so with the calls it already has:
+
+```dart
+final policy = ThreatPolicy.production()
+    .withAction(Threat.developer, ThreatAction.warn)          // or restrict
+    .restrictFeature('transfer', when: {Threat.developer});
+```
+
+Staging logs them too; test and development allow them, because a QA device and
+a developer's phone have both switched on. A name the app does not know still
+reaches the policy, so nothing here is a closed list.
+
+On iOS there is no equivalent user-facing switch, and no fake check is added. The
+closest honest analogue the package already has is the debugger signal: on
+Android, USB debugging is what makes an attached debugger possible, and on iOS a
+debugger can attach without any user-visible toggle at all, so a debugger signal
+is the thing to watch there. The jailbreak signals cover the other half, a device
+modified to allow inspection. Neither is relabelled as "developer options".
 
 ### VPN awareness
 
@@ -1004,8 +1048,8 @@ Five actions, in order of escalation:
 | `block` | stops |
 
 The threats that come with the package are `root`, `hooking`, `debugger`,
-`emulator`, `vpn`, `screenshot`, `screenRecording` and `integrity` (a tampered
-app). That list is not a limit; see [your own threats](#your-own-threats-and-your-own-environment).
+`emulator`, `developer` (developer options or USB debugging), `vpn`,
+`screenshot`, `screenRecording` and `integrity` (a tampered app). That list is not a limit; see [your own threats](#your-own-threats-and-your-own-environment).
 Defaults, per environment:
 
 | Threat | `production` | `staging` | `test` | `development` |
@@ -1014,13 +1058,16 @@ Defaults, per environment:
 | `hooking` | block | warn | warn | allow |
 | `debugger` | block | warn | allow | allow |
 | `emulator` | restrict | allow | allow | allow |
+| `developer` | log | log | allow | allow |
 | `vpn` | warn | allow | allow | allow |
 | `screenshot` | restrict | log | log | allow |
 | `screenRecording` | restrict | log | log | allow |
 | `integrity` | block | warn | warn | allow |
 
-Production stops on the four that mean the app is not the app you shipped, and
-only warns on a VPN, because most people on a VPN are ordinary people. Staging
+Production stops on the four that mean the app is not the app you shipped, only
+warns on a VPN, because most people on a VPN are ordinary people, and only logs
+developer options and USB debugging, because plenty of ordinary phones have them
+on and a build that closed there would be uninstalled. Staging
 never stops a tester's session. `test` never stops either, and allows a debugger
 and an emulator outright: a QA device is expected to be rooted and attached to a
 debugger, and a build that closes there is a build nobody can test. Development
@@ -1148,6 +1195,7 @@ The names the package and its plugin already emit:
 | `su-path`, `root-manager-package`, `magisk-package`, `test-keys` | `root` |
 | `jailbreak-path`, `jailbreak-url-scheme`, `cydia-url-scheme`, `sandbox-escape` | `root` |
 | `emulator-fingerprint`, `emulator-property` | `emulator` |
+| `usb-debugging`, `developer-options` | `developer` |
 | `frida-module`, `frida-port`, `frida-server`, `hook-detected` | `hooking` |
 | `debugger-attached`, `debugger-waiting` | `debugger` |
 | `vpn-interface`, `vpn-transport` | `vpn` |
@@ -1220,6 +1268,112 @@ screen starts protecting and `false` when the last one leaves.
 protection.changes.listen((protecting) => setState(() => locked = protecting));
 ```
 
+### A cover with an unlock step
+
+`SecureScreen` turns the platform flag on and renders nothing. When the screen
+itself has to go blank while the app is out of focus, and come back only after
+the owner proves it is them, wrap it in `GuardedScreen`:
+
+```dart
+final gate = GuardedScreenController();
+
+GuardedScreen(
+  controller: gate,
+  protection: protection,        // optional: the platform flag as well
+  name: 'cardDetails',
+  onUnlockRequested: () async => await biometrics.authenticate(),  // your call
+  child: const CardDetailsPage(),
+);
+```
+
+What it does:
+
+- Locks when the app goes inactive, hidden or paused, and covers the screen with
+  an opaque surface before the app switcher takes its snapshot.
+- Keeps the child in the tree, so a half-filled form survives the lock, and
+  switches off its input and its semantics while the cover is up.
+- Asks `onUnlockRequested` when the app comes back and the screen is locked. A
+  `true` uncovers it; anything else, including a thrown error, leaves it
+  covered. `onError` reports the throw instead of hiding it.
+- `unlockOnResume: true` uncovers on resume without asking, for a screen that
+  has nothing private on it.
+- The app can drive the lock itself: `gate.lock()` on a session timeout,
+  `gate.unlock()` after its own prompt.
+
+The cover is opaque on purpose: a translucent one is a screenshot of the content
+with a tint over it. Pass `cover:` to replace it with your own, as long as yours
+is opaque too.
+
+`GuardedScreen` also works with no platform flag at all (`protection` omitted).
+That path is pure Dart, which is what a web or desktop build would need; see
+[platforms](#platforms).
+
+### Another app drawn over yours
+
+An overlay drawn on top of the app takes the taps meant for it: the user aims at
+your pay button and an invisible view over it gets the touch. This is
+tapjacking, and the package acts on it rather than warning about it.
+
+```dart
+final guard = ScreenGuard(client: defaultGuardClient());
+
+GuardedScreen(
+  controller: gate,
+  obscured: guard.onObscured,             // the platform's signal
+  obscuredCover: const OverlayNotice(),   // optional: your own words
+  child: const CardDetailsPage(),
+);
+
+// Or bind a banner of your own to the state:
+if (gate.isObscured) showBanner('Another app is drawn over this screen');
+```
+
+On Android, two things happen:
+
+- `filterTouchesWhenObscured` is set on the Flutter view, so the platform drops
+  touches that land while another window is over it. Those touches never reach
+  Dart at all.
+- The window callback reads `FLAG_WINDOW_IS_OBSCURED` and
+  `FLAG_WINDOW_IS_PARTIALLY_OBSCURED` from the motion event and reports changes
+  on the `secure_app/guard/obscured` event channel. The flag belongs to one
+  touch, so the cover clears on the next touch that is not obscured, and a
+  window that is not touched again clears itself after 4 seconds instead of
+  leaving the app covered forever.
+- `GuardedScreen` covers the screen and refuses input while the flag is set,
+  exactly as it does when locked, and uncovers itself when the flag clears. It
+  does not lock: the screen comes back by itself. `isObscured` and `isCovered`
+  on the controller are for a banner of your own; the cover is there whether or
+  not you read them.
+
+The flag is not only for malicious overlays: the platform also sets it for
+accessibility overlays and some system windows, and drops those touches the same
+way. The app covering itself is then consistent with what the platform has
+already done with the tap, and it goes away when the overlay does.
+
+On iOS there is nothing to detect, and the package does not pretend otherwise.
+There is no overlay permission and no per-touch obscured flag, so `obscured`
+emits nothing and `isObscured` stays false. The signals iOS does offer are about
+something else: VoiceOver running, an app in the background, a system alert.
+None of them means another view is harvesting touches, and using one as a
+tapjacking detector would fire on users of assistive features. So the answer
+there is: an iOS app cannot ask this question, and the gate behaves as it did
+before.
+
+### Platforms
+
+| Platform | Screen flag | Cover in the switcher | Gate widget | Overlay (tapjacking) |
+| --- | --- | --- | --- | --- |
+| Android | `FLAG_SECURE`, which also blocks screenshots and recording | the system shows a blank card | works | detected; obscured touches dropped, screen covered |
+| iOS | no flag; an opaque cover view on the key window | yes, instant on resign, faded out on resume | works | nothing to detect, nothing claimed |
+| Web | not implemented | not implemented | the Dart gate alone would cover, but nothing hides the browser tab preview | not implemented |
+| Windows | not implemented | not implemented | as above | not implemented |
+
+Web and Windows are not wired: the plugin declares Android and iOS only, and
+adding either means a real implementation (a `package:web` visibility listener
+plus a DOM overlay for web, a C++ or FFI window hook for Windows), platform
+declarations in `pubspec.yaml`, and a way to test it. That is its own piece of
+work, not a flag.
+
 ### What is exact, and what is best effort
 
 | Feature | How exact | Why |
@@ -1229,6 +1383,10 @@ protection.changes.listen((protecting) => setState(() => locked = protecting));
 | Screen recording on Android | not supported | there is no supported API; `isScreenCaptured()` returns `null` rather than a guess |
 | Screenshots on iOS | exact | `UIApplication.userDidTakeScreenshotNotification` is the documented signal |
 | Screen recording on iOS | exact on iOS 11+ | `UIScreen.isCaptured` |
+| Overlay over the app on Android | exact | `FLAG_WINDOW_IS_OBSCURED` is set by the platform on the touch itself, and the same flag drops the touch |
+| Overlay over the app on iOS | not supported | no public API reports it; the nearest signals mean something else |
+| Developer options and USB debugging on Android | exact | `Settings.Global.DEVELOPMENT_SETTINGS_ENABLED` and `Settings.Global.ADB_ENABLED` are the same flags the Settings screen writes |
+| Developer options on iOS | not supported | there is no user-facing switch; the debugger and jailbreak signals are the honest analogue, and the README says so |
 | App switcher cover on iOS | best effort | the cover hides the snapshot, but the system can still capture the frame first on some paths |
 | Root detection on Android | best effort | a rooted device can hide files and packages; Play Integrity is the authoritative answer, and the scanner flags its absence |
 | Jailbreak detection on iOS | best effort | the same arms race, with a smaller toolset |

@@ -75,6 +75,50 @@ real patterns in real code; that is the demonstration, not a defect in the demo.
 If you want the scanner quiet on this project, mute those rules in
 `secure_app.yaml` with a reason, which is also what the config is for.
 
+## The controls at the top
+
+The first card is the whole gate, and every control in it drives the real
+package: `GuardedScreen`, `GuardedScreenController`, `ScreenGuard` and its
+obscured stream, `lock()` and `unlock()`. Nothing there is simulated state.
+
+| Control | On | Off |
+| --- | --- | --- |
+| Overlay protection | another app drawn over the window covers the screen and refuses taps (Android) | the stream is not wired into the gate at all, so nothing covers and taps go through |
+| Lock in the background | leaving the app covers the screen | leaving it does not |
+| Ask before unlocking | coming back shows a prompt; Unlock uncovers, Stay covered leaves it covered | coming back uncovers without asking |
+| Scope: One screen | only the protected screen is wrapped | |
+| Scope: Whole app | the gate wraps the whole app, the way the package README's `MaterialApp.builder` example does | |
+
+The row under the controls is the device reading: developer options on or off,
+USB debugging on or off, and whether that surfaced as a finding in the integrity
+result (`Threat.developer`). It comes from the real `isCompromised()` result.
+
+Under the controls, one line always says where things stand: `Locked` and
+`Obscured`, then the position of each switch and the scope. A person watching
+never has to guess why the screen is covered.
+
+Two screens are one tap away:
+
+- **Protected screen**: card number, balance, a transfer. In one-screen mode it
+  is wrapped in its own `GuardedScreen`; in whole-app mode the app-level gate
+  covers it.
+- **Unprotected screen**: the same data with no guard, so the difference is
+  visible by navigating. In one-screen mode nothing ever covers it.
+
+The prompt is drawn above the gate on purpose: a dialog pushed through the
+navigator would sit under the cover, where nobody could answer it.
+
+## Languages
+
+The button in the app bar switches between English and العربية, and the whole
+app follows: the words, the text direction, and Material's own text. The first
+launch follows the phone's locale, and the choice is kept for the session.
+
+Every visible string lives in `lib/l10n.dart`, in two maps, and a test fails if
+one language has a key the other does not. Technical names stay as they are in
+both: `GuardedScreen`, `Threat.developer`, `usb-debugging`,
+`Settings.Global.ADB_ENABLED`, the command lines.
+
 ## What each section really does
 
 **1. Logger.** `SecureLogger` writes into a `BufferSink`, and the panel shows the
@@ -173,6 +217,26 @@ Navigator.of(context).push(MaterialPageRoute<void>(
 The same `ScreenProtection` can be shared by every screen that needs it: two
 protected screens on the stack both count, and the flag stays on until the last
 one leaves.
+
+## When another app is drawn over the demo (Android only)
+
+With overlay protection on and the scope set to whole app, on Android the
+package sets `setFilterTouchesWhenObscured(true)` on the Flutter view. Open
+something floating over the app, a chat head or another app's overlay, and touch
+the screen: it goes opaque and reads
+
+```
+Another app is drawn over this screen
+Input is blocked until it goes away.
+```
+
+Those taps do not reach the app while that is up, and the cover clears on the
+next touch that is not obscured, or after four seconds without one. In
+one-screen mode the same thing happens only on the protected screen, which is
+the point of the scope switch.
+
+iOS has no equivalent signal, so on iOS nothing appears. The package README says
+why rather than pretending otherwise.
 
 ## One feature table, five policies
 
@@ -287,6 +351,14 @@ code is reached.
 flutter test
 ```
 
-Six widget tests tap the buttons against a fake `GuardClient` (the app takes one
-as a constructor argument) and assert the panels: the redacted lines, the signal
-list, the screen guard toggling, the "not fully checked" path, and the commands.
+The widget tests drive the demo against a fake `GuardClient` (the app takes one
+as a constructor argument) and a fake overlay stream: the panels, the overlay
+switch, the background lock switch, the unlock question with both answers, the
+scope change, and the language switch with the direction it produces. A separate
+test proves the two language maps have the same keys and that no string is
+empty in either.
+
+The developer row is read from the device integrity result, never set by the
+demo. It is re-read at launch, on every return to the app, and by its own
+button, so turning USB debugging off in the phone's settings and coming back
+changes what it shows.

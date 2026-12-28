@@ -27,7 +27,8 @@ class PinPad extends StatelessWidget {
     return TextField(
       obscureText: true,
       onChanged: (value) => context.read<PinBloc>().add(PinChanged(value)),
-      decoration: InputDecoration(labelText: state.validPin ? 'Ready' : 'Enter your PIN'),
+      decoration: InputDecoration(
+          labelText: state.validPin ? 'Ready' : 'Enter your PIN'),
     );
   }
 }

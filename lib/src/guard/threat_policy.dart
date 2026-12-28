@@ -44,7 +44,7 @@ enum ThreatAction {
 
 /// A class of thing that can be wrong with the device or the app.
 ///
-/// The eight this package knows about are [values], and they are what the guard
+/// The nine this package knows about are [values], and they are what the guard
 /// detects and what the defaults name. The list is not closed: an app can
 /// declare its own with the constructor and use it like any other threat.
 ///
@@ -68,6 +68,8 @@ class Threat {
   static const Threat hooking = Threat('hooking', 'a hooking framework');
   static const Threat debugger = Threat('debugger', 'a debugger');
   static const Threat emulator = Threat('emulator', 'an emulator');
+  static const Threat developer =
+      Threat('developer', 'developer options or USB debugging');
   static const Threat vpn = Threat('vpn', 'a VPN');
   static const Threat screenshot = Threat('screenshot', 'a screenshot');
   static const Threat screenRecording =
@@ -80,6 +82,7 @@ class Threat {
     hooking,
     debugger,
     emulator,
+    developer,
     vpn,
     screenshot,
     screenRecording,
@@ -310,8 +313,10 @@ class ThreatPolicy {
   /// Every default, by environment.
   ///
   /// Production stops on root, a hooking framework, a debugger and a tampered
-  /// app; restricts on an emulator, a screenshot and screen recording; and only
-  /// warns on a VPN, because most people on a VPN are ordinary people.
+  /// app; restricts on an emulator, a screenshot and screen recording; warns on
+  /// a VPN, because most people on a VPN are ordinary people; and only logs
+  /// developer options and USB debugging, because plenty of ordinary phones
+  /// have them on and a build that reacted hard would be uninstalled.
   ///
   /// Staging never stops the app: it warns on the serious ones and logs the
   /// rest, so a tester sees the signal without losing the session.
@@ -327,6 +332,7 @@ class ThreatPolicy {
       Threat.hooking: ThreatAction.block,
       Threat.debugger: ThreatAction.block,
       Threat.emulator: ThreatAction.restrict,
+      Threat.developer: ThreatAction.log,
       Threat.vpn: ThreatAction.warn,
       Threat.screenshot: ThreatAction.restrict,
       Threat.screenRecording: ThreatAction.restrict,
@@ -337,6 +343,7 @@ class ThreatPolicy {
       Threat.hooking: ThreatAction.warn,
       Threat.debugger: ThreatAction.warn,
       Threat.emulator: ThreatAction.allow,
+      Threat.developer: ThreatAction.log,
       Threat.vpn: ThreatAction.allow,
       Threat.screenshot: ThreatAction.log,
       Threat.screenRecording: ThreatAction.log,
@@ -347,6 +354,7 @@ class ThreatPolicy {
       Threat.hooking: ThreatAction.warn,
       Threat.debugger: ThreatAction.allow,
       Threat.emulator: ThreatAction.allow,
+      Threat.developer: ThreatAction.allow,
       Threat.vpn: ThreatAction.allow,
       Threat.screenshot: ThreatAction.log,
       Threat.screenRecording: ThreatAction.log,
@@ -357,6 +365,7 @@ class ThreatPolicy {
       Threat.hooking: ThreatAction.allow,
       Threat.debugger: ThreatAction.allow,
       Threat.emulator: ThreatAction.allow,
+      Threat.developer: ThreatAction.allow,
       Threat.vpn: ThreatAction.allow,
       Threat.screenshot: ThreatAction.allow,
       Threat.screenRecording: ThreatAction.allow,

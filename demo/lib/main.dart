@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:secure_app/guard.dart';
+
+import 'l10n.dart';
 
 import 'guard/guard_dio_interceptor.dart';
 import 'guard/policy.dart';
@@ -14,7 +17,61 @@ void main() {
   runApp(const DemoApp());
 }
 
-class DemoApp extends StatelessWidget {
+/// Where the gate is applied: to one screen, or to the whole app.
+enum DemoScope { singleScreen, wholeApp }
+
+/// The four switches and the language, as one listenable the demo rebuilds
+/// from.
+class DemoSettings extends ChangeNotifier {
+  DemoSettings({DemoLanguage? language})
+      : _language = language ??
+            DemoLanguage.fromCode(
+                WidgetsBinding.instance.platformDispatcher.locale.languageCode);
+
+  bool _overlayProtection = true;
+  bool _lockOnBackground = true;
+  bool _askOnResume = true;
+  DemoScope _scope = DemoScope.singleScreen;
+  DemoLanguage _language;
+
+  bool get overlayProtection => _overlayProtection;
+  bool get lockOnBackground => _lockOnBackground;
+  bool get askOnResume => _askOnResume;
+  DemoScope get scope => _scope;
+  DemoLanguage get language => _language;
+
+  set language(DemoLanguage value) {
+    if (_language == value) return;
+    _language = value;
+    notifyListeners();
+  }
+
+  set overlayProtection(bool value) {
+    if (_overlayProtection == value) return;
+    _overlayProtection = value;
+    notifyListeners();
+  }
+
+  set lockOnBackground(bool value) {
+    if (_lockOnBackground == value) return;
+    _lockOnBackground = value;
+    notifyListeners();
+  }
+
+  set askOnResume(bool value) {
+    if (_askOnResume == value) return;
+    _askOnResume = value;
+    notifyListeners();
+  }
+
+  set scope(DemoScope value) {
+    if (_scope == value) return;
+    _scope = value;
+    notifyListeners();
+  }
+}
+
+class DemoApp extends StatefulWidget {
   const DemoApp({super.key, this.guardClient});
 
   /// Injected by the widget tests, so they never need a platform channel. In
@@ -22,26 +79,127 @@ class DemoApp extends StatelessWidget {
   final GuardClient? guardClient;
 
   @override
+  State<DemoApp> createState() => _DemoAppState();
+}
+
+class _DemoAppState extends State<DemoApp> {
+  final DemoSettings settings = DemoSettings();
+  final GuardedScreenController gate = GuardedScreenController();
+
+  /// The unlock question that is waiting for an answer, if any. It is drawn
+  /// above the gate, because a dialog pushed through the navigator would sit
+  /// under the cover and nobody could answer it.
+  Completer<bool>? _pendingUnlock;
+
+  late final GuardClient client = widget.guardClient ?? defaultGuardClient();
+  late final Stream<bool> overlayEvents =
+      ScreenGuard(client: client).onObscured;
+
+  @override
+  void dispose() {
+    settings.dispose();
+    gate.dispose();
+    super.dispose();
+  }
+
+  /// The unlock question. It is the real one: `GuardedScreen` calls this on
+  /// resume, a `true` uncovers the screen, anything else leaves it covered.
+  Future<bool> askToUnlock() {
+    final pending = Completer<bool>();
+    setState(() => _pendingUnlock = pending);
+    return pending.future;
+  }
+
+  void answerUnlock(bool accepted) {
+    final pending = _pendingUnlock;
+    setState(() => _pendingUnlock = null);
+    if (pending != null && !pending.isCompleted) {
+      pending.complete(accepted);
+    }
+  }
+
+  /// One gate, driven by the switches. The whole-app mode uses this around the
+  /// navigator; the one-screen mode uses it around the protected screen only.
+  Widget guard(Widget child) => GuardedScreen(
+        controller: gate,
+        lockOnBackground: settings.lockOnBackground,
+        unlockOnResume: !settings.askOnResume,
+        onUnlockRequested: settings.askOnResume ? askToUnlock : null,
+        obscured: settings.overlayProtection ? overlayEvents : null,
+        obscuredCover: const OverlayNotice(),
+        child: child,
+      );
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'secure_app demo',
-      theme: ThemeData(
-          colorSchemeSeed: const Color(0xFF0B6E4F), useMaterial3: true),
-      home: DemoHomePage(guardClient: guardClient),
+    return AnimatedBuilder(
+      animation: settings,
+      builder: (context, _) => DemoLocale(
+        strings: DemoStrings(settings.language),
+        child: MaterialApp(
+          title: 'secure_app demo',
+          // The locale drives the text direction and Material's own words, so
+          // Arabic is right-to-left everywhere, not only in the strings below.
+          locale: Locale(settings.language.code),
+          supportedLocales: const <Locale>[Locale('en'), Locale('ar')],
+          // ignore: deprecated_member_use
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: ThemeData(
+            colorSchemeSeed: const Color(0xFF0B6E4F),
+            useMaterial3: true,
+            // If the app ships an Arabic face under this name it is used;
+            // otherwise the platform's own Arabic font is, which is what a
+            // phone does anyway.
+            fontFamilyFallback: const <String>['NotoNaskhArabic'],
+          ),
+          // The README's MaterialApp.builder pattern: the gate wraps the whole
+          // app, every route included, when the scope says so.
+          builder: (context, child) {
+            final content = child ?? const SizedBox.shrink();
+            return Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                settings.scope == DemoScope.wholeApp ? guard(content) : content,
+                if (_pendingUnlock != null)
+                  UnlockPrompt(onAnswer: answerUnlock),
+              ],
+            );
+          },
+          home: DemoHomePage(
+            client: client,
+            settings: settings,
+            gate: gate,
+            overlayEvents: overlayEvents,
+            askToUnlock: askToUnlock,
+          ),
+        ),
+      ),
     );
   }
 }
 
 class DemoHomePage extends StatefulWidget {
-  const DemoHomePage({super.key, this.guardClient});
+  const DemoHomePage({
+    super.key,
+    required this.client,
+    required this.settings,
+    required this.gate,
+    required this.overlayEvents,
+    required this.askToUnlock,
+  });
 
-  final GuardClient? guardClient;
+  final GuardClient client;
+  final DemoSettings settings;
+  final GuardedScreenController gate;
+  final Stream<bool> overlayEvents;
+  final Future<bool> Function() askToUnlock;
 
   @override
   State<DemoHomePage> createState() => _DemoHomePageState();
 }
 
-class _DemoHomePageState extends State<DemoHomePage> {
+class _DemoHomePageState extends State<DemoHomePage>
+    with WidgetsBindingObserver {
   // 1. Logger
   final BufferSink loggerSink = BufferSink();
   late final SecureLogger logger =
@@ -61,7 +219,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
     ));
 
   // 3. Integrity
-  late final GuardClient _client = widget.guardClient ?? defaultGuardClient();
+  GuardClient get _client => widget.client;
   late final DeviceIntegrity integrity = DeviceIntegrity(client: _client);
   DeviceIntegrityResult? integrityResult;
   bool integrityRunning = false;
@@ -86,6 +244,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
   // 6. Per-screen protection: FLAG_SECURE on one screen, not the whole app.
   late final ScreenProtection screenProtection =
       ScreenProtection(guard: screen);
+
   late final StreamSubscription<bool> protectionChanges;
 
   // 6. Scan commands
@@ -97,6 +256,11 @@ dart run secure_app runtime . --check''';
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // The device reading happens at launch and again on every return to the
+    // app, so turning USB debugging off in Settings changes what this shows
+    // without a restart.
+    unawaited(runIntegrityDemo());
     screenshotSubscription = screen.onScreenshot.listen((event) {
       logger.warn('screenshot detected');
       setState(() => screenshots++);
@@ -112,7 +276,15 @@ dart run secure_app runtime . --check''';
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !integrityRunning) {
+      unawaited(runIntegrityDemo());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     screenshotSubscription.cancel();
     policyWatch?.cancel();
     protectionChanges.cancel();
@@ -219,96 +391,108 @@ dart run secure_app runtime . --check''';
 
   @override
   Widget build(BuildContext context) {
+    final t = DemoLocale.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('secure_app demo')),
+      appBar: AppBar(
+        title: Text(t('app.title')),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => widget.settings.language =
+                widget.settings.language == DemoLanguage.ar
+                    ? DemoLanguage.en
+                    : DemoLanguage.ar,
+            child: Text(t.otherLanguageName),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          GateControls(
+            settings: widget.settings,
+            gate: widget.gate,
+            onOpenProtected: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ProtectedScreen(
+                  settings: widget.settings,
+                  gate: widget.gate,
+                  overlayEvents: widget.overlayEvents,
+                  askToUnlock: widget.askToUnlock,
+                ),
+              ),
+            ),
+            onOpenUnprotected: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                  builder: (_) => const UnprotectedScreen()),
+            ),
+          ),
+          DeveloperRow(
+            result: integrityResult,
+            running: integrityRunning,
+            onRefresh: runIntegrityDemo,
+          ),
           _Section(
-            title: '1. Redacting logger',
-            description:
-                'Logs a payment call with an Authorization header, a card number in the '
-                'body and a phone number in the URL. The panel shows exactly what the sink received.',
+            title: t('s1.title'),
+            description: t('s1.desc'),
             action: FilledButton(
-                onPressed: runLoggerDemo, child: const Text('Log the call')),
+                onPressed: runLoggerDemo, child: Text(t('s1.button'))),
             result: loggerSink.lines.isEmpty
-                ? 'No lines logged yet.'
+                ? t('s1.empty')
                 : loggerSink.lines.join('\n'),
           ),
           _Section(
-            title: '2. dio interceptor',
-            description:
-                'A real request to jsonplaceholder.typicode.com through SecureDioLogger, '
-                'with a token in the query string and a bearer header. Needs network access.',
+            title: t('s2.title'),
+            description: t('s2.desc'),
             action: FilledButton(
-                onPressed: runDioDemo, child: const Text('Make the request')),
+                onPressed: runDioDemo, child: Text(t('s2.button'))),
             result: dioSink.lines.isEmpty
-                ? 'No request made yet.'
+                ? t('s2.empty')
                 : dioSink.lines.join('\n'),
           ),
           _Section(
-            title: '3. Device integrity',
-            description:
-                'Runs isCompromised() and lists every signal with the side that found it. '
-                'If the native channel is not available on this platform, the panel says so.',
+            title: t('s3.title'),
+            description: t('s3.desc'),
             action: FilledButton(
               onPressed: integrityRunning ? null : runIntegrityDemo,
-              child: Text(integrityRunning ? 'Checking…' : 'Check this device'),
+              child: Text(integrityRunning ? t('s3.checking') : t('s3.button')),
             ),
             result: _integrityPanel(),
           ),
           _Section(
-            title: '4. Screen guard',
-            description:
-                'FLAG_SECURE on Android, a cover on iOS. Counts screenshots taken while '
-                'the app is open (Android: MediaStore observer, iOS: screenshot notification).',
+            title: t('s4.title'),
+            description: t('s4.desc'),
             action: FilledButton(
               onPressed: toggleScreenGuard,
-              child: Text(screen.isEnabled
-                  ? 'Disable screen protection'
-                  : 'Enable screen protection'),
+              child: Text(screen.isEnabled ? t('s4.disable') : t('s4.enable')),
             ),
             result:
-                'Screen protection: ${screen.isEnabled ? 'ACTIVE' : 'off'}\n'
-                'Screenshots detected: $screenshots',
+                '${t('s4.state')}: ${screen.isEnabled ? t('s4.active') : t('s4.off')}\n'
+                '${t('s4.screenshots')}: $screenshots',
           ),
           _Section(
-            title: '5. Guard file and its dio interceptor',
-            description:
-                'The same pattern an app ships: one SecureAppGuard built on the package '
-                'exports, and GuardDioInterceptor wired into dio. This runs a request and a '
-                'failing request through it, with a card number and a token in the payload.',
+            title: t('s5.title'),
+            description: t('s5.desc'),
             action: FilledButton(
-                onPressed: runGuardDemo,
-                child: const Text('Run the guard interceptor')),
+                onPressed: runGuardDemo, child: Text(t('s5.button'))),
             result: guardSink.lines.isEmpty
-                ? 'Nothing logged yet.'
+                ? t('s5.empty')
                 : guardSink.lines.join('\n'),
           ),
           _Section(
-            title: '7. Threat response policy',
-            description:
-                'The same device, five policies: the four environments the package ships, and one '
-                'built from scratch. Production stops on root, hooking, a debugger or tampering, and '
-                'takes the transfer and card screens offline on a VPN. Staging never stops the app and '
-                'only takes them offline on root or hooking. Test, for QA, allows a debugger and an '
-                'emulator. Development allows everything. staging-eu has a name the app chose, a '
-                'threat it declared (card-skimmer), and a signal from its own detector. '
-                '\'Simulate a screenshot\' reports one through watch(): a new decision arrives without '
-                'anyone polling.',
+            title: t('s7.title'),
+            description: t('s7.desc'),
             action: Wrap(
               spacing: 8,
               runSpacing: 8,
               children: <Widget>[
                 FilledButton(
                   onPressed: policyRunning ? null : runPolicyDemo,
-                  child: Text(policyRunning
-                      ? 'Evaluating…'
-                      : 'Apply all five policies'),
+                  child:
+                      Text(policyRunning ? t('s7.evaluating') : t('s7.apply')),
                 ),
                 OutlinedButton(
                   onPressed: runScreenshotDemo,
-                  child: const Text('Simulate a screenshot'),
+                  child: Text(t('s7.simulate')),
                 ),
               ],
             ),
@@ -316,23 +500,19 @@ dart run secure_app runtime . --check''';
             monospace: true,
           ),
           _Section(
-            title: '8. Per-screen protection',
-            description:
-                'FLAG_SECURE on one screen, not the whole app. The button pushes a protected '
-                'route: protection goes on when it opens and off when it is popped, and the panel '
-                'shows which screens are protected and whether the flag is on.',
+            title: t('s8.title'),
+            description: t('s8.desc'),
             action: FilledButton(
               onPressed: openProtectedScreen,
-              child: const Text('Open the card screen'),
+              child: Text(t('s8.open')),
             ),
             result: _protectionPanel(),
             monospace: true,
           ),
-          const _Section(
-            title: '6. How to scan this app',
-            description:
-                'From this project directory, with the package resolved by flutter pub get:',
-            action: SizedBox.shrink(),
+          _Section(
+            title: t('s6.title'),
+            description: t('s6.desc'),
+            action: const SizedBox.shrink(),
             result: scanCommands,
             monospace: true,
           ),
@@ -364,26 +544,23 @@ dart run secure_app runtime . --check''';
 
   /// Pushes a screen that protects itself while it is open.
   Future<void> openProtectedScreen() async {
+    final t = DemoLocale.of(context);
     await Navigator.of(context).push<void>(MaterialPageRoute<void>(
       builder: (_) => SecureScreen(
         name: 'cardDetails',
         protection: screenProtection,
         child: Scaffold(
-          appBar: AppBar(title: const Text('Card details')),
-          body: const Padding(
-            padding: EdgeInsets.all(24),
+          appBar: AppBar(title: Text(t('card.title'))),
+          body: Padding(
+            padding: const EdgeInsets.all(24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Card number  4111 1111 1111 1111'),
-                SizedBox(height: 8),
-                Text('CVV  737'),
-                SizedBox(height: 24),
-                Text(
-                  'This screen is protected, the rest of the app is not. On Android it is '
-                  'blank in a screenshot or a screen recording; on iOS the app switcher '
-                  'snapshot is covered. Pop it and the protection goes off again.',
-                ),
+                Text(t('card.number')),
+                const SizedBox(height: 8),
+                Text(t('card.cvv')),
+                const SizedBox(height: 24),
+                Text(t('card.body')),
               ],
             ),
           ),
@@ -397,15 +574,16 @@ dart run secure_app runtime . --check''';
 
   /// What each policy decided, and why.
   String _policyPanel() {
+    final t = DemoLocale.of(context);
     final lines = <String>[];
     if (policyDecisions.isEmpty) {
-      lines.add('No decision yet. Run the policies on this device.');
+      lines.add(t('panel.noDecision'));
     }
     for (final entry in policyDecisions.entries) {
       final decision = entry.value;
       lines.add(entry.key.toUpperCase());
       if (decision.detected.isEmpty) {
-        lines.add('  nothing detected');
+        lines.add('  ${t('panel.nothingDetected')}');
       }
       for (final verdict in decision.detected) {
         final signals = verdict.signals.map((signal) => signal.name).join(', ');
@@ -414,10 +592,10 @@ dart run secure_app runtime . --check''';
       }
       for (final feature in decision.featureAvailability.entries) {
         lines.add('  ${feature.key.padRight(16)}'
-            '${feature.value ? 'available' : 'OFFLINE'}');
+            '${feature.value ? t('panel.available') : t('panel.offline')}');
       }
       for (final gap in decision.unchecked) {
-        lines.add('  not checked: $gap');
+        lines.add('  ${t('panel.notChecked')}: $gap');
       }
       lines.add('');
     }
@@ -432,11 +610,14 @@ dart run secure_app runtime . --check''';
 
   /// Which screens are protected right now, and whether the flag is on.
   String _protectionPanel() {
+    final t = DemoLocale.of(context);
     final screens = screenProtection.screens.toList()..sort();
-    return 'protecting  : ${screenProtection.isProtecting ? 'yes' : 'no'}\n'
-        'flag on     : ${screenProtection.isEnabled ? 'yes' : 'no'}\n'
-        'screens     : ${screens.isEmpty ? '(none)' : screens.join(', ')}\n'
-        'whole app   : ${screen.isEnabled ? 'on' : 'off'}';
+    final yes = t('gate.yes');
+    final no = t('gate.no');
+    return '${t('panel.protecting')}: ${screenProtection.isProtecting ? yes : no}\n'
+        '${t('panel.flagOn')}: ${screenProtection.isEnabled ? yes : no}\n'
+        '${t('panel.screens')}: ${screens.isEmpty ? t('panel.none') : screens.join(', ')}\n'
+        '${t('panel.wholeApp')}: ${screen.isEnabled ? t('gate.on') : t('gate.off')}';
   }
 
   /// Exercises the guard file the way an app would: through its dio interceptor.
@@ -478,24 +659,29 @@ dart run secure_app runtime . --check''';
   }
 
   String _integrityPanel() {
+    final t = DemoLocale.of(context);
     final result = integrityResult;
-    if (result == null) return 'Not checked yet.';
+    if (result == null) return t('panel.notCheckedYet');
     final buffer = StringBuffer();
     if (result.compromised) {
-      buffer.writeln('COMPROMISED');
+      buffer.writeln(t('panel.compromised'));
+    } else if (result.signals.isNotEmpty) {
+      // Developer options and USB debugging land here: real findings, and not
+      // a compromise, so the panel must not say the device looks clean.
+      buffer.writeln(t('panel.noCompromise'));
     } else if (result.unavailable.isNotEmpty) {
-      buffer.writeln('NOT FULLY CHECKED');
+      buffer.writeln(t('panel.notFullyChecked'));
     } else {
-      buffer.writeln('No signals. The device looks clean.');
+      buffer.writeln(t('panel.clean'));
     }
     buffer.writeln(
-        'sources that answered: ${result.sources.isEmpty ? 'none' : result.sources.join(', ')}');
+        '${t('panel.sources')}: ${result.sources.isEmpty ? t('panel.none') : result.sources.join(', ')}');
     for (final signal in result.signals) {
-      buffer.writeln(
-          '  signal: ${signal.name} [${signal.source}] ${signal.detail}');
+      buffer.writeln('  ${t('panel.signal')}: '
+          '${signal.name} [${signal.source}] ${signal.detail}');
     }
     for (final gap in result.unavailable) {
-      buffer.writeln('  not checked: $gap');
+      buffer.writeln('  ${t('panel.notChecked')}: $gap');
     }
     return buffer.toString().trimRight();
   }
@@ -554,6 +740,395 @@ class _Section extends StatelessWidget {
                   : SelectableText(result, style: theme.textTheme.bodySmall),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What the demo shows when another app is drawn over it: the screen goes
+/// opaque and says so in words, so a recording shows the package explaining
+/// why the taps stopped landing.
+class OverlayNotice extends StatelessWidget {
+  const OverlayNotice({super.key});
+
+  static const Key noticeKey = ValueKey<String>('demo.overlayNotice');
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final t = DemoLocale.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    return ColoredBox(
+      key: noticeKey,
+      color: dark ? const Color(0xFF121212) : const Color(0xFFFFFFFF),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(Icons.layers_clear,
+                  size: 48, color: theme.colorScheme.error),
+              const SizedBox(height: 12),
+              Text(
+                t('overlay.title'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                t('overlay.body'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The controls: the four switches, the scope, the live state, and the way into
+/// the two screens.
+class GateControls extends StatelessWidget {
+  const GateControls({
+    super.key,
+    required this.settings,
+    required this.gate,
+    required this.onOpenProtected,
+    required this.onOpenUnprotected,
+  });
+
+  final DemoSettings settings;
+  final GuardedScreenController gate;
+  final VoidCallback onOpenProtected;
+  final VoidCallback onOpenUnprotected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final t = DemoLocale.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: AnimatedBuilder(
+          animation: Listenable.merge(<Listenable>[settings, gate]),
+          builder: (context, _) {
+            final covered = gate.isCovered;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(t('gate.title'), style: theme.textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text(t('gate.blurb'), style: theme.textTheme.bodySmall),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t('gate.overlay')),
+                  subtitle: Text(t('gate.overlaySub')),
+                  value: settings.overlayProtection,
+                  onChanged: (value) => settings.overlayProtection = value,
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t('gate.lock')),
+                  subtitle: Text(t('gate.lockSub')),
+                  value: settings.lockOnBackground,
+                  onChanged: (value) => settings.lockOnBackground = value,
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t('gate.ask')),
+                  subtitle: Text(t('gate.askSub')),
+                  value: settings.askOnResume,
+                  onChanged: (value) => settings.askOnResume = value,
+                ),
+                const SizedBox(height: 8),
+                Text(t('gate.scope'), style: theme.textTheme.labelLarge),
+                const SizedBox(height: 8),
+                SegmentedButton<DemoScope>(
+                  showSelectedIcon: false,
+                  segments: <ButtonSegment<DemoScope>>[
+                    ButtonSegment<DemoScope>(
+                      value: DemoScope.singleScreen,
+                      label: Text(t('gate.scopeSingle')),
+                    ),
+                    ButtonSegment<DemoScope>(
+                      value: DemoScope.wholeApp,
+                      label: Text(t('gate.scopeWhole')),
+                    ),
+                  ],
+                  selected: <DemoScope>{settings.scope},
+                  onSelectionChanged: (selection) =>
+                      settings.scope = selection.first,
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: covered
+                        ? theme.colorScheme.errorContainer
+                        : theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        '${t('gate.locked')}: ${gate.isLocked ? t('gate.yes') : t('gate.no')}'
+                        '    ${t('gate.obscured')}: ${gate.isObscured ? t('gate.yes') : t('gate.no')}',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${t('gate.overlayWord')} ${settings.overlayProtection ? t('gate.on') : t('gate.off')} · '
+                        '${t('gate.lockWord')} ${settings.lockOnBackground ? t('gate.on') : t('gate.off')} · '
+                        '${t('gate.askWord')} ${settings.askOnResume ? t('gate.on') : t('gate.off')} · '
+                        '${settings.scope == DemoScope.singleScreen ? t('gate.scopeSingleWord') : t('gate.scopeWholeWord')}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    FilledButton.icon(
+                      onPressed: onOpenProtected,
+                      icon: const Icon(Icons.lock_outline),
+                      label: Text(t('gate.openProtected')),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: onOpenUnprotected,
+                      icon: const Icon(Icons.lock_open),
+                      label: Text(t('gate.openUnprotected')),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// What the device reports for developer options and USB debugging, read from
+/// the real integrity result.
+class DeveloperRow extends StatelessWidget {
+  const DeveloperRow({
+    super.key,
+    required this.result,
+    required this.running,
+    required this.onRefresh,
+  });
+
+  final DeviceIntegrityResult? result;
+  final bool running;
+  final Future<void> Function() onRefresh;
+
+  String _word(bool? value, DemoStrings t) {
+    if (value == null) return t('dev.notRead');
+    return value ? t('dev.on') : t('dev.off');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DemoLocale.of(context);
+    final result = this.result;
+    final findings = result == null
+        ? const <String>[]
+        : result.signals
+            .where((signal) => DeviceIntegrityResult.informationalSignals
+                .contains(signal.name))
+            .map((signal) => signal.name)
+            .toList();
+    return _Section(
+      title: t('dev.title'),
+      description: t('dev.description'),
+      action: FilledButton(
+        onPressed: running ? null : () => onRefresh(),
+        child: Text(running ? t('dev.reading') : t('dev.button')),
+      ),
+      result:
+          '${t('dev.developerOptions')}: ${_word(result?.developerOptions, t)}\n'
+          '${t('dev.usbDebugging')}: ${_word(result?.usbDebugging, t)}\n'
+          '${t('dev.finding')}: ${findings.isEmpty ? t('dev.none') : 'Threat.developer (${findings.join(', ')})'}',
+      monospace: true,
+    );
+  }
+}
+
+/// The screen with something worth hiding, guarded on its own in one-screen
+/// mode.
+class ProtectedScreen extends StatelessWidget {
+  const ProtectedScreen({
+    super.key,
+    required this.settings,
+    required this.gate,
+    required this.overlayEvents,
+    required this.askToUnlock,
+  });
+
+  final DemoSettings settings;
+  final GuardedScreenController gate;
+  final Stream<bool> overlayEvents;
+  final Future<bool> Function() askToUnlock;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DemoLocale.of(context);
+    final screen = Scaffold(
+      appBar: AppBar(title: Text(t('protected.title'))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
+          const SensitiveDetails(),
+          const SizedBox(height: 16),
+          Text(
+            settings.scope == DemoScope.wholeApp
+                ? t('protected.whole')
+                : t('protected.single'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+    if (settings.scope == DemoScope.wholeApp) {
+      // The app-level guard in DemoApp.build already covers this route.
+      return screen;
+    }
+    return AnimatedBuilder(
+      animation: settings,
+      builder: (context, _) => GuardedScreen(
+        controller: gate,
+        lockOnBackground: settings.lockOnBackground,
+        unlockOnResume: !settings.askOnResume,
+        onUnlockRequested: settings.askOnResume ? askToUnlock : null,
+        obscured: settings.overlayProtection ? overlayEvents : null,
+        obscuredCover: const OverlayNotice(),
+        child: screen,
+      ),
+    );
+  }
+}
+
+/// The same data on a screen that is not guarded, so the difference is visible
+/// by navigating.
+class UnprotectedScreen extends StatelessWidget {
+  const UnprotectedScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DemoLocale.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(t('unprotected.title'))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
+          const SensitiveDetails(),
+          const SizedBox(height: 16),
+          Text(
+            t('unprotected.body'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The thing worth hiding, on both screens.
+class SensitiveDetails extends StatelessWidget {
+  const SensitiveDetails({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DemoLocale.of(context);
+    return Column(
+      children: <Widget>[
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.credit_card),
+            title: Text(t('sensitive.card')),
+            subtitle: Text(t('sensitive.cardValue')),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.account_balance_wallet_outlined),
+            title: Text(t('sensitive.balance')),
+            subtitle: Text(t('sensitive.balanceValue')),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.swap_horiz),
+            title: Text(t('sensitive.transfer')),
+            subtitle: Text(t('sensitive.transferValue')),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The unlock question, drawn above the gate so it can be answered while the
+/// screen underneath is covered.
+class UnlockPrompt extends StatelessWidget {
+  const UnlockPrompt({super.key, required this.onAnswer});
+
+  final void Function(bool accepted) onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DemoLocale.of(context);
+    final theme = Theme.of(context);
+    return Material(
+      color: const Color(0x8A000000),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Card(
+            margin: const EdgeInsets.all(24),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(t('unlock.title'), style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  Text(t('unlock.body')),
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        TextButton(
+                          onPressed: () => onAnswer(false),
+                          child: Text(t('unlock.stay')),
+                        ),
+                        FilledButton(
+                          onPressed: () => onAnswer(true),
+                          child: Text(t('unlock.unlock')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

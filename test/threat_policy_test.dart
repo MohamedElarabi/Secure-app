@@ -523,6 +523,28 @@ void main() {
       expect(report.unchecked.single, contains('not registered'));
     });
 
+    test('both developer signals are the developer threat, not tampering', () {
+      final report = ThreatReport()
+        ..add(const IntegritySignal(
+            name: 'usb-debugging',
+            source: 'android',
+            detail: 'Settings.Global.ADB_ENABLED is 1: USB debugging is on'))
+        ..add(const IntegritySignal(
+            name: 'developer-options',
+            source: 'android',
+            detail: 'Settings.Global.DEVELOPMENT_SETTINGS_ENABLED is 1'));
+
+      expect(report.fired(Threat.developer), isTrue);
+      expect(report.fired(Threat.integrity), isFalse);
+      expect(report.unmappedNames, isEmpty);
+      expect(
+          report
+              .signalsFor(Threat.developer)
+              .map((signal) => signal.name)
+              .toSet(),
+          <String>{'usb-debugging', 'developer-options'});
+    });
+
     test('merge adds both sides', () {
       final merged = ThreatReport()
         ..mark(Threat.root)
@@ -687,6 +709,46 @@ void main() {
           .evaluate();
       expect(decision.verdictFor(Threat.screenRecording).detected, isTrue);
       expect(decision.restricted, isTrue);
+    });
+
+    test('developer options are logged in production, not a hard stop',
+        () async {
+      final client = FakeGuardClient(
+        signals: const <IntegritySignal>[
+          IntegritySignal(
+              name: 'usb-debugging',
+              source: 'android',
+              detail: 'Settings.Global.ADB_ENABLED is 1: USB debugging is on')
+        ],
+      );
+      final decision =
+          await ThreatGuard(policy: ThreatPolicy.production(), client: client)
+              .evaluate();
+
+      expect(decision.verdictFor(Threat.developer).detected, isTrue);
+      expect(decision.blocked, isFalse);
+      expect(decision.warned, isFalse);
+      expect(ThreatPolicy.production().actionFor(Threat.developer),
+          ThreatAction.log);
+    });
+
+    test('an app can still restrict a feature on it without new plumbing',
+        () async {
+      final client = FakeGuardClient(
+        signals: const <IntegritySignal>[
+          IntegritySignal(
+              name: 'usb-debugging', source: 'android', detail: 'ADB_ENABLED')
+        ],
+      );
+      final policy = ThreatPolicy.production()
+          .withAction(Threat.developer, ThreatAction.restrict)
+          .restrictFeature('transfer', when: <Threat>{Threat.developer});
+      final decision =
+          await ThreatGuard(policy: policy, client: client).evaluate();
+
+      expect(decision.allows('transfer'), isFalse);
+      expect(decision.blocked, isFalse,
+          reason: 'restricting a feature is not stopping the app');
     });
 
     test('a platform that cannot say is unchecked, not clean', () async {

@@ -47,6 +47,25 @@ class DeviceIntegrityResult {
   /// registered is reported here rather than read as a clean result.
   final List<String> unavailable;
 
+  /// Signal names that are worth reporting and are not a compromise.
+  ///
+  /// Developer options and USB debugging are on for a large number of ordinary
+  /// phones. They belong in the result so a policy can weigh them, but they are
+  /// not evidence that the device is compromised, so they do not set
+  /// [compromised].
+  static const Set<String> informationalSignals = <String>{
+    'usb-debugging',
+    'developer-options',
+  };
+
+  /// True when the platform reported USB debugging on. Android only.
+  bool get usbDebugging =>
+      signals.any((signal) => signal.name == 'usb-debugging');
+
+  /// True when the platform reported developer options on. Android only.
+  bool get developerOptions =>
+      signals.any((signal) => signal.name == 'developer-options');
+
   static const DeviceIntegrityResult clean = DeviceIntegrityResult(
     compromised: false,
     signals: <IntegritySignal>[],
@@ -61,6 +80,13 @@ class DeviceIntegrityResult {
   String get summary {
     if (compromised) {
       return 'compromised: ${signals.map((signal) => signal.name).join(', ')}';
+    }
+    if (signals.isNotEmpty) {
+      // Signals that fired without being a compromise, which is what developer
+      // options and USB debugging are. Saying "the device looks clean" here
+      // would hide them.
+      return 'no compromise signals, also seen: '
+          '${signals.map((signal) => signal.name).join(', ')}';
     }
     if (unavailable.isNotEmpty) {
       return 'not fully checked, no signals: ${unavailable.join('; ')}';
@@ -119,6 +145,20 @@ abstract class GuardClient {
 
   /// True when the native side is reachable.
   Future<bool> get available;
+}
+
+/// A client that can say when another app's window is drawn over ours.
+///
+/// This is tapjacking: an overlay sits on top of the app, so the user's taps
+/// land on the overlay while it looks like they are landing on the app. Only
+/// Android reports it; iOS has no equivalent permission model, so a client
+/// there never emits and the guard has nothing to cover.
+abstract class ObscuredAware {
+  /// True while another window is drawn over ours, false when it is gone.
+  ///
+  /// Emits on change, not once per touch. A client that cannot answer emits
+  /// nothing rather than a false all-clear.
+  Stream<bool> get obscured;
 }
 
 /// Thrown when the native plugin is not registered, which is what happens in a

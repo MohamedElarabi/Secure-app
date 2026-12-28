@@ -1,6 +1,6 @@
 name: secure_app
 description: "Find security issues in Flutter and React Native apps: static scanning, runtime checks on an emulator, and an in-app guard library. Reports in English and Arabic."
-version: 0.4.0
+version: 0.4.1
 homepage: https://github.com/MohamedElarabi/Secure-app
 repository: https://github.com/MohamedElarabi/Secure-app
 issue_tracker: https://github.com/MohamedElarabi/Secure-app/issues

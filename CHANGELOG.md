@@ -1,3 +1,60 @@
+## 0.4.1
+
+A screen that covers itself and asks for an unlock, tapjacking protection on
+Android, and one iOS fix behind them.
+
+- `GuardedScreen` and `GuardedScreenController`: wrap a screen and it locks when
+  the app goes inactive, hidden or paused, covers itself with an opaque surface
+  before the app switcher takes its snapshot, and asks the app to unlock when it
+  comes back. A refused or failing unlock leaves it covered, and `onError`
+  reports the failure instead of hiding it.
+- The child stays in the tree, so a half-filled form survives the lock, and its
+  input and semantics are switched off underneath the cover: nothing is tapped
+  through a locked screen.
+- `unlockOnResume` for a screen with nothing private, `cover:` to replace the
+  opaque cover, and `lock()` / `unlock()` on the controller for a session
+  timeout or an idle timer.
+- It works with or without the platform flag. `SecureScreen`, `ScreenGuard` and
+  `ScreenProtection` are unchanged, and the gate is pure Dart on top of them.
+- iOS: the cover is opaque the instant the app resigns active instead of fading
+  in over 100ms. The switcher snapshots immediately, so a cover still fading in
+  was a snapshot of the content with a tint over it. The fade out on resume
+  stays, and with the gate the Dart cover is already underneath it.
+- Tapjacking on Android: the touch filter is set on the Flutter view with
+  `setFilterTouchesWhenObscured(true)` and cleared with
+  `setFilterTouchesWhenObscured(false)`, so the platform drops touches that land
+  while another app's window is over ours. The window callback reports
+  `FLAG_WINDOW_IS_OBSCURED` and `FLAG_WINDOW_IS_PARTIALLY_OBSCURED` on the
+  `secure_app/guard/obscured` event channel. The flag belongs to one touch, so
+  the cover clears on the next touch that is not obscured, and a window that is
+  not touched again clears itself after 4 seconds.
+- `android.view.View` exposes the getter as `getFilterTouchesWhenObscured`, so
+  the Kotlin property is `filterTouchesWhenObscured`. The first cut of this
+  release used `isFilterTouchesWhenObscured`, which does not exist, and did not
+  compile; that is fixed here in the same version.
+- Developer options and USB debugging on Android: the plugin reads
+  `Settings.Global.DEVELOPMENT_SETTINGS_ENABLED` and `Settings.Global.ADB_ENABLED`
+  and reports `developer-options` and `usb-debugging` as separate signals in the
+  device integrity result. `DeviceIntegrityResult.usbDebugging` and
+  `.developerOptions` read them without walking the list, and neither sets
+  `compromised`: a development phone is not a compromised phone.
+- Both map to the new `Threat.developer`, so the policy acts on them with no new
+  plumbing. Production and staging log them, test and development allow them, and
+  `withAction` / `restrictFeature` are enough to make an app stricter.
+- iOS has no equivalent switch and none is invented: the README says the debugger
+  and jailbreak signals are the honest analogue.
+- `GuardedScreen` covers the screen and refuses input while another window is
+  over the app, and uncovers itself when it goes. `isObscured` and `isCovered`
+  on the controller are there for a banner of the app's own, `obscured:` feeds
+  the gate from `ScreenGuard.onObscured` or a stream of the app's, and
+  `obscuredCover:` replaces the cover used for this case.
+- iOS: no equivalent signal exists, so none is invented. The README says what
+  iOS does and does not cover.
+- The demo app shows the case: when another window is drawn over it the screen
+  goes opaque and says "Another app is drawn over this screen / Input is blocked
+  until it goes away", and taps stop landing.
+- Not added: web and Windows. The README says what each one would need.
+
 ## 0.4.0
 
 `secure_app deps`: what the resolved packages are known to be vulnerable to,

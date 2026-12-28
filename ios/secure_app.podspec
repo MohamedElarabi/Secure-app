@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'secure_app'
-  s.version          = '0.4.0'
+  s.version          = '0.4.1'
   s.summary          = 'Runtime guard library and security scanner for Flutter apps.'
   s.description      = 'Device integrity, screen protection and a redacting logger, plus the secure_app scanner CLI.'
   s.homepage         = 'https://github.com/MohamedElarabi/Secure-app'

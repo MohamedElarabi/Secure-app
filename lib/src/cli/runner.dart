@@ -56,7 +56,7 @@ class SecureAppCli {
     StringSink? output,
     StringSink? errorOutput,
     bool? colorEnabled,
-    this.version = '0.4.0',
+    this.version = '0.4.1',
   })  : _out = output ?? stdout,
         _err = errorOutput ?? stderr,
         _colorEnabled = colorEnabled ?? _detectColor();

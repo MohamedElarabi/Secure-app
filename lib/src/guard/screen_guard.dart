@@ -38,6 +38,16 @@ class ScreenGuard {
   /// API 34 callback, on iOS `UIApplication.userDidTakeScreenshotNotification`.
   Stream<ScreenshotEvent> get onScreenshot => _client.screenshots;
 
+  /// True while another app's window is drawn over ours, false when it is
+  /// gone. Android only; a client that cannot answer emits nothing.
+  Stream<bool> get onObscured {
+    final client = _client;
+    if (client is ObscuredAware) {
+      return (client as ObscuredAware).obscured;
+    }
+    return const Stream<bool>.empty();
+  }
+
   /// Screen recording or mirroring. Null when the platform cannot say: Android
   /// has no supported API for it, so it returns null there.
   Future<bool?> isScreenCaptured() => _client.isScreenCaptured();

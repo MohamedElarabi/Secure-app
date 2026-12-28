@@ -40,6 +40,7 @@ import 'src/guard/guard_client.dart';
 export 'redact.dart';
 export 'src/guard/flutter_guard_client.dart';
 export 'src/guard/guard_client.dart';
+export 'src/guard/guarded_screen.dart';
 export 'src/guard/integrity.dart';
 export 'src/guard/log_guard.dart';
 export 'src/guard/screen_guard.dart';

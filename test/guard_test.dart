@@ -57,6 +57,80 @@ class FakeGuardClient implements GuardClient {
 }
 
 void main() {
+  group('developer options and USB debugging', () {
+    IntegritySignal adb() => const IntegritySignal(
+        name: 'usb-debugging',
+        source: 'android',
+        detail: 'Settings.Global.ADB_ENABLED is 1: USB debugging is on');
+    IntegritySignal devOptions() => const IntegritySignal(
+        name: 'developer-options',
+        source: 'android',
+        detail: 'Settings.Global.DEVELOPMENT_SETTINGS_ENABLED is 1');
+
+    test('both are reported, and neither makes the device compromised',
+        () async {
+      final integrity = DeviceIntegrity(
+        client: FakeGuardClient(signals: <IntegritySignal>[
+          adb(),
+          devOptions(),
+        ]),
+        probe: const DartIntegrityProbe(pathExists: _never),
+      );
+      final result = await integrity.isCompromised();
+
+      expect(result.signals.map((signal) => signal.name),
+          <String>['usb-debugging', 'developer-options']);
+      expect(result.usbDebugging, isTrue);
+      expect(result.developerOptions, isTrue);
+      expect(result.compromised, isFalse,
+          reason: 'a development phone is not a compromised phone');
+      expect(result.summary, contains('usb-debugging'));
+      expect(result.summary, isNot(contains('looks clean')));
+    });
+
+    test('the two are told apart', () async {
+      final integrity = DeviceIntegrity(
+        client: FakeGuardClient(signals: <IntegritySignal>[devOptions()]),
+        probe: const DartIntegrityProbe(pathExists: _never),
+      );
+      final result = await integrity.isCompromised();
+
+      expect(result.developerOptions, isTrue);
+      expect(result.usbDebugging, isFalse);
+      expect(result.compromised, isFalse);
+    });
+
+    test('a real signal still compromises a device that has them on', () async {
+      final integrity = DeviceIntegrity(
+        client: FakeGuardClient(signals: <IntegritySignal>[
+          adb(),
+          const IntegritySignal(
+              name: 'su-path', source: 'android', detail: '/system/xbin/su'),
+        ]),
+        probe: const DartIntegrityProbe(pathExists: _never),
+      );
+      final result = await integrity.isCompromised();
+
+      expect(result.compromised, isTrue);
+      expect(result.summary, contains('su-path'));
+    });
+
+    test('an iOS result carries neither', () async {
+      final integrity = DeviceIntegrity(
+        client: FakeGuardClient(signals: <IntegritySignal>[
+          const IntegritySignal(
+              name: 'jailbreak-path', source: 'ios', detail: '/bin/bash'),
+        ]),
+        probe: const DartIntegrityProbe(pathExists: _never),
+      );
+      final result = await integrity.isCompromised();
+
+      expect(result.usbDebugging, isFalse);
+      expect(result.developerOptions, isFalse);
+      expect(result.compromised, isTrue);
+    });
+  });
+
   group('VPN awareness', () {
     test('a VPN transport from the platform is a signal, not a bool', () async {
       final integrity = DeviceIntegrity(client: FakeGuardClient(vpn: true));
@@ -322,3 +396,5 @@ void main() {
 
 bool _neverExists(String path) => false;
 bool _alwaysExists(String path) => true;
+
+bool _never(String path) => false;

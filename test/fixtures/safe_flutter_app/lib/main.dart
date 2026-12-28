@@ -24,6 +24,7 @@ class SafeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(home: Scaffold(body: Center(child: Text('Safe App'))));
+    return const MaterialApp(
+        home: Scaffold(body: Center(child: Text('Safe App'))));
   }
 }
