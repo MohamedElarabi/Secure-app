@@ -17,6 +17,13 @@ export 'src/checks/secrets_check.dart';
 export 'src/checks/storage_check.dart';
 export 'src/cli/runner.dart';
 export 'src/config/config.dart';
+export 'src/deps/cvss.dart';
+export 'src/deps/deps_console.dart';
+export 'src/deps/deps_fixer.dart';
+export 'src/deps/deps_html.dart';
+export 'src/deps/deps_report.dart';
+export 'src/deps/deps_scanner.dart';
+export 'src/deps/vuln_explainer.dart';
 export 'src/engine/check.dart';
 export 'src/engine/project.dart';
 export 'src/engine/registry.dart';
@@ -69,4 +76,4 @@ export 'src/util/redact.dart';
 export 'redact.dart';
 
 /// Version of this package, kept in step with pubspec.yaml.
-const String secureAppVersion = '0.3.1';
+const String secureAppVersion = '0.4.0';

@@ -66,6 +66,8 @@ class JsonReporter implements Reporter {
               })
           .toList(),
       'checksRun': result.checksRun,
+      if (result.dependencies != null)
+        'dependencies': result.dependencies!.toJson(),
     };
   }
 

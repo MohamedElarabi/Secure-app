@@ -61,7 +61,7 @@ design, and it is a one-time step per project.
 
 ```yaml
 dependencies:
-  secure_app: ^0.3.1
+  secure_app: ^0.4.0
 ```
 
 Then `import 'package:secure_app/guard.dart';`. The plugin registers itself on
@@ -71,6 +71,8 @@ Android and iOS; there is no manual registration step.
 
 ```console
 dart run secure_app scan [path]      # scan a project (default: current directory)
+dart run secure_app deps [path]      # known vulnerabilities in the resolved packages
+dart run secure_app deps [path] --fix # upgrade them, run the tests, keep or revert
 dart run secure_app fix [path] --dry-run       # diff the safe fixes, write nothing
 dart run secure_app fix [path] --apply        # write the safe fixes
 dart run secure_app runtime [path] [options]  # drive an Android device through the runtime checks
@@ -106,6 +108,86 @@ report directory.
 | `0` | No finding at or above `fail_on` |
 | `1` | At least one finding at or above `fail_on` |
 | `2` | Usage error: bad flag, missing directory, unreadable config |
+
+## Dependency vulnerabilities
+
+`secure_app deps` answers one question: what are the packages this project
+actually resolved known to be vulnerable to, and what do I do about it. It reads
+`pubspec.lock`, asks [OSV.dev](https://osv.dev) about every hosted package at the
+exact resolved version, and explains each answer in the language you asked for.
+
+```console
+$ dart run secure_app deps . --lang ar
+secure_app 0.4.0 · deps
+
+2 مشاكل في 1 باكدج
+
+✗ dio 4.0.4
+  المشكلة: dio 4.0.4 بيسمح لقيمة جاية من برّه إنها تدخل جوه الطلب اللي بيبنيه...
+  يعني إيه: اللي يقدر يتحكم في القيمة دي يقدر يضيف هيدرز من عنده أو يقسم الطلب...
+  الخطورة: عالية 7.5
+  الحل: رقّي dio لـ5.0.0
+  المرجع: GHSA-9324-jv53-9cc8 (CVE-2021-31402)
+
+✓ path 1.9.1 — مفيش عليها حاجة
+
+فيه 1 ثغرة عالية، بتتصلح قبل الـrelease.
+```
+
+Every finding reads in the same order, in both languages: what the flaw is, what
+it means for the app, the severity with its CVSS score, the fix as a version,
+and the advisory id last. The id is a lookup key, not an explanation.
+
+The explanation comes from the vulnerability class (the advisory's CWE), not
+from translating the English summary: a CRLF injection and a header injection
+share one plain sentence each about what an attacker gets. When an advisory
+names a class this table does not know, the report falls back to the advisory's
+own summary, shortened, and says so.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--format, -f` | `all` | `console`, `json`, `html`, or `all` |
+| `--output, -o` | the project | Where the report files go |
+| `--fail-on` | `high` | Exit 1 at or above this severity. `none` never fails |
+| `--fix` | off | Upgrade the affected packages and keep the change only if the tests pass |
+| `--dry-run` | off | With `--fix`: show the diff, write nothing |
+| `--lang, -l` | system locale, else `en` | `en` or `ar` |
+
+### Reports
+
+`deps` writes its own files, separate from the scan report:
+
+- `dependencies-report.en.html` and `dependencies-report.ar.html`: standalone,
+  no external assets, right to left for Arabic.
+- `dependencies-report.json`: its own `schemaVersion` (`1`) and `kind`
+  (`dependencies`), so a CI job can read it without knowing the scan schema.
+
+The full `scan` report also carries a Dependencies section. It has its own
+count and never adds to the scan's finding totals: a vulnerable package is not a
+finding in your code.
+
+### `--fix`
+
+`--fix` does what the report says, and proves it:
+
+1. Rewrites the constraint in `pubspec.yaml` to `^<fixed version>`.
+2. Runs `pub get`.
+3. Runs the project's tests.
+4. If they pass, keeps the change and prints the diff. If they fail, puts
+   `pubspec.yaml` and `pubspec.lock` back exactly as they were and prints the
+   lines that failed.
+
+A major version bump is reported as such before it is applied, because it can
+break an API. A package that is not named in `pubspec.yaml` is transitive: the
+report says so and nothing is edited, because the package that pulls it in is
+the one to upgrade.
+
+### What it does not do
+
+It knows published advisories, and only those. A package with nothing against it
+is "no known advisories", never "safe". A package OSV could not be reached for
+is listed as not checked and is never counted as clean, and if the network fails
+entirely the report says the result is not a verdict at all.
 
 
 ## Fixing what can be fixed safely

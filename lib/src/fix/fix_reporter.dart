@@ -8,7 +8,7 @@ class FixReporter {
   FixReporter({
     this.useColor = true,
     this.width = 100,
-    this.version = '0.3.1',
+    this.version = '0.4.0',
     this.dryRun = true,
     this.gitSummary,
     this.onlyRule,
@@ -171,7 +171,7 @@ class FixReporter {
 
 /// Renders the manual-guidance section of the report as plain text, so it can
 /// be committed under docs/ and read without a terminal.
-String renderManualReport(FixPlan plan, L10n l10n, {String version = '0.3.1'}) {
+String renderManualReport(FixPlan plan, L10n l10n, {String version = '0.4.0'}) {
   final buffer = StringBuffer();
   buffer.writeln('secure_app $version  ·  fix report');
   buffer.writeln('Project: ${plan.rootPath}');

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../deps/cvss.dart';
 import '../models/lockfile.dart';
 import '../models/severity.dart';
 import 'http_client.dart';
@@ -13,6 +14,8 @@ class OsvVulnerability {
     this.summary,
     this.aliases = const <String>[],
     this.fixedVersions = const <String>[],
+    this.cweIds = const <String>[],
+    this.cvssVector,
     this.reference,
   });
 
@@ -21,7 +24,24 @@ class OsvVulnerability {
   final String? summary;
   final List<String> aliases;
   final List<String> fixedVersions;
+
+  /// CWE classes the advisory names, such as `CWE-93`.
+  final List<String> cweIds;
+
+  /// The CVSS v3 vector the advisory carries, when it carries one.
+  final String? cvssVector;
+
   final String? reference;
+
+  /// CVSS v3 base score computed from [cvssVector], or null when absent.
+  double? get cvssScore => cvssBaseScore(cvssVector);
+
+  /// The CVE alias, when the advisory has one.
+  String? get cve =>
+      aliases.where((alias) => alias.startsWith('CVE-')).firstOrNull;
+
+  /// The first CWE, when the advisory names one.
+  String? get cwe => cweIds.isEmpty ? null : cweIds.first;
 
   String get aliasLabel => aliases.isEmpty ? '' : ' (${aliases.join(', ')})';
 
@@ -38,9 +58,30 @@ abstract class OsvClient {
   void close();
 }
 
+/// What a batch query produced, including the packages it could not answer for.
+class OsvQueryOutcome {
+  const OsvQueryOutcome({required this.advisories, required this.failures});
+
+  /// Advisories keyed by [ResolvedPackage.key]. A package with no advisories
+  /// has an empty list.
+  final Map<String, List<OsvVulnerability>> advisories;
+
+  /// Packages OSV could not answer for, keyed the same way, with the reason.
+  /// These are never treated as clean.
+  final Map<String, String> failures;
+
+  bool get complete => failures.isEmpty;
+}
+
+/// A client that answers for the packages it could when one request fails,
+/// instead of losing the whole batch.
+abstract class PartialOsvClient implements OsvClient {
+  Future<OsvQueryOutcome> queryWithOutcome(List<ResolvedPackage> packages);
+}
+
 /// Real client: `POST /v1/querybatch` for ids, then `GET /v1/vulns/{id}` for
 /// details. Both endpoints are verified live in the README.
-class HttpOsvClient implements OsvClient {
+class HttpOsvClient implements PartialOsvClient {
   HttpOsvClient({JsonHttpClient? http, Uri? baseUri})
       : _http = http ?? JsonHttpClient(),
         baseUri = baseUri ?? defaultBaseUri;
@@ -60,6 +101,93 @@ class HttpOsvClient implements OsvClient {
     'npm',
     'Maven'
   };
+
+  /// Same query as [queryBatch], but a chunk that fails is recorded against the
+  /// packages in it instead of losing every other answer.
+  @override
+  Future<OsvQueryOutcome> queryWithOutcome(
+      List<ResolvedPackage> packages) async {
+    final advisories = <String, List<OsvVulnerability>>{};
+    final failures = <String, String>{};
+    final queryable = packages
+        .where((package) => supportedEcosystems.contains(package.ecosystem))
+        .toList();
+    for (final package in packages) {
+      if (!supportedEcosystems.contains(package.ecosystem)) {
+        failures[package.key] =
+            'OSV has no ${package.ecosystem} ecosystem to query';
+      }
+    }
+    if (queryable.isEmpty) {
+      return OsvQueryOutcome(advisories: advisories, failures: failures);
+    }
+
+    const chunkSize = 25;
+    for (var start = 0; start < queryable.length; start += chunkSize) {
+      final chunk = queryable.sublist(
+          start,
+          start + chunkSize > queryable.length
+              ? queryable.length
+              : start + chunkSize);
+      try {
+        final payload = <String, Object>{
+          'queries': chunk
+              .map((package) => <String, Object>{
+                    'package': <String, String>{
+                      'name': package.name,
+                      'ecosystem': package.ecosystem,
+                    },
+                    'version': package.version,
+                  })
+              .toList(),
+        };
+        final response =
+            await _http.post(baseUri.resolve('/v1/querybatch'), payload);
+        if (!response.isSuccess) {
+          throw NetworkException(
+              'OSV querybatch returned HTTP ${response.statusCode}');
+        }
+        final decoded = jsonDecode(response.body);
+        if (decoded is! Map || decoded['results'] is! List) {
+          throw NetworkException('OSV querybatch returned an unexpected body');
+        }
+        final results = decoded['results'] as List;
+        final idsByPackage = <String, List<String>>{};
+        for (var index = 0; index < chunk.length; index++) {
+          if (index >= results.length) break;
+          final entry = results[index];
+          if (entry is! Map) continue;
+          final vulns = entry['vulns'];
+          if (vulns is! List) continue;
+          final ids = <String>[];
+          for (final vuln in vulns) {
+            if (vuln is Map && vuln['id'] != null) {
+              ids.add(vuln['id'].toString());
+            }
+          }
+          idsByPackage[chunk[index].key] = ids;
+        }
+        final missing = idsByPackage.values
+            .expand((ids) => ids)
+            .toSet()
+            .where((id) => !_details.containsKey(id))
+            .toList();
+        await _fetchDetails(missing);
+        for (final package in chunk) {
+          final ids = idsByPackage[package.key] ?? const <String>[];
+          advisories[package.key] = ids
+              .map((id) => _details[id])
+              .whereType<OsvVulnerability>()
+              .toList(growable: false);
+        }
+      } on NetworkException catch (error) {
+        for (final package in chunk) {
+          failures[package.key] = error.message;
+        }
+      }
+    }
+    return OsvQueryOutcome(advisories: advisories, failures: failures);
+  }
 
   @override
   Future<Map<String, List<OsvVulnerability>>> queryBatch(
@@ -191,12 +319,55 @@ class HttpOsvClient implements OsvClient {
         }
       }
     }
+    final cweIds = <String>[];
+    final databaseSpecific = json['database_specific'];
+    if (databaseSpecific is Map) {
+      final rawCwe = databaseSpecific['cwe_ids'];
+      if (rawCwe is List) {
+        for (final entry in rawCwe) {
+          if (entry != null) cweIds.add(entry.toString());
+        }
+      }
+    }
+    final affectedEntries = json['affected'];
+    if (affectedEntries is List) {
+      for (final entry in affectedEntries) {
+        if (entry is! Map) continue;
+        final affectedSpecific = entry['database_specific'];
+        if (affectedSpecific is! Map) continue;
+        final rawCwe = affectedSpecific['cwe_ids'];
+        if (rawCwe is! List) continue;
+        for (final id in rawCwe) {
+          if (id == null) continue;
+          final value = id.toString();
+          if (!cweIds.contains(value)) cweIds.add(value);
+        }
+      }
+    }
+
+    String? cvssVector;
+    final severityList = json['severity'];
+    if (severityList is List) {
+      for (final entry in severityList) {
+        if (entry is! Map) continue;
+        final type = entry['type']?.toString() ?? '';
+        final score = entry['score']?.toString();
+        if (score == null) continue;
+        if (type == 'CVSS_V3' || score.startsWith('CVSS:3')) {
+          cvssVector = score;
+          break;
+        }
+      }
+    }
+
     return OsvVulnerability(
       id: json['id']?.toString() ?? 'unknown',
       severity: _severityOf(json),
       summary: json['summary']?.toString(),
       aliases: aliases,
       fixedVersions: fixed,
+      cweIds: cweIds,
+      cvssVector: cvssVector,
       reference: reference,
     );
   }

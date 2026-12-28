@@ -11,7 +11,7 @@ safety model, and a project that is not a repository gets a warning instead.
 
 ----------------------------------------------------------------------
 
-secure_app 0.3.1
+secure_app 0.4.0
 Fix plan for: /tmp/secure_app_fix_demo/vulnerable_flutter_app
 Mode: apply. Auto-fixable changes are written to disk.
 Safety: git working tree is clean (/tmp/secure_app_fix_demo/vulnerable_flutter_app), so every change can be reviewed with git diff.

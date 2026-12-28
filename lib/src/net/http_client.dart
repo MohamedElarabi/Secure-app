@@ -30,7 +30,7 @@ class JsonHttpClient {
   final HttpClient _client;
 
   static const String userAgent =
-      'secure_app/0.3.1 (+https://pub.dev/packages/secure_app)';
+      'secure_app/0.4.0 (+https://pub.dev/packages/secure_app)';
 
   Future<HttpResult> get(Uri uri) => _send('GET', uri);
 

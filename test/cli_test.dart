@@ -24,7 +24,7 @@ void main() {
   test('--version prints the version', () async {
     final result = await runCli(<String>['--version']);
     expect(result.code, 0);
-    expect(result.out, contains('secure_app 0.3.1'));
+    expect(result.out, contains('secure_app 0.4.0'));
   });
 
   test('--help explains the commands', () async {
@@ -164,5 +164,26 @@ mute:
     final rules =
         (decoded['findings'] as List).map((finding) => finding['rule']).toSet();
     expect(rules, isNot(contains('SA-SECRET-AWS_ACCESS_KEY')));
+  });
+
+  test('deps lists the command and refuses a directory that is not one',
+      () async {
+    final help = await runCli(<String>['--help']);
+    expect(help.out, contains('deps'));
+
+    final missing = await runCli(<String>['deps', 'does-not-exist']);
+    expect(missing.code, 2);
+    expect(missing.err, contains('Not a directory'));
+  });
+
+  test('deps says so plainly when there is no lockfile to read', () async {
+    final root = Directory.systemTemp.createTempSync('secure_app_deps_cli_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    File('${root.path}/pubspec.yaml').writeAsStringSync('name: sample\n');
+
+    final result =
+        await runCli(<String>['deps', root.path, '--format', 'console']);
+    expect(result.code, 0);
+    expect(result.out, contains('pubspec.lock'));
   });
 }

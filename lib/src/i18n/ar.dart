@@ -684,4 +684,130 @@ const Map<String, String> arStrings = <String, String>{
       '{package} غير مثبَّتة على إصدار محدد، فلا يوجد سطر واحد لترقيعه',
   'fix.reason.cleartextPatch': 'رقعة جاهزة: {url}',
   'fix.note.nothingToFix': 'الفحص لم يجد نتائج',
+  // Dependency scan (secure_app deps).
+  'deps.header': '{vulns} مشاكل في {packages} باكدج',
+  'deps.label.problem': 'المشكلة',
+  'deps.label.impact': 'يعني إيه',
+  'deps.label.severity': 'الخطورة',
+  'deps.label.fix': 'الحل',
+  'deps.label.reference': 'المرجع',
+  'deps.clean.line': 'مفيش عليها حاجة',
+  'deps.unreachable.all': 'مقدرتش أوصل OSV، فالنتيجة دي مش حكم على الباكدجات.',
+  'deps.unreachable.line': 'مقدرتش أسأل OSV عنها، فهي مش محسوبة سليمة',
+  'deps.severity.withScore': '{band} {score}',
+  'deps.severity.bandOnly': '{band} (مفيش سكور CVSS منشور)',
+  'deps.fix.upgrade': 'رقّي {package} لـ{version}',
+  'deps.fix.none': 'مفيش نسخة محددة بتصلّحها، شوف الإشعار',
+  'deps.verdict.none': 'مفيش أي ثغرة معروفة في {packages} باكدج.',
+  'deps.verdict.critical': '{count} ثغرات خطيرة، متطلعش النسخة دي.',
+  'deps.verdict.high': '{count} ثغرات عالية، بتتصلح قبل الـrelease.',
+  'deps.verdict.medium':
+      'مفيش حاجة عالية، فيه {count} ثغرات متوسطة تصلحها لما تقدر.',
+  'deps.verdict.unknown': 'مقدرتش أتحقق، فخدها على إنها مجهولة مش سليمة.',
+  'deps.report.heading': 'تقرير الاعتماديات',
+  'deps.report.project': 'المشروع',
+  'deps.report.generated': 'اتعمل في',
+  'deps.report.lockfile': 'ملف الاعتماديات',
+  'deps.report.packages': 'باكدج',
+  'deps.report.vulnerablePackages': 'فيها ثغرات',
+  'deps.report.high': 'عالية أو خطيرة',
+  'deps.report.unreachable': 'مقدرتش أتحقق منها',
+  'deps.report.findings': 'الثغرات',
+  'deps.report.clean': 'مفيش ثغرات معروفة في الباكدجات اللي عندك.',
+  'deps.report.cleanPackages': 'باكدجات سليمة',
+  'deps.report.footer':
+      'اتعمل بـsecure_app من بيانات OSV.dev. الثغرات المعروفة بس، وعدم وجود finding مش دليل إن الباكدج سليمة.',
+  'deps.cli.dryrun': 'هيتغيّر كده (dry run، مش اتطبّق):',
+  'deps.cli.applied': 'اتغيّر واتحفظ، والتِستات عدّت.',
+  'deps.cli.reverted.tests': 'التِستات فشلت، فرجّعت كل حاجة زي ما كانت:',
+  'deps.cli.reverted.resolve':
+      'مقدرتش أحل الاعتماديات الجديدة، فرجّعت كل حاجة زي ما كانت:',
+  'deps.cli.transitive':
+      'مش موجود في pubspec.yaml، فهو تابع لباكدج تانية - رقّي اللي بيجيبه.',
+  'deps.cli.major': 'دي ترقية major، ممكن تكسر API.',
+  'deps.cli.written': 'التقارير اتكتبت:',
+  'deps.cli.nofix': 'مفيش حاجة تصلحها.',
+  'deps.class.injection.problem':
+      '{package} {version} بيسمح لقيمة جاية من برّه إنها تدخل جوه الطلب اللي بيبنيه، فلو القيمة فيها سطر جديد أو علامة فاصلة بتتفسّر كإنها جزء من الطلب نفسه.',
+  'deps.class.injection.impact':
+      'اللي يقدر يتحكم في القيمة دي يقدر يضيف هيدرز من عنده أو يقسم الطلب، وده الطريق المعروف لسرقة التوكن أو الباسورد.',
+  'deps.class.xss.problem':
+      '{package} {version} بيحط قيمة في الصفحة من غير ما يعزلها، فالمتصفح بيعتبرها كود مش نص.',
+  'deps.class.xss.impact':
+      'أي سكربت حد يزرعه في القيمة دي هيشتغل جوه صفحتك بنفس صلاحيات المستخدم اللي فاتحها.',
+  'deps.class.exposure.problem':
+      '{package} {version} بيرجّع أو بيسجّل بيانات المفروض تفضل مستخبية، واللي بيستخدمه مش عارف.',
+  'deps.class.exposure.impact':
+      'اللي ورا البيانات دي، توكن أو بيانات مستخدم تاني أو مسار ملف، بيطلع مكان حد يقدر يقراه.',
+  'deps.class.tls.problem':
+      '{package} {version} بيقبل اتصال TLS من غير ما يتأكد صح من الشهادة اللي بتثبت إن السيرفر هو اللي بيدّعي إنه هو.',
+  'deps.class.tls.impact':
+      'أي حد يقدر يقعد في النص بين التطبيق والسيرفر يقدر يحط شهادته ويقرا أو يعدّل كل حاجة، الباسوردات كمان.',
+  'deps.class.path.problem':
+      '{package} {version} بيبني مسار ملف من قيمة مش بيتأكد منها، فـ.. جواها بيطلّع بره الفولدر المفروض.',
+  'deps.class.path.impact':
+      'ملف بره الفولدر ده بيتقرا أو يتكتب: إعدادات أو مفتاح أو بيانات تطبيق تاني.',
+  'deps.class.auth.problem':
+      '{package} {version} ممكن يتخلي يتخطى التأكد من هوية اللي بيطلب.',
+  'deps.class.auth.impact':
+      'طلب كان المفروض يترفض بيعدي، فمستخدم يقدر يتصرف مكان واحد تاني أو من غير أي هوية.',
+  'deps.class.authz.problem':
+      '{package} {version} بيخلي اللي بيطلب يوصل لحاجة مش مسموح له بيها.',
+  'deps.class.authz.impact':
+      'بيانات مستخدم تاني أو عملية إدارية بقت متاحة لأي حد يعرف يطلبها صح.',
+  'deps.class.dos.problem':
+      '{package} {version} ممكن يتخلي ياخد وقت ومجهود أضعاف اللي المدخل يستاهل.',
+  'deps.class.dos.impact':
+      'طلب واحد متعمول بيخلي التطبيق مشغول، وبطّل يرد على الناس التانية.',
+  'deps.class.deserialization.problem':
+      '{package} {version} بيحوّل داتا جاية من برّه لكائنات من غير ما يتأكد إنها إيه.',
+  'deps.class.deserialization.impact':
+      'اللي يتحكم في الداتا دي بيختار الكائنات اللي بتتبني، وده ممكن يوصل لتنفيذ كود.',
+  'deps.class.credentials.problem':
+      '{package} {version} بيشحن أو بيكشف مفتاح أو باسورد في مكان أي حد يقدر يقراه.',
+  'deps.class.credentials.impact':
+      'المفتاح موجود في التطبيق نفسه أو في الكود، فهو مش سر خلاص: أي حد معاه التطبيق معاه المفتاح.',
+  'deps.class.ssrf.problem':
+      '{package} {version} بيجيب رابط اللي بيطلب هو اللي مختاره.',
+  'deps.class.ssrf.impact':
+      'المهاجم بيوجّهه لعنوان جوه الشبكة ويستخدم تطبيقك عشان يوصل لحاجة مخفية.',
+  'deps.class.prototype.problem':
+      '{package} {version} بيدمج مفاتيح جاية من برّه في كائن من غير ما يمنع المفاتيح الخاصة.',
+  'deps.class.prototype.impact':
+      'المهاجم بيغيّر سلوك كل الكائنات في البرنامج، مش بياناته بس.',
+  'deps.class.redirect.problem':
+      '{package} {version} بيتبع تحويل لعنوان مش بيتأكد منه.',
+  'deps.class.redirect.impact':
+      'المستخدم بيوصل لموقع المهاجم مختاره، وأي توكن في الرابط بيروح معاه.',
+  'deps.class.xxe.problem':
+      '{package} {version} بيقرا XML وهو سايب الـexternal entities مفتوحة.',
+  'deps.class.xxe.impact':
+      'مستند متعمول بيخلي القارئ يقرا ملف من الجهاز أو ينادي عنوان جوه الشبكة.',
+  'deps.class.memory.problem':
+      '{package} {version} ممكن يقرا أو يكتب بره المساحة اللي كان المفروض يستخدمها.',
+  'deps.class.memory.impact':
+      'أحسن حالة إن التطبيق يقفل، وأوحش حالة إن المهاجم يتحكم في اللي بيتنفذ بعده.',
+  'deps.class.validation.problem':
+      '{package} {version} بيثق في مدخلات كان المفروض يتأكد منها.',
+  'deps.class.validation.impact':
+      'أي حاجة التحقق كان بيمنعها، صيغة غلط أو قيمة كبيرة أو نوع غلط، بتعدي.',
+  'deps.class.other.problem': '{package} {version} عليه ثغرة منشورة: {summary}',
+  'deps.class.other.impact':
+      'الإشعار بيوصف الحالة اللي بتوصل للثغرة؛ اقراه قبل ما تقرر إن دي تستنى.',
+  'deps.cli.nolock': 'مفيش pubspec.lock هنا، يعني مفيش نسخ متحلّة أفحصها.',
+  'ui.cli.commandDeps': 'ثغرات الباكدجات من OSV، مشروحة، ومعاها الحل',
+  'deps.report.subtitle':
+      'الثغرات اللي OSV عارفها في الباكدجات اللي المشروع مثبّتها. متحسوبة لوحدها، مش مضافة على الـfindings اللي فوق.',
+  'deps.header.zero': 'مفيش مشاكل',
+  'deps.header.one': 'مشكلة واحدة في باكدج واحد',
+  'deps.verdict.none.one': 'مفيش أي ثغرة معروفة في الباكدج دي.',
+  'deps.verdict.high.one': 'ثغرة عالية واحدة، بتتصلح قبل الـrelease.',
+  'deps.verdict.critical.one': 'ثغرة خطيرة واحدة، متطلعش النسخة دي.',
+  'deps.verdict.medium.one':
+      'مفيش حاجة عالية، فيه ثغرة متوسطة واحدة تصلحها لما تقدر.',
+  'deps.class.signature.problem':
+      '{package} {version} بيقبل توقيع أو فحص سلامة كان المفروض يرفضه، أو مش بيتحقق منه أصلاً.',
+  'deps.class.signature.impact':
+      'أي حد يقدر يعمل توكن أو بيانات من عنده يقدر يقدّمها على إنها صادرة من تطبيقك، وده تسجيل دخول أو رد مزوّر.',
+  'deps.header.onePackage': '{vulns} مشاكل في باكدج واحد',
 };

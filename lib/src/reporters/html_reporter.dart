@@ -1,3 +1,5 @@
+import '../deps/deps_report.dart';
+import '../deps/vuln_explainer.dart';
 import '../i18n/strings.dart';
 import '../models/finding.dart';
 import '../models/scan_result.dart';
@@ -36,6 +38,7 @@ class HtmlReporter implements Reporter {
     buffer.writeln('<main>');
     _writeSummary(buffer, result);
     _writeFindings(buffer, result);
+    _writeDependencies(buffer, result);
     _writeMuted(buffer, result);
     _writeSkipped(buffer, result);
     _writeChecks(buffer, result);
@@ -133,6 +136,97 @@ class HtmlReporter implements Reporter {
       buffer.writeln('</article>');
     }
     buffer.writeln('</section>');
+  }
+
+  /// The dependency section: its own count, never added to the finding totals.
+  void _writeDependencies(StringBuffer buffer, ScanResult result) {
+    final deps = result.dependencies;
+    if (deps == null || deps.packages.isEmpty) return;
+    buffer.writeln('<section class="findings deps">');
+    buffer.writeln('<h2>${_bi('deps.report.heading')} '
+        '(${deps.totalVulnerabilities})</h2>');
+    buffer.writeln('<p class="subtitle">${_bi('deps.report.subtitle')}</p>');
+
+    final findings = <DepsFinding>[
+      for (final package in deps.packages)
+        for (final vuln in package.vulnerabilities)
+          DepsFinding(package: package, vulnerability: vuln),
+    ]..sort((a, b) {
+        final bySeverity = b.vulnerability.severity.index
+            .compareTo(a.vulnerability.severity.index);
+        if (bySeverity != 0) return bySeverity;
+        return a.package.name.compareTo(b.package.name);
+      });
+
+    for (final finding in findings) {
+      final severity = finding.vulnerability.severity;
+      buffer.writeln('<article class="finding sev-${severity.id}">');
+      buffer.writeln('<h3 dir="ltr">${_e(finding.packageLabel)}</h3>');
+      buffer.writeln('<div class="chips">');
+      buffer.writeln(
+          '<span class="chip severity">${_bi('ui.severity.${severity.id}')}</span>');
+      final score = finding.score;
+      if (score != null) {
+        buffer.writeln('<span class="chip mono" dir="ltr">'
+            'CVSS ${score.toStringAsFixed(1)}</span>');
+      }
+      if (finding.vulnerability.cwe != null) {
+        buffer.writeln('<span class="chip mono">'
+            '${_e(finding.vulnerability.cwe!)}</span>');
+      }
+      buffer.writeln('</div>');
+      buffer
+          .writeln(_block('deps.label.problem', _biExplanation(finding, true)));
+      buffer
+          .writeln(_block('deps.label.impact', _biExplanation(finding, false)));
+      buffer.writeln(_block('deps.label.fix', _biFix(finding)));
+      buffer.writeln('<p class="ref"><b>${_bi('deps.label.reference')}</b> '
+          '<a dir="ltr" href="${_e(finding.vulnerability.url ?? 'https://osv.dev/vulnerability/${finding.vulnerability.id}')}">'
+          '${_e(_reference(finding))}</a></p>');
+      buffer.writeln('</article>');
+    }
+
+    if (deps.clean.isNotEmpty) {
+      buffer.writeln('<h3>${_bi('deps.report.cleanPackages')} '
+          '(${deps.clean.length})</h3>');
+      buffer.writeln('<p class="clean" dir="ltr">'
+          '${deps.clean.map((package) => _e('${package.name} ${package.version}')).join(' · ')}</p>');
+    }
+    if (deps.unreachable.isNotEmpty) {
+      buffer.writeln('<h3>${_bi('deps.report.unreachable')} '
+          '(${deps.unreachable.length})</h3>');
+      buffer.writeln('<p>${_bi('deps.unreachable.line')}</p>');
+      buffer.writeln('<p dir="ltr">'
+          '${deps.unreachable.map((package) => _e('${package.name} ${package.version}')).join(' · ')}</p>');
+    }
+    buffer.writeln('</section>');
+  }
+
+  String _biExplanation(DepsFinding finding, bool problem) {
+    final en = explainVulnerability(finding, _en);
+    final ar = explainVulnerability(finding, _ar);
+    return '<p class="lang lang-en">${_e(problem ? en.problem : en.impact)}</p>'
+        '<p class="lang lang-ar" lang="ar" dir="rtl">'
+        '${_e(problem ? ar.problem : ar.impact)}</p>';
+  }
+
+  String _biFix(DepsFinding finding) {
+    final fixed = finding.vulnerability.fixedVersion;
+    if (fixed == null) return _bi('deps.fix.none');
+    final vars = <String, String>{
+      'package': finding.package.name,
+      'version': fixed,
+    };
+    return '<span class="lang lang-en">${_e(_en.t('deps.fix.upgrade', vars))}</span>'
+        '<span class="lang lang-ar" lang="ar" dir="rtl">'
+        '${_e(_ar.t('deps.fix.upgrade', vars))}</span>';
+  }
+
+  String _reference(DepsFinding finding) {
+    final cve = finding.vulnerability.cve;
+    return cve == null
+        ? finding.vulnerability.id
+        : '${finding.vulnerability.id} ($cve)';
   }
 
   void _writeMuted(StringBuffer buffer, ScanResult result) {

@@ -1,3 +1,44 @@
+## 0.4.0
+
+`secure_app deps`: what the resolved packages are known to be vulnerable to,
+explained, with the fix named and, on request, applied.
+
+- Reads `pubspec.lock`, asks OSV.dev about every hosted package at its resolved
+  version, and batches the query. A batch that fails is reported against the
+  packages in it instead of losing every other answer, and a package OSV could
+  not be reached for is never counted as clean.
+- Every finding reads in the same order in both languages: the problem, what it
+  means for the app, the severity with its CVSS v3 base score, the fix as a
+  version, and the advisory id last. The score is computed from the advisory's
+  CVSS vector rather than copied from a summary.
+- The explanation is built from the vulnerability class (the advisory's CWE)
+  with one plain sentence per class in English and in Arabic, so a CRLF
+  injection and a header injection both read as what an attacker actually gets.
+  An advisory with an unknown class falls back to its own summary, shortened.
+- `dependencies-report.en.html`, `dependencies-report.ar.html` (standalone,
+  right to left for Arabic) and `dependencies-report.json` with its own
+  `schemaVersion` and `kind`, so CI can read the dependency result alone.
+- The full scan report carries a Dependencies section with its own count; its
+  advisories never add to the scan's finding totals.
+- `--fix` rewrites the constraint, runs `pub get`, then the project's tests.
+  Passing tests keep the change and print the diff; failing tests put
+  `pubspec.yaml` and `pubspec.lock` back and print what failed. A major bump is
+  named before it is applied, and a transitive package is reported instead of
+  edited.
+- Headline counts read correctly at every number: "no problems found" at zero,
+  "one problem in one package" at one, and a package count that stays singular
+  when two advisories land in the same package. The closing verdict does the
+  same, in both languages.
+- CWE-347 and its neighbours (improper verification of a signature or an
+  integrity check) have their own class instead of borrowing the TLS one, so a
+  forged JWT is described as a forged token and not as a certificate problem.
+  CWE-798 (hard-coded credentials) moved from the authentication class to the
+  credentials class, where the wording already fitted, and a duplicate CWE-190
+  entry was removed.
+- `xml` is now `>=6.5.0 <8.0.0`: a current SDK resolves 7.4.0, which is what
+  pub.dev's analysis runs, and Dart 3.7.2 still resolves 6.5.0, so publishing
+  from an older SDK keeps working.
+
 ## 0.3.1
 
 pub.dev points only: no behaviour changed. The score was 130 of 160, and every

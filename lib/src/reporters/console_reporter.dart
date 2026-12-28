@@ -59,6 +59,33 @@ class ConsoleReporter implements Reporter {
       }
     }
 
+    final deps = result.dependencies;
+    if (deps != null && deps.packages.isNotEmpty) {
+      buffer.writeln();
+      buffer.writeln(_paint(
+          '${l10n.t('deps.report.heading')} '
+          '(${deps.packages.length} ${l10n.t('deps.report.packages')}, '
+          '${deps.totalVulnerabilities} ${l10n.t('deps.report.findings')})',
+          Ansi.dim));
+      for (final package in deps.packages.where((p) => p.hasFindings)) {
+        for (final vuln in package.vulnerabilities) {
+          final score =
+              vuln.score == null ? '' : ' ${vuln.score!.toStringAsFixed(1)}';
+          final fix =
+              vuln.fixedVersion == null ? '' : '  -> ${vuln.fixedVersion}';
+          buffer.writeln('  ✗ ${package.name} ${package.version}  '
+              '${l10n.t('ui.severity.${vuln.severity.id}')}$score$fix  '
+              '${vuln.id}');
+        }
+      }
+      for (final package in deps.unreachable) {
+        buffer.writeln(_paint(
+            '  ? ${package.name} ${package.version}  '
+            '${l10n.t('deps.unreachable.line')}',
+            Ansi.yellow));
+      }
+    }
+
     if (result.muted.isNotEmpty) {
       buffer.writeln();
       buffer.writeln(_paint(

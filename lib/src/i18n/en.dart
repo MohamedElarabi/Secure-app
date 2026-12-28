@@ -707,4 +707,137 @@ const Map<String, String> enStrings = <String, String>{
       '{package} is not pinned to an exact version, so there is no single line to patch',
   'fix.reason.cleartextPatch': 'patch available: {url}',
   'fix.note.nothingToFix': 'the scan reported no findings',
+  // Dependency scan (secure_app deps).
+  'deps.header': '{vulns} problems in {packages} packages',
+  'deps.label.problem': 'Problem',
+  'deps.label.impact': 'What it means',
+  'deps.label.severity': 'Severity',
+  'deps.label.fix': 'Fix',
+  'deps.label.reference': 'Reference',
+  'deps.clean.line': 'no advisories',
+  'deps.unreachable.all':
+      'OSV could not be reached, so this is not a verdict on the packages.',
+  'deps.unreachable.line':
+      'OSV could not be asked, so it is not counted as clean',
+  'deps.severity.withScore': '{band} {score}',
+  'deps.severity.bandOnly': '{band} (no CVSS score published)',
+  'deps.fix.upgrade': 'upgrade {package} to {version}',
+  'deps.fix.none': 'no fixed version named, read the advisory',
+  'deps.verdict.none': 'nothing known against {packages} packages.',
+  'deps.verdict.critical':
+      '{count} critical advisories: do not ship this build.',
+  'deps.verdict.high': '{count} high advisories: fix them before release.',
+  'deps.verdict.medium':
+      'nothing high, {count} medium advisories to fix when you can.',
+  'deps.verdict.unknown':
+      'nothing could be checked, so treat this as unknown, not clean.',
+  'deps.report.heading': 'Dependencies report',
+  'deps.report.project': 'Project',
+  'deps.report.generated': 'Generated',
+  'deps.report.lockfile': 'Lockfile',
+  'deps.report.packages': 'packages',
+  'deps.report.vulnerablePackages': 'with advisories',
+  'deps.report.high': 'high or critical',
+  'deps.report.unreachable': 'not checked',
+  'deps.report.findings': 'Advisories',
+  'deps.report.clean': 'No known advisories against the resolved packages.',
+  'deps.report.cleanPackages': 'Clean packages',
+  'deps.report.footer':
+      'Built by secure_app from OSV.dev data. Known advisories only: no finding here is proof that a package is safe.',
+  'deps.cli.dryrun': 'would change to (dry run, nothing written):',
+  'deps.cli.applied': 'changed, kept, and the tests passed.',
+  'deps.cli.reverted.tests': 'the tests failed, so everything was put back:',
+  'deps.cli.reverted.resolve':
+      'the new constraint would not resolve, so everything was put back:',
+  'deps.cli.transitive':
+      'not named in pubspec.yaml: it comes in through another package, so upgrade that one.',
+  'deps.cli.major': 'this is a major upgrade, which can break an API.',
+  'deps.cli.written': 'reports written:',
+  'deps.cli.nofix': 'nothing to fix.',
+  'deps.class.injection.problem':
+      '{package} {version} lets a value an attacker controls reach a request it builds, so a line break or a separator inside that value is read as part of the request.',
+  'deps.class.injection.impact':
+      'Whoever can influence that value can add headers of their own or split the request, which is the known road to a stolen session token or password.',
+  'deps.class.xss.problem':
+      '{package} {version} puts a value it did not escape into the page it renders.',
+  'deps.class.xss.impact':
+      'Script planted in that value runs inside your page with whatever the user can do there.',
+  'deps.class.exposure.problem':
+      '{package} {version} returns or writes data it should keep back, and the caller cannot tell.',
+  'deps.class.exposure.impact':
+      'Whatever is behind that data, a token, another user record or a path, ends up where someone can read it.',
+  'deps.class.tls.problem':
+      '{package} {version} accepts a TLS connection without properly checking the certificate that proves the server is who it says.',
+  'deps.class.tls.impact':
+      'Anyone able to sit between the app and the server can present their own certificate and read or change everything, passwords included.',
+  'deps.class.path.problem':
+      '{package} {version} builds a file path from a value it does not check, so .. in that value walks out of the folder it meant to read.',
+  'deps.class.path.impact':
+      'A file outside that folder gets read or written: a config, a key, another app\'s data.',
+  'deps.class.auth.problem':
+      '{package} {version} can be made to skip the check that the caller is who they claim.',
+  'deps.class.auth.impact':
+      'A request that should have been refused is accepted, so one user can act as another or as nobody.',
+  'deps.class.authz.problem':
+      '{package} {version} lets a caller reach something they are not allowed to reach.',
+  'deps.class.authz.impact':
+      'Another user\'s data, or an admin action, becomes available to anyone who asks the right way.',
+  'deps.class.dos.problem':
+      '{package} {version} can be made to spend far more work than the input deserves.',
+  'deps.class.dos.impact':
+      'One crafted request keeps the app busy, and it stops answering everyone else.',
+  'deps.class.deserialization.problem':
+      '{package} {version} turns incoming data into objects without checking what it is.',
+  'deps.class.deserialization.impact':
+      'Whoever controls that data chooses which objects get built, which can end in running their code.',
+  'deps.class.credentials.problem':
+      '{package} {version} ships or exposes a credential where anyone can read it.',
+  'deps.class.credentials.impact':
+      'The key is in the app bundle or the source, so it is not secret: whoever has the app has the key.',
+  'deps.class.ssrf.problem':
+      '{package} {version} fetches a URL the caller chooses.',
+  'deps.class.ssrf.impact':
+      'The attacker points it at an internal address and uses your app to reach what the network hides.',
+  'deps.class.prototype.problem':
+      '{package} {version} merges incoming keys into an object without refusing the special ones.',
+  'deps.class.prototype.impact':
+      'An attacker changes behaviour for every object in the process, not only their own data.',
+  'deps.class.redirect.problem':
+      '{package} {version} follows a redirect to an address it never checked.',
+  'deps.class.redirect.impact':
+      'The user lands on a site the attacker picked, and any token in the URL goes with them.',
+  'deps.class.xxe.problem':
+      '{package} {version} parses XML with external entities allowed.',
+  'deps.class.xxe.impact':
+      'A crafted document makes the parser read a local file or call an internal address.',
+  'deps.class.memory.problem':
+      '{package} {version} can read or write past the memory it meant to use.',
+  'deps.class.memory.impact':
+      'At best the app crashes; at worst the attacker controls what runs next.',
+  'deps.class.validation.problem':
+      '{package} {version} trusts input it should have checked.',
+  'deps.class.validation.impact':
+      'Whatever the check was meant to stop, a wrong format, an oversized value or a wrong type, gets through.',
+  'deps.class.other.problem':
+      '{package} {version} has a published advisory: {summary}',
+  'deps.class.other.impact':
+      'The advisory describes the reachable case; read it before deciding this one can wait.',
+  'deps.cli.nolock':
+      'no pubspec.lock here, so there is nothing resolved to check.',
+  'ui.cli.commandDeps':
+      'Dependency advisories from OSV, explained, with the fix named',
+  'deps.report.subtitle':
+      'Advisories OSV knows about in the packages this project resolved. Counted on their own, not added to the findings above.',
+  'deps.header.zero': 'no problems found',
+  'deps.header.one': 'one problem in one package',
+  'deps.verdict.none.one': 'nothing known against this package.',
+  'deps.verdict.high.one': 'one high advisory: fix it before release.',
+  'deps.verdict.critical.one': 'one critical advisory: do not ship this build.',
+  'deps.verdict.medium.one':
+      'nothing high, one medium advisory to fix when you can.',
+  'deps.class.signature.problem':
+      '{package} {version} accepts a signature or an integrity check it should have rejected, or does not verify one at all.',
+  'deps.class.signature.impact':
+      'Anyone who can mint their own token or payload can pass it off as one your app issued, which is a forged login or a forged response.',
+  'deps.header.onePackage': '{vulns} problems in one package',
 };

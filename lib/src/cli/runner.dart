@@ -1,9 +1,15 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 
 import '../config/config.dart';
+import '../deps/deps_console.dart';
+import '../deps/deps_fixer.dart';
+import '../deps/deps_html.dart';
+import '../deps/deps_report.dart';
+import '../deps/deps_scanner.dart';
 import '../engine/project.dart';
 import '../engine/registry.dart';
 import '../engine/scan_context.dart';
@@ -50,7 +56,7 @@ class SecureAppCli {
     StringSink? output,
     StringSink? errorOutput,
     bool? colorEnabled,
-    this.version = '0.3.1',
+    this.version = '0.4.0',
   })  : _out = output ?? stdout,
         _err = errorOutput ?? stderr,
         _colorEnabled = colorEnabled ?? _detectColor();
@@ -62,6 +68,7 @@ class SecureAppCli {
 
   static const List<String> commands = <String>[
     'scan',
+    'deps',
     'fix',
     'runtime',
     'init',
@@ -100,6 +107,8 @@ class SecureAppCli {
     }
 
     switch (command.name) {
+      case 'deps':
+        return _deps(command);
       case 'fix':
         return _fix(command);
       case 'runtime':
@@ -158,6 +167,28 @@ class SecureAppCli {
       ..addFlag('no-color', negatable: false, help: 'Disable ANSI colors')
       ..addFlag('quiet',
           abbr: 'q', negatable: false, help: 'Only print the exit verdict')
+      ..addFlag('help', abbr: 'h', negatable: false);
+
+    final deps = parser.addCommand('deps');
+    deps
+      ..addOption('lang',
+          abbr: 'l', allowed: <String>['en', 'ar'], help: 'Report language')
+      ..addOption('format',
+          abbr: 'f',
+          allowed: <String>['console', 'json', 'html', 'all'],
+          defaultsTo: 'all',
+          help: 'console, json, html, or all (writes the report files)')
+      ..addOption('output', abbr: 'o', help: 'Where to write the report files')
+      ..addOption('fail-on',
+          allowed: <String>['critical', 'high', 'medium', 'low', 'none'],
+          defaultsTo: 'high',
+          help: 'Exit 1 when an advisory is at or above this severity')
+      ..addFlag('fix',
+          negatable: false,
+          help: 'Upgrade the affected packages, run the tests, keep or revert')
+      ..addFlag('dry-run',
+          negatable: false, help: 'With --fix: show the change, write nothing')
+      ..addFlag('no-color', negatable: false, help: 'Disable ANSI colors')
       ..addFlag('help', abbr: 'h', negatable: false);
 
     final fix = parser.addCommand('fix');
@@ -239,6 +270,161 @@ class SecureAppCli {
       ..addFlag('help', abbr: 'h', negatable: false);
 
     return parser;
+  }
+
+  /// `secure_app deps`: what the resolved packages are known to be vulnerable
+  /// to, explained, with the fix named.
+  Future<int> _deps(ArgResults command) async {
+    final path = command.rest.isEmpty ? '.' : command.rest.first;
+    final rootPath = p.normalize(p.absolute(path));
+    if (!Directory(rootPath).existsSync()) {
+      _err.writeln('Not a directory: $rootPath');
+      return ExitCodes.usage;
+    }
+
+    final l10n =
+        L10n.tryCreate(command['lang'] as String?) ?? L10n.fromEnvironment();
+    final format = command['format'] as String? ?? 'all';
+    final useColor = _colorEnabled && command['no-color'] != true;
+    final outputOption = command['output'] as String?;
+    final outputDir =
+        outputOption == null ? rootPath : p.normalize(p.absolute(outputOption));
+
+    final rawFailOn = (command['fail-on'] as String? ?? 'high').toLowerCase();
+    Severity? failOn;
+    if (rawFailOn != 'none') {
+      failOn = Severity.tryParse(rawFailOn);
+      if (failOn == null) {
+        _err.writeln('Unknown --fail-on "$rawFailOn".');
+        return ExitCodes.usage;
+      }
+    }
+
+    final client = HttpOsvClient();
+    final DepsReport report;
+    try {
+      report = await DepsScanner(client: client, toolVersion: version)
+          .scanDirectory(rootPath);
+    } finally {
+      client.close();
+    }
+
+    if (report.isEmpty) {
+      _out.writeln(l10n.t('deps.cli.nolock'));
+      return ExitCodes.ok;
+    }
+
+    final written = <File>[];
+    if (format == 'json') {
+      final json = JsonEncoder.withIndent('  ').convert(report.toJson());
+      _out.writeln(json);
+      written
+          .add(_writeFile(p.join(outputDir, 'dependencies-report.json'), json));
+    } else {
+      if (format == 'console' || format == 'all') {
+        _out.write(DepsConsole(useColor: useColor, version: version)
+            .render(report, l10n));
+      }
+      if (format == 'html' || format == 'all') {
+        final html = DepsHtml(version: version);
+        for (final language in L10n.supportedLanguages) {
+          final target = L10n(language);
+          written.add(_writeFile(
+            p.join(outputDir, 'dependencies-report.$language.html'),
+            html.render(report, target),
+          ));
+        }
+      }
+      if (format == 'all') {
+        written.add(_writeFile(
+          p.join(outputDir, 'dependencies-report.json'),
+          JsonEncoder.withIndent('  ').convert(report.toJson()),
+        ));
+      }
+      if (written.isNotEmpty) {
+        _out.writeln();
+        _out.writeln(l10n.t('deps.cli.written'));
+        for (final file in written) {
+          _out.writeln('  ${p.relative(file.path, from: rootPath)}');
+        }
+      }
+    }
+
+    if (command['fix'] == true) {
+      await _fixDependencies(
+        report: report,
+        rootPath: rootPath,
+        l10n: l10n,
+        dryRun: command['dry-run'] == true,
+      );
+    }
+
+    if (failOn == null) return ExitCodes.ok;
+    return report.hasAtLeast(failOn) ? ExitCodes.findings : ExitCodes.ok;
+  }
+
+  Future<void> _fixDependencies({
+    required DepsReport report,
+    required String rootPath,
+    required L10n l10n,
+    required bool dryRun,
+  }) async {
+    final targets = <DepsFinding>[
+      for (final package in report.packages)
+        for (final vulnerability in package.vulnerabilities)
+          if (vulnerability.fixedVersion != null)
+            DepsFinding(package: package, vulnerability: vulnerability),
+    ];
+    if (targets.isEmpty) {
+      _out.writeln();
+      _out.writeln(l10n.t('deps.cli.nofix'));
+      return;
+    }
+    // Worst first, and one attempt per package.
+    targets.sort((a, b) => b.vulnerability.severity.index
+        .compareTo(a.vulnerability.severity.index));
+    final seen = <String>{};
+    final fixer = DepsFixer();
+    for (final target in targets) {
+      if (!seen.add(target.package.name)) continue;
+      _out.writeln();
+      _out.writeln('${target.package.name} ${target.package.version} '
+          '-> ${target.vulnerability.fixedVersion}');
+      final result = await fixer.fix(
+        rootPath: rootPath,
+        package: target.package.name,
+        resolvedVersion: target.package.version,
+        fixedVersion: target.vulnerability.fixedVersion!,
+        dryRun: dryRun,
+      );
+      _out.writeln(_describeFix(result, l10n));
+    }
+  }
+
+  String _describeFix(DepsFixResult result, L10n l10n) {
+    final buffer = StringBuffer();
+    if (result.major) buffer.writeln('  ${l10n.t('deps.cli.major')}');
+    switch (result.failureKind) {
+      case DepsFixFailure.transitive:
+        buffer.writeln('  ${l10n.t('deps.cli.transitive')}');
+        return buffer.toString().trimRight();
+      case DepsFixFailure.resolve:
+        buffer.writeln('  ${l10n.t('deps.cli.reverted.resolve')}');
+      case DepsFixFailure.tests:
+        buffer.writeln('  ${l10n.t('deps.cli.reverted.tests')}');
+      case DepsFixFailure.none:
+        break;
+    }
+    if (result.applied) {
+      buffer.writeln('  ${l10n.t('deps.cli.applied')}');
+    } else if (result.diff.isNotEmpty) {
+      buffer.writeln('  ${l10n.t('deps.cli.dryrun')}');
+    }
+    if (result.diff.isNotEmpty) buffer.writeln(result.diff.trimRight());
+    if (result.failure != null && result.failure!.isNotEmpty) {
+      buffer.writeln('  ${result.failure}');
+    }
+    return buffer.toString().trimRight();
   }
 
   Future<int> _scan(ArgResults command) async {
@@ -329,7 +515,16 @@ class SecureAppCli {
         osv: osv,
         releases: releases,
       );
-      final result = await ScanEngine(config: config).scan(context);
+      var result = await ScanEngine(config: config).scan(context);
+      // The dependency section is its own report, with its own count. It runs
+      // on the same OSV client the dependency check already used, so the
+      // advisory details are cached and only the batch query is repeated.
+      if (!offline && osv != null) {
+        final dependencies =
+            await DepsScanner(client: osv, toolVersion: version)
+                .scanDirectory(rootPath, now: result.finishedAt);
+        result = result.withDependencies(dependencies);
+      }
       final format = command['format'] as String? ?? 'console';
       final outputPath = command['output'] as String?;
       final quiet = command['quiet'] as bool? ?? false;
@@ -642,6 +837,7 @@ class SecureAppCli {
     _out.writeln();
     _out.writeln('Commands:');
     _out.writeln('  scan    ${l10n.t('ui.cli.commandScan')}');
+    _out.writeln('  deps    ${l10n.t('ui.cli.commandDeps')}');
     _out.writeln('  fix     ${l10n.t('ui.cli.commandFix')}');
     _out.writeln('  runtime ${l10n.t('ui.cli.commandRuntime')}');
     _out.writeln('  init    ${l10n.t('ui.cli.commandInit')}');
@@ -653,6 +849,7 @@ class SecureAppCli {
     _out.writeln('  secure_app scan . --format html');
     _out.writeln('  secure_app . --format all --lang ar');
     _out.writeln('  secure_app scan . --offline --fail-on medium');
+    _out.writeln('  secure_app deps . --fix');
     _out.writeln('  secure_app fix . --dry-run');
     _out.writeln('  secure_app runtime . --check');
     _out.writeln('  secure_app init');

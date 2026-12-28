@@ -1,3 +1,4 @@
+import '../deps/deps_report.dart';
 import 'finding.dart';
 import 'protection_status.dart';
 import 'severity.dart';
@@ -40,6 +41,7 @@ class ScanResult {
     this.projectTypeKey = 'project.type.unknown',
     this.projectEvidence = '',
     this.protectionStatus = const <ProtectionStatus>[],
+    this.dependencies,
   });
 
   final String rootPath;
@@ -63,6 +65,27 @@ class ScanResult {
 
   /// One entry per hardening area, detected or not, when the check ran.
   final List<ProtectionStatus> protectionStatus;
+
+  /// The dependency scan, when one ran. It is its own section with its own
+  /// count: its advisories never join [findings] or [total].
+  final DepsReport? dependencies;
+
+  /// The same result with the dependency section attached.
+  ScanResult withDependencies(DepsReport report) => ScanResult(
+        rootPath: rootPath,
+        languageCode: languageCode,
+        findings: findings,
+        muted: muted,
+        skipped: skipped,
+        checksRun: checksRun,
+        startedAt: startedAt,
+        finishedAt: finishedAt,
+        failOn: failOn,
+        projectTypeKey: projectTypeKey,
+        projectEvidence: projectEvidence,
+        protectionStatus: protectionStatus,
+        dependencies: report,
+      );
 
   Map<String, int> get countsBySeverity {
     final counts = <String, int>{
